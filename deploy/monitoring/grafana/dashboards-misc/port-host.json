@@ -1,0 +1,2819 @@
+{
+  "uid": "credo-dc-port-host",
+  "title": "Port View (Host)",
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "timezone": "",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "switch",
+        "label": "Switch",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(credo:dc:rating_score, source)",
+        "query": {
+          "query": "label_values(credo:dc:rating_score, source)",
+          "refId": "switch"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "hide": 0
+      },
+      {
+        "name": "port",
+        "label": "Port",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(credo:dc:rating_score{source=~\"$switch\"}, port)",
+        "query": {
+          "query": "label_values(credo:dc:rating_score{source=~\"$switch\"}, port)",
+          "refId": "port"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 3,
+        "multi": false,
+        "includeAll": false,
+        "hide": 0
+      },
+      {
+        "name": "interface",
+        "label": "Interface name",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(credo:dc:rating_score{source=~\"$switch\", port=\"$port\"}, interface)",
+        "query": {
+          "query": "label_values(credo:dc:rating_score{source=~\"$switch\", port=\"$port\"}, interface)",
+          "refId": "interface"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "multi": false,
+        "includeAll": false,
+        "hide": 2
+      },
+      {
+        "name": "target",
+        "label": "Side",
+        "type": "custom",
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "query": "Local : local,Remote : remote",
+        "current": {
+          "text": "Local",
+          "value": "local"
+        },
+        "options": [
+          {
+            "text": "Local",
+            "value": "local",
+            "selected": true
+          },
+          {
+            "text": "Remote",
+            "value": "remote",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "dport",
+        "label": "DPort",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(credo:dc:rating_score{source=~\"$switch\", port=\"$port\"}, id)",
+        "query": {
+          "query": "label_values(credo:dc:rating_score{source=~\"$switch\", port=\"$port\"}, id)",
+          "refId": "dport"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 3,
+        "multi": false,
+        "includeAll": false,
+        "hide": 0
+      },
+      {
+        "name": "side",
+        "type": "constant",
+        "hide": 2,
+        "query": "host",
+        "current": {
+          "text": "host",
+          "value": "host"
+        },
+        "options": [
+          {
+            "text": "host",
+            "value": "host",
+            "selected": true
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 2
+      },
+      "targets": [],
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": "## [Datacenter](/d/credo-dc-home?var-side=${side}) / [${switch}](/d/credo-dc-switch?var-switch=${switch}&var-side=${side}) / Port ${port}"
+      }
+    },
+    {
+      "id": 2,
+      "type": "canvas",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "R",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "credo:dc:rating_score{source=~\"$switch\", port=\"$port\"}",
+          "legendFormat": "rating {{target}} {{id}} {{side}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "RB",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "credo:dc_band:rating_score{source=~\"$switch\", port=\"$port\"}",
+          "legendFormat": "brating {{target}} {{id}} {{side}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "S",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "credo:dc:snr{source=~\"$switch\", port=\"$port\"}",
+          "legendFormat": "snr {{target}} {{id}} {{side}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "BER",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "credo:dc:pre_fec_ber{source=~\"$switch\", port=\"$port\"}",
+          "legendFormat": "ber {{target}} {{id}} {{side}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "BIN",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "credo:dc:fec_bin_max{source=~\"$switch\", port=\"$port\"}",
+          "legendFormat": "bin {{target}} {{id}} {{side}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "T",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (target) (credo:dc:temperature{source=~\"$switch\", port=\"$port\"})",
+          "legendFormat": "temp {{target}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "LN",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (id) ({__name__=~\"credo:dc_band:(rating_score|link_status)\", source=~\"$switch\", port=\"$port\"})",
+          "legendFormat": "line {{id}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "SEL",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1)",
+          "legendFormat": "sel ${target} ${dport} ${side}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "PN_local",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (pn_local) (label_replace(credo_firmware_status_flags{source=~\"$switch\", interface=\"$interface\", target=\"local\"}, \"pn_local\", \"$1\", \"part_number\", \"(.*)\"))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "PN_remote",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (pn_remote) (label_replace(credo_firmware_status_flags{source=~\"$switch\", interface=\"$interface\", target=\"remote\"}, \"pn_remote\", \"$1\", \"part_number\", \"(.*)\"))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#4caf50",
+                "value": null
+              },
+              {
+                "color": "#d1c000",
+                "value": 1
+              },
+              {
+                "color": "#ef5350",
+                "value": 2
+              },
+              {
+                "color": "#9e9e9e",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pn_local"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "CAC8D8S2M12AA1EA": {
+                        "text": "800G OSFP AEC",
+                        "index": 0
+                      },
+                      "CAC8D8S4M12AA1EA": {
+                        "text": "1.6T OSFP AEC",
+                        "index": 1
+                      },
+                      "CFZ4D4S1M12EA1OR": {
+                        "text": "400G QSFP-DD DR4",
+                        "index": 2
+                      },
+                      "CFZ8D8S2M12AA1HW": {
+                        "text": "800G OSFP 2xDR4 IHS",
+                        "index": 3
+                      },
+                      "CFZ8D8S2M12AB1HW": {
+                        "text": "800G OSFP 2xDR4 IHS",
+                        "index": 4
+                      },
+                      "CFZ8D8S2M12BA1HW": {
+                        "text": "800G OSFP 2xDR4 RHS",
+                        "index": 5
+                      },
+                      "CFZ8D8S4M12AA1HW": {
+                        "text": "1.6T OSFP 2xDR4 IHS",
+                        "index": 6
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pn_remote"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "CAC8D8S2M12AA1EA": {
+                        "text": "800G OSFP AEC",
+                        "index": 0
+                      },
+                      "CAC8D8S4M12AA1EA": {
+                        "text": "1.6T OSFP AEC",
+                        "index": 1
+                      },
+                      "CFZ4D4S1M12EA1OR": {
+                        "text": "200G QSFP DR2",
+                        "index": 2
+                      },
+                      "CFZ8D8S2M12AA1HW": {
+                        "text": "800G OSFP 2xDR4 RHS",
+                        "index": 3
+                      },
+                      "CFZ8D8S2M12AB1HW": {
+                        "text": "800G OSFP 2xDR4 RHS",
+                        "index": 4
+                      },
+                      "CFZ8D8S2M12BA1HW": {
+                        "text": "800G OSFP 2xDR4 IHS",
+                        "index": 5
+                      },
+                      "CFZ8D8S4M12AA1HW": {
+                        "text": "1.6T OSFP 2xDR4 RHS",
+                        "index": 6
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^rating .*"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^snr .*"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^ber .*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "sci"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^bin .*"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "(0)",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "(1)",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "(2)",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "(3)",
+                        "index": 3
+                      },
+                      "4": {
+                        "text": "(4)",
+                        "index": 4
+                      },
+                      "5": {
+                        "text": "(5)",
+                        "index": 5
+                      },
+                      "6": {
+                        "text": "(6)",
+                        "index": 6
+                      },
+                      "7": {
+                        "text": "(7)",
+                        "index": 7
+                      },
+                      "8": {
+                        "text": "(8)",
+                        "index": 8
+                      },
+                      "9": {
+                        "text": "(9)",
+                        "index": 9
+                      },
+                      "10": {
+                        "text": "(10)",
+                        "index": 10
+                      },
+                      "11": {
+                        "text": "(11)",
+                        "index": 11
+                      },
+                      "12": {
+                        "text": "(12)",
+                        "index": 12
+                      },
+                      "13": {
+                        "text": "(13)",
+                        "index": 13
+                      },
+                      "14": {
+                        "text": "(14)",
+                        "index": 14
+                      },
+                      "15": {
+                        "text": "(15)",
+                        "index": 15
+                      },
+                      "16": {
+                        "text": "(16)",
+                        "index": 16
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^temp .*"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^line .*"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "#eaf3ff",
+                      "value": null
+                    },
+                    {
+                      "color": "#d1c000",
+                      "value": 1
+                    },
+                    {
+                      "color": "#ef5350",
+                      "value": 2
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^sel .*"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#ffffff"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "inlineEditing": false,
+        "panZoom": false,
+        "zoomToContent": false,
+        "infinitePan": false,
+        "showAdvancedTypes": true,
+        "tooltip": {
+          "mode": "none",
+          "disableForOneClick": true
+        },
+        "root": {
+          "type": "frame",
+          "name": "Element root",
+          "elements": [
+            {"type":"rectangle","name":"e0","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":1.25,"right":96.25,"top":10.87,"bottom":10.87},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"#5a5a5a"},"width":1,"radius":4},"connections":[{"source":{"x":1,"y":0.39444444444444443},"target":{"x":-1,"y":0.39444444444444443},"targetName":"e4","path":"straight","color":{"fixed":"#fb8c00"},"size":{"fixed":3,"min":1,"max":10},"direction":{"fixed":"none"}},{"source":{"x":1,"y":-0.5055555555555555},"target":{"x":-1,"y":-0.5055555555555555},"targetName":"e4","path":"straight","color":{"fixed":"#fb8c00"},"size":{"fixed":3,"min":1,"max":10},"direction":{"fixed":"none"}}]},
+            {"type":"rectangle","name":"e1","config":{"text":{"mode":"fixed","fixed":"LOCAL"},"color":{"fixed":"#ffffff"},"size":18,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":-3.125,"right":91.875,"top":43.043,"bottom":43.043,"rotation":-90},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e2","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":96.25,"right":1.25,"top":10.87,"bottom":10.87},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"#5a5a5a"},"width":1,"radius":4}},
+            {"type":"rectangle","name":"e3","config":{"text":{"mode":"fixed","fixed":"REMOTE"},"color":{"fixed":"#ffffff"},"size":18,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":91.875,"right":-3.125,"top":43.043,"bottom":43.043,"rotation":90},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e4","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":6.25,"right":64.375,"top":10.87,"bottom":10.87},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"#6a6a6a"},"width":2,"radius":8},"connections":[{"source":{"x":1,"y":0.39444444444444443},"target":{"x":-1,"y":0.39444444444444443},"targetName":"e5","path":"straight","color":{"fixed":"#4a4a4a","field":"line 0"},"size":{"fixed":3,"min":1,"max":10},"direction":{"fixed":"none"}},{"source":{"x":1,"y":-0.5055555555555555},"target":{"x":-1,"y":-0.5055555555555555},"targetName":"e5","path":"straight","color":{"fixed":"#4a4a4a","field":"line 1"},"size":{"fixed":3,"min":1,"max":10},"direction":{"fixed":"none"}}]},
+            {"type":"rectangle","name":"e5","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":64.375,"right":6.25,"top":10.87,"bottom":10.87},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"#6a6a6a"},"width":2,"radius":8},"connections":[{"source":{"x":1,"y":0.39444444444444443},"target":{"x":-1,"y":0.39444444444444443},"targetName":"e2","path":"straight","color":{"fixed":"#fb8c00"},"size":{"fixed":3,"min":1,"max":10},"direction":{"fixed":"none"}},{"source":{"x":1,"y":-0.5055555555555555},"target":{"x":-1,"y":-0.5055555555555555},"targetName":"e2","path":"straight","color":{"fixed":"#fb8c00"},"size":{"fixed":3,"min":1,"max":10},"direction":{"fixed":"none"}}]},
+            {"type":"rectangle","name":"e6","config":{"text":{"mode":"field","field":"pn_local","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":14.062,"right":72.188,"top":6.087,"bottom":84.348},"background":{"color":{"fixed":"#2b2b2b"}},"border":{"color":{"fixed":"#6a6a6a"},"width":1,"radius":11}},
+            {"type":"rectangle","name":"e7","config":{"text":{"mode":"field","field":"temp local","fixed":"-"},"color":{"fixed":"#ffffff"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":31.25,"right":65.0,"top":6.522,"bottom":84.783},"background":{"color":{"fixed":"#2b2b2b"}},"border":{"color":{"fixed":"#6a6a6a"},"width":1,"radius":10}},
+            {"type":"rectangle","name":"e8","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":6.875,"right":79.25,"top":18.261,"bottom":49.13},"background":{"color":{"fixed":"#262626"}},"border":{"color":{"fixed":"#3a3a3a","field":"sel local 0 host"},"width":2,"radius":6},"links":[{"title":"local dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e9","config":{"text":{"mode":"fixed","fixed":"Rating Score:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":7.5,"right":86.25,"top":20.87,"bottom":70.435},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e10","config":{"text":{"mode":"fixed","fixed":"SNR:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":7.5,"right":86.25,"top":30.435,"bottom":60.87},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e11","config":{"text":{"mode":"fixed","fixed":"Pre-FEC BER:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":7.5,"right":86.25,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e12","config":{"text":{"mode":"field","field":"rating local 0 host","fixed":"-"},"color":{"fixed":"#000000"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":18.0,"right":79.875,"top":21.739,"bottom":71.304},"background":{"color":{"fixed":"#333333","field":"brating local 0 host"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":8},"links":[{"title":"local dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e13","config":{"text":{"mode":"field","field":"snr local 0 host","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":14.5,"right":79.875,"top":30.435,"bottom":60.87},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e14","config":{"text":{"mode":"field","field":"ber local 0 host","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":12.25,"right":82.125,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e15","config":{"text":{"mode":"field","field":"bin local 0 host","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":18.0,"right":79.875,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e16","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":21.125,"right":65.0,"top":18.261,"bottom":49.13},"background":{"color":{"fixed":"#262626"}},"border":{"color":{"fixed":"#3a3a3a","field":"sel local 0 media"},"width":2,"radius":6},"links":[{"title":"local dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e17","config":{"text":{"mode":"fixed","fixed":"Rating Score:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":21.75,"right":72.0,"top":20.87,"bottom":70.435},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e18","config":{"text":{"mode":"fixed","fixed":"SNR:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":21.75,"right":72.0,"top":30.435,"bottom":60.87},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e19","config":{"text":{"mode":"fixed","fixed":"Pre-FEC BER:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":21.75,"right":72.0,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e20","config":{"text":{"mode":"field","field":"rating local 0 media","fixed":"-"},"color":{"fixed":"#000000"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.25,"right":65.625,"top":21.739,"bottom":71.304},"background":{"color":{"fixed":"#333333","field":"brating local 0 media"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":8},"links":[{"title":"local dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e21","config":{"text":{"mode":"field","field":"snr local 0 media","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":28.75,"right":65.625,"top":30.435,"bottom":60.87},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e22","config":{"text":{"mode":"field","field":"ber local 0 media","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":26.5,"right":67.875,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e23","config":{"text":{"mode":"field","field":"bin local 0 media","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.25,"right":65.625,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e24","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":6.875,"right":79.25,"top":53.478,"bottom":13.913},"background":{"color":{"fixed":"#262626"}},"border":{"color":{"fixed":"#3a3a3a","field":"sel local 1 host"},"width":2,"radius":6},"links":[{"title":"local dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e25","config":{"text":{"mode":"fixed","fixed":"Rating Score:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":7.5,"right":86.25,"top":56.087,"bottom":35.217},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e26","config":{"text":{"mode":"fixed","fixed":"SNR:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":7.5,"right":86.25,"top":65.652,"bottom":25.652},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e27","config":{"text":{"mode":"fixed","fixed":"Pre-FEC BER:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":7.5,"right":86.25,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e28","config":{"text":{"mode":"field","field":"rating local 1 host","fixed":"-"},"color":{"fixed":"#000000"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":18.0,"right":79.875,"top":56.957,"bottom":36.087},"background":{"color":{"fixed":"#333333","field":"brating local 1 host"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":8},"links":[{"title":"local dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e29","config":{"text":{"mode":"field","field":"snr local 1 host","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":14.5,"right":79.875,"top":65.652,"bottom":25.652},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e30","config":{"text":{"mode":"field","field":"ber local 1 host","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":12.25,"right":82.125,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e31","config":{"text":{"mode":"field","field":"bin local 1 host","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":18.0,"right":79.875,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e32","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":21.125,"right":65.0,"top":53.478,"bottom":13.913},"background":{"color":{"fixed":"#262626"}},"border":{"color":{"fixed":"#3a3a3a","field":"sel local 1 media"},"width":2,"radius":6},"links":[{"title":"local dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e33","config":{"text":{"mode":"fixed","fixed":"Rating Score:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":21.75,"right":72.0,"top":56.087,"bottom":35.217},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e34","config":{"text":{"mode":"fixed","fixed":"SNR:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":21.75,"right":72.0,"top":65.652,"bottom":25.652},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e35","config":{"text":{"mode":"fixed","fixed":"Pre-FEC BER:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":21.75,"right":72.0,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e36","config":{"text":{"mode":"field","field":"rating local 1 media","fixed":"-"},"color":{"fixed":"#000000"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.25,"right":65.625,"top":56.957,"bottom":36.087},"background":{"color":{"fixed":"#333333","field":"brating local 1 media"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":8},"links":[{"title":"local dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e37","config":{"text":{"mode":"field","field":"snr local 1 media","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":28.75,"right":65.625,"top":65.652,"bottom":25.652},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e38","config":{"text":{"mode":"field","field":"ber local 1 media","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":26.5,"right":67.875,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e39","config":{"text":{"mode":"field","field":"bin local 1 media","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.25,"right":65.625,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"local dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=local","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e40","config":{"text":{"mode":"field","field":"pn_remote","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":72.188,"right":14.062,"top":6.087,"bottom":84.348},"background":{"color":{"fixed":"#2b2b2b"}},"border":{"color":{"fixed":"#6a6a6a"},"width":1,"radius":11}},
+            {"type":"rectangle","name":"e41","config":{"text":{"mode":"field","field":"temp remote","fixed":"-"},"color":{"fixed":"#ffffff"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":89.375,"right":6.875,"top":6.522,"bottom":84.783},"background":{"color":{"fixed":"#2b2b2b"}},"border":{"color":{"fixed":"#6a6a6a"},"width":1,"radius":10}},
+            {"type":"rectangle","name":"e42","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":65.0,"right":21.125,"top":18.261,"bottom":49.13},"background":{"color":{"fixed":"#262626"}},"border":{"color":{"fixed":"#3a3a3a","field":"sel remote 0 host"},"width":2,"radius":6},"links":[{"title":"remote dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e43","config":{"text":{"mode":"fixed","fixed":"Rating Score:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":65.625,"right":28.125,"top":20.87,"bottom":70.435},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e44","config":{"text":{"mode":"fixed","fixed":"SNR:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":65.625,"right":28.125,"top":30.435,"bottom":60.87},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e45","config":{"text":{"mode":"fixed","fixed":"Pre-FEC BER:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":65.625,"right":28.125,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e46","config":{"text":{"mode":"field","field":"rating remote 0 host","fixed":"-"},"color":{"fixed":"#000000"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":76.125,"right":21.75,"top":21.739,"bottom":71.304},"background":{"color":{"fixed":"#333333","field":"brating remote 0 host"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":8},"links":[{"title":"remote dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e47","config":{"text":{"mode":"field","field":"snr remote 0 host","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":72.625,"right":21.75,"top":30.435,"bottom":60.87},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e48","config":{"text":{"mode":"field","field":"ber remote 0 host","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":70.375,"right":24.0,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e49","config":{"text":{"mode":"field","field":"bin remote 0 host","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":76.125,"right":21.75,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e50","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.25,"right":6.875,"top":18.261,"bottom":49.13},"background":{"color":{"fixed":"#262626"}},"border":{"color":{"fixed":"#3a3a3a","field":"sel remote 0 media"},"width":2,"radius":6},"links":[{"title":"remote dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e51","config":{"text":{"mode":"fixed","fixed":"Rating Score:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.875,"right":13.875,"top":20.87,"bottom":70.435},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e52","config":{"text":{"mode":"fixed","fixed":"SNR:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.875,"right":13.875,"top":30.435,"bottom":60.87},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e53","config":{"text":{"mode":"fixed","fixed":"Pre-FEC BER:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.875,"right":13.875,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e54","config":{"text":{"mode":"field","field":"rating remote 0 media","fixed":"-"},"color":{"fixed":"#000000"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":90.375,"right":7.5,"top":21.739,"bottom":71.304},"background":{"color":{"fixed":"#333333","field":"brating remote 0 media"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":8},"links":[{"title":"remote dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e55","config":{"text":{"mode":"field","field":"snr remote 0 media","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":86.875,"right":7.5,"top":30.435,"bottom":60.87},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e56","config":{"text":{"mode":"field","field":"ber remote 0 media","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":84.625,"right":9.75,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e57","config":{"text":{"mode":"field","field":"bin remote 0 media","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":90.375,"right":7.5,"top":40.0,"bottom":51.304},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 0 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=0&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e58","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":65.0,"right":21.125,"top":53.478,"bottom":13.913},"background":{"color":{"fixed":"#262626"}},"border":{"color":{"fixed":"#3a3a3a","field":"sel remote 1 host"},"width":2,"radius":6},"links":[{"title":"remote dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e59","config":{"text":{"mode":"fixed","fixed":"Rating Score:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":65.625,"right":28.125,"top":56.087,"bottom":35.217},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e60","config":{"text":{"mode":"fixed","fixed":"SNR:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":65.625,"right":28.125,"top":65.652,"bottom":25.652},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e61","config":{"text":{"mode":"fixed","fixed":"Pre-FEC BER:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":65.625,"right":28.125,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e62","config":{"text":{"mode":"field","field":"rating remote 1 host","fixed":"-"},"color":{"fixed":"#000000"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":76.125,"right":21.75,"top":56.957,"bottom":36.087},"background":{"color":{"fixed":"#333333","field":"brating remote 1 host"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":8},"links":[{"title":"remote dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e63","config":{"text":{"mode":"field","field":"snr remote 1 host","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":72.625,"right":21.75,"top":65.652,"bottom":25.652},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e64","config":{"text":{"mode":"field","field":"ber remote 1 host","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":70.375,"right":24.0,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e65","config":{"text":{"mode":"field","field":"bin remote 1 host","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":76.125,"right":21.75,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 host","url":"/d/credo-dc-port-host?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e66","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.25,"right":6.875,"top":53.478,"bottom":13.913},"background":{"color":{"fixed":"#262626"}},"border":{"color":{"fixed":"#3a3a3a","field":"sel remote 1 media"},"width":2,"radius":6},"links":[{"title":"remote dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e67","config":{"text":{"mode":"fixed","fixed":"Rating Score:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.875,"right":13.875,"top":56.087,"bottom":35.217},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e68","config":{"text":{"mode":"fixed","fixed":"SNR:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.875,"right":13.875,"top":65.652,"bottom":25.652},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e69","config":{"text":{"mode":"fixed","fixed":"Pre-FEC BER:"},"color":{"fixed":"#cfcfcf"},"size":12,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.875,"right":13.875,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e70","config":{"text":{"mode":"field","field":"rating remote 1 media","fixed":"-"},"color":{"fixed":"#000000"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":90.375,"right":7.5,"top":56.957,"bottom":36.087},"background":{"color":{"fixed":"#333333","field":"brating remote 1 media"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":8},"links":[{"title":"remote dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e71","config":{"text":{"mode":"field","field":"snr remote 1 media","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":86.875,"right":7.5,"top":65.652,"bottom":25.652},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e72","config":{"text":{"mode":"field","field":"ber remote 1 media","fixed":"-"},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":84.625,"right":9.75,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e73","config":{"text":{"mode":"field","field":"bin remote 1 media","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":90.375,"right":7.5,"top":75.217,"bottom":16.087},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"remote dport 1 media","url":"/d/credo-dc-port-media?var-switch=${switch}&var-port=${port}&var-dport=1&var-target=remote","oneClick":true,"targetBlank":false}]}
+          ],
+          "background": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "border": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "constraint": {
+            "horizontal": "left",
+            "vertical": "top"
+          },
+          "placement": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          }
+        }
+      },
+      "transparent": true
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Rating Score",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "H0",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "CURRENT",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "H1",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(min_over_time(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}[$__range]))",
+          "legendFormat": "MIN",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "H2",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(max_over_time(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}[$__range]))",
+          "legendFormat": "MAX",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "transparent": false,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffffff"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CURRENT"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7e57c2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MIN"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#a8a8a8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MAX"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#a8a8a8"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "text": {
+          "titleSize": 11,
+          "valueSize": 22
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 6,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "CURRENT",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMax": 100
+          },
+          "mappings": [],
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CURRENT"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#7e57c2"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "SNR (dB)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 10,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "H0",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_snr{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "CURRENT",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "H1",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(min_over_time(credo_telemetry_snr{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}[$__range]))",
+          "legendFormat": "MIN",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "H2",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_ltp{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "LTP",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "transparent": false,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffffff"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CURRENT"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#ab47bc"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MIN"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#a8a8a8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "LTP"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#26c6da"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "text": {
+          "titleSize": 11,
+          "valueSize": 22
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 13,
+        "w": 6,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_snr{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "CURRENT",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_ltp{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "LTP",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 0,
+            "axisSoftMax": 60
+          },
+          "mappings": []
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CURRENT"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#ab47bc"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "LTP"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#26c6da"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "LTP"
+            },
+            "properties": [
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Temperature (\u00b0C)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 10,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "H0",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(credo_telemetry_temperature{source=~\"$switch\", interface=\"$interface\", target=\"$target\"})",
+          "legendFormat": "CURRENT",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "H1",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(min_over_time(credo_telemetry_temperature{source=~\"$switch\", interface=\"$interface\", target=\"$target\"}[$__range]))",
+          "legendFormat": "MIN",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "H2",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(max_over_time(credo_telemetry_temperature{source=~\"$switch\", interface=\"$interface\", target=\"$target\"}[$__range]))",
+          "legendFormat": "MAX",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "transparent": false,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffffff"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CURRENT"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#fb8c00"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MIN"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#a8a8a8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MAX"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#a8a8a8"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "text": {
+          "titleSize": 11,
+          "valueSize": 22
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 13,
+        "w": 6,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(credo_telemetry_temperature{source=~\"$switch\", interface=\"$interface\", target=\"$target\"})",
+          "legendFormat": "CURRENT",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisSoftMin": 20,
+            "axisSoftMax": 65
+          },
+          "mappings": []
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "CURRENT"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#fb8c00"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "canvas",
+      "title": "Status",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 10,
+        "w": 6,
+        "h": 14
+      },
+      "targets": [
+        {
+          "refId": "ST",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_link_status{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "status",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "UP",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(credo_telemetry_link_up_time{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "uptime",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "FL",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(credo_telemetry_link_down_counter{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "flaps",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "SN",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (sn) (label_replace(credo_telemetry_link_status{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}, \"sn\", \"$1\", \"serial_number\", \" *(.*?) *\"))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "FW",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (fw) (label_replace(credo_firmware_status_flags{source=~\"$switch\", interface=\"$interface\", target=\"$target\", operational=\"a\"}, \"fw\", \"$1\", \"image_a\", \"(.*)\") or label_replace(credo_firmware_status_flags{source=~\"$switch\", interface=\"$interface\", target=\"$target\", operational=\"b\"}, \"fw\", \"$1\", \"image_b\", \"(.*)\"))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "refId": "R0",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(timestamp(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", lowest_rating_category=~\"(.*,)?EYE_HEIGHT(,.*)?\"}) == scalar(max(timestamp(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}))))",
+          "legendFormat": "chip Eye Ht",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "R1",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(timestamp(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", lowest_rating_category=~\"(.*,)?SNR(,.*)?\"}) == scalar(max(timestamp(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}))))",
+          "legendFormat": "chip SNR",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "R3",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(timestamp(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", lowest_rating_category=~\"(.*,)?PRE_FEC_BER(,.*)?\"}) == scalar(max(timestamp(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}))))",
+          "legendFormat": "chip Pre-FEC BER",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "R4",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(timestamp(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", lowest_rating_category=~\"(.*,)?FEC_BIN_COUNTER(,.*)?\"}) == scalar(max(timestamp(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}))))",
+          "legendFormat": "chip FEC Bin Ctr",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "R5",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(timestamp(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", lowest_rating_category=~\"(.*,)?LINK_DOWN_COUNTER(,.*)?\"}) == scalar(max(timestamp(credo_telemetry_rating_score{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}))))",
+          "legendFormat": "chip Link Dwn Ctr",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "F0",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(credo:port:flag_chip{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", chip=\"Temp\"})",
+          "legendFormat": "chip Temp",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "F1",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(credo:port:flag_chip{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", chip=\"VCC\"})",
+          "legendFormat": "chip VCC",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#4caf50",
+                "value": null
+              },
+              {
+                "color": "#d1c000",
+                "value": 1
+              },
+              {
+                "color": "#ef5350",
+                "value": 2
+              },
+              {
+                "color": "#9e9e9e",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Connected",
+                        "color": "#4caf50",
+                        "index": 0
+                      },
+                      "0": {
+                        "text": "Down",
+                        "color": "#ef5350",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "uptime"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dtdhms"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "flaps"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "chip Eye Ht"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Eye Ht",
+                        "color": "#d1c000",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "chip SNR"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "SNR",
+                        "color": "#d1c000",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "chip Pre-FEC BER"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Pre-FEC BER",
+                        "color": "#d1c000",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "chip FEC Bin Ctr"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "FEC Bin Ctr",
+                        "color": "#d1c000",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "chip Link Dwn Ctr"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "Link Dwn Ctr",
+                        "color": "#ef5350",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "chip Temp"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "Temp",
+                        "color": "#6f6f6f",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Temp High",
+                        "color": "#d1c000",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "Temp High",
+                        "color": "#ef5350",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "Temp Low",
+                        "color": "#d1c000",
+                        "index": 3
+                      },
+                      "4": {
+                        "text": "Temp Low",
+                        "color": "#ef5350",
+                        "index": 4
+                      },
+                      "5": {
+                        "text": "Temp Hi/Lo",
+                        "color": "#d1c000",
+                        "index": 5
+                      },
+                      "6": {
+                        "text": "Temp Hi/Lo",
+                        "color": "#ef5350",
+                        "index": 6
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "chip VCC"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "VCC",
+                        "color": "#6f6f6f",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "VCC High",
+                        "color": "#d1c000",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "VCC High",
+                        "color": "#ef5350",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "VCC Low",
+                        "color": "#d1c000",
+                        "index": 3
+                      },
+                      "4": {
+                        "text": "VCC Low",
+                        "color": "#ef5350",
+                        "index": 4
+                      },
+                      "5": {
+                        "text": "VCC Hi/Lo",
+                        "color": "#d1c000",
+                        "index": 5
+                      },
+                      "6": {
+                        "text": "VCC Hi/Lo",
+                        "color": "#ef5350",
+                        "index": 6
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "inlineEditing": false,
+        "panZoom": false,
+        "zoomToContent": false,
+        "infinitePan": false,
+        "showAdvancedTypes": true,
+        "tooltip": {
+          "mode": "none",
+          "disableForOneClick": true
+        },
+        "root": {
+          "type": "frame",
+          "name": "Element root",
+          "elements": [
+            {"type":"rectangle","name":"e0","config":{"text":{"mode":"fixed","fixed":"Link Status"},"color":{"fixed":"#dddddd"},"size":14,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":59.5,"top":0.391,"bottom":83.523},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e1","config":{"text":{"mode":"field","field":"status","fixed":"-"},"color":{"fixed":"#9e9e9e","field":"status"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":69.0,"right":3.0,"top":6.282,"bottom":89.413},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#3a3a3a"},"width":1,"radius":11}},
+            {"type":"rectangle","name":"e2","config":{"text":{"mode":"fixed","fixed":"Link Uptime"},"color":{"fixed":"#dddddd"},"size":14,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":59.5,"top":16.477,"bottom":67.436},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e3","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":0.0,"right":97.5,"top":15.499,"bottom":82.544},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":0},"targetName":"e4","path":"straight","color":{"fixed":"#4a4a4a"},"size":{"fixed":1,"min":1,"max":10},"direction":{"fixed":"none"}}]},
+            {"type":"rectangle","name":"e4","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":97.5,"right":0.0,"top":15.499,"bottom":82.544},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e5","config":{"text":{"mode":"field","field":"uptime","fixed":"-"},"color":{"fixed":"#ffffff"},"size":14,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":45.0,"right":3.0,"top":16.477,"bottom":67.436},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e6","config":{"text":{"mode":"fixed","fixed":"Link Flaps"},"color":{"fixed":"#dddddd"},"size":14,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":59.5,"top":32.564,"bottom":51.35},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e7","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":0.0,"right":97.5,"top":31.585,"bottom":66.458},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":0},"targetName":"e8","path":"straight","color":{"fixed":"#4a4a4a"},"size":{"fixed":1,"min":1,"max":10},"direction":{"fixed":"none"}}]},
+            {"type":"rectangle","name":"e8","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":97.5,"right":0.0,"top":31.585,"bottom":66.458},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e9","config":{"text":{"mode":"field","field":"flaps","fixed":"-"},"color":{"fixed":"#ffffff"},"size":14,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":45.0,"right":3.0,"top":32.564,"bottom":51.35},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e10","config":{"text":{"mode":"fixed","fixed":"Flags"},"color":{"fixed":"#dddddd"},"size":14,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":59.5,"top":48.65,"bottom":32.564},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e11","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":0.0,"right":97.5,"top":47.671,"bottom":50.372},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":0},"targetName":"e12","path":"straight","color":{"fixed":"#4a4a4a"},"size":{"fixed":1,"min":1,"max":10},"direction":{"fixed":"none"}}]},
+            {"type":"rectangle","name":"e12","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":97.5,"right":0.0,"top":47.671,"bottom":50.372},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e13","config":{"text":{"mode":"field","field":"chip Eye Ht","fixed":"Eye Ht"},"color":{"fixed":"#9e9e9e","field":"chip Eye Ht"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":17.5,"right":63.0,"top":49.824,"bottom":45.088},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip Eye Ht"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e14","config":{"text":{"mode":"field","field":"chip SNR","fixed":"SNR"},"color":{"fixed":"#9e9e9e","field":"chip SNR"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.0,"right":42.5,"top":49.824,"bottom":45.088},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip SNR"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e15","config":{"text":{"mode":"field","field":"chip Pre-FEC BER","fixed":"Pre-FEC BER"},"color":{"fixed":"#9e9e9e","field":"chip Pre-FEC BER"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":58.5,"right":22.0,"top":49.824,"bottom":45.088},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip Pre-FEC BER"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e16","config":{"text":{"mode":"field","field":"chip FEC Bin Ctr","fixed":"FEC Bin Ctr"},"color":{"fixed":"#9e9e9e","field":"chip FEC Bin Ctr"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.0,"right":1.5,"top":49.824,"bottom":45.088},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip FEC Bin Ctr"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e17","config":{"text":{"mode":"field","field":"chip Link Dwn Ctr","fixed":"Link Dwn Ctr"},"color":{"fixed":"#9e9e9e","field":"chip Link Dwn Ctr"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":17.5,"right":63.0,"top":55.695,"bottom":39.217},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip Link Dwn Ctr"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e18","config":{"text":{"mode":"field","field":"chip Temp","fixed":"Temp"},"color":{"fixed":"#9e9e9e","field":"chip Temp"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.0,"right":42.5,"top":55.695,"bottom":39.217},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip Temp"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e19","config":{"text":{"mode":"field","field":"chip VCC","fixed":"VCC"},"color":{"fixed":"#9e9e9e","field":"chip VCC"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":58.5,"right":22.0,"top":55.695,"bottom":39.217},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip VCC"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e20","config":{"text":{"mode":"fixed","fixed":"Serial Number"},"color":{"fixed":"#dddddd"},"size":14,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":59.5,"top":67.436,"bottom":16.477},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e21","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":0.0,"right":97.5,"top":66.458,"bottom":31.585},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":0},"targetName":"e22","path":"straight","color":{"fixed":"#4a4a4a"},"size":{"fixed":1,"min":1,"max":10},"direction":{"fixed":"none"}}]},
+            {"type":"rectangle","name":"e22","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":97.5,"right":0.0,"top":66.458,"bottom":31.585},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e23","config":{"text":{"mode":"field","field":"sn","fixed":"-"},"color":{"fixed":"#ffffff"},"size":14,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":45.0,"right":3.0,"top":67.436,"bottom":16.477},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e24","config":{"text":{"mode":"fixed","fixed":"Firmware Version"},"color":{"fixed":"#dddddd"},"size":14,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":59.5,"top":83.523,"bottom":0.391},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e25","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":0.0,"right":97.5,"top":82.544,"bottom":15.499},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":0},"targetName":"e26","path":"straight","color":{"fixed":"#4a4a4a"},"size":{"fixed":1,"min":1,"max":10},"direction":{"fixed":"none"}}]},
+            {"type":"rectangle","name":"e26","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":97.5,"right":0.0,"top":82.544,"bottom":15.499},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e27","config":{"text":{"mode":"field","field":"fw","fixed":"-"},"color":{"fixed":"#ffffff"},"size":14,"align":"right","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":45.0,"right":3.0,"top":83.523,"bottom":0.391},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}}
+          ],
+          "background": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "border": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "constraint": {
+            "horizontal": "left",
+            "vertical": "top"
+          },
+          "placement": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "BER",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "H0",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(credo_telemetry_pre_fec_ber{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "PRE-FEC BER",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "H1",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(credo_telemetry_post_fec_errors{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "UC ERRORS",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "transparent": false,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "sci",
+          "decimals": 2,
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffffff"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PRE-FEC BER"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#4ac4aa"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UC ERRORS"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#a8a8a8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UC ERRORS"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "text": {
+          "titleSize": 11,
+          "valueSize": 22
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 6,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(credo_telemetry_pre_fec_ber{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "PRE-FEC BER",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(credo:pre_fec_ber_recent:10m{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "RECENT (10M)",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max(credo_telemetry_post_fec_errors{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
+          "legendFormat": "UC ERRORS",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "LO",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1e-12)",
+          "legendFormat": "axis LO",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "HI",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1e-05)",
+          "legendFormat": "axis HI",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "sci",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "scaleDistribution": {
+              "type": "log",
+              "log": 10
+            }
+          },
+          "mappings": []
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "PRE-FEC BER"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#4ac4aa"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "RECENT (10M)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#ffd54f"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UC ERRORS"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "viz": true,
+                  "legend": false,
+                  "tooltip": false
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "axis LO"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": false
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "axis HI"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": false
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "text",
+      "title": "FEC Histogram",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 25,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [],
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"height:100%;display:flex;align-items:center;justify-content:center;\"><span style=\"display:inline-flex;align-items:center;gap:6px;margin:0 10px;\"><span style=\"width:14px;height:4px;border-radius:2px;background:#4ac4aa;\"></span><span style=\"font-size:12px;color:#a8a8a8;\">Cumulative</span></span><span style=\"display:inline-flex;align-items:center;gap:6px;margin:0 10px;\"><span style=\"width:14px;height:4px;border-radius:2px;background:#6a4ac4;\"></span><span style=\"font-size:12px;color:#a8a8a8;\">Instantaneous</span></span></div>"
+      }
+    },
+    {
+      "id": 13,
+      "type": "barchart",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 28,
+        "w": 6,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "label_replace(max by (bin) (credo_telemetry_fec_histogram{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}), \"kind\", \"Cumulative\", \"\", \"\") or label_replace(clamp_min(max by (bin) (idelta(credo_telemetry_fec_histogram{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}[10m])), 0), \"kind\", \"Instantaneous\", \"\", \"\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "kind",
+            "rowField": "bin",
+            "valueField": "Value"
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "bin\\kind",
+                "destinationType": "number"
+              }
+            ],
+            "fields": {}
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "bin\\kind"
+              }
+            ]
+          }
+        },
+        {
+          "id": "convertFieldType",
+          "options": {
+            "conversions": [
+              {
+                "targetField": "bin\\kind",
+                "destinationType": "string"
+              }
+            ],
+            "fields": {}
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "bin\\kind": "bin"
+            },
+            "indexByName": {
+              "bin\\kind": 0,
+              "Cumulative": 1,
+              "Instantaneous": 2
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "min": 0.1,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 1,
+            "scaleDistribution": {
+              "type": "log",
+              "log": 10
+            }
+          },
+          "mappings": []
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cumulative"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#4ac4aa"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 50
+              },
+              {
+                "id": "unit",
+                "value": "sci"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Instantaneous"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6a4ac4"
+                }
+              },
+              {
+                "id": "unit",
+                "value": "sci"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "bin",
+        "orientation": "vertical",
+        "showValue": "never",
+        "barWidth": 0.9,
+        "groupWidth": 0.8,
+        "xTickLabelRotation": 0,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Eye Height (mV)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 25,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "H0",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_eye_height{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", level=\"2\"})",
+          "legendFormat": "TOP",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "H1",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_eye_height{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", level=\"1\"})",
+          "legendFormat": "MID",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "H2",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_eye_height{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", level=\"0\"})",
+          "legendFormat": "BOT",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "transparent": false,
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#ffffff"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TOP"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00f2ff"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MID"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6a4ac4"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "BOT"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#4caf50"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "text": {
+          "titleSize": 11,
+          "valueSize": 22
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "T",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_eye_height{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", level=\"2\"})",
+          "legendFormat": "TOP",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "mappings": [],
+          "min": 0,
+          "max": 100
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TOP"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#00f2ff"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 31,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "M",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_eye_height{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", level=\"1\"})",
+          "legendFormat": "MID",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "mappings": [],
+          "min": 0,
+          "max": 100
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "MID"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6a4ac4"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 34,
+        "w": 6,
+        "h": 3
+      },
+      "targets": [
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min(credo_telemetry_eye_height{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\", level=\"0\"})",
+          "legendFormat": "BOT",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 25,
+            "showPoints": "never",
+            "spanNulls": true
+          },
+          "mappings": [],
+          "min": 0,
+          "max": 100
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "BOT"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#4caf50"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": false,
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "type": "text",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 1
+      },
+      "targets": [],
+      "transparent": true,
+      "options": {
+        "mode": "markdown",
+        "content": ""
+      }
+    }
+  ]
+}

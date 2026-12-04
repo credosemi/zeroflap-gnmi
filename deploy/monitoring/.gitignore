@@ -1,0 +1,5 @@
+# This machine's switches (copied from switches.conf.example), the
+# certificates they name, and its port and Grafana overrides.
+switches.conf
+certs/
+.env

@@ -1,0 +1,29 @@
+[Unit]
+Description=zf-gnmi: ZeroFlap module telemetry over gNMI
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Runs as root so it can reach the module registers.
+User=root
+# zf-gnmi looks for its zf-gnmi-data folder in its working directory, and
+# systemd's default is /, so set it explicitly. To install elsewhere, replace
+# every /opt/zf-gnmi in this file with the install directory.
+WorkingDirectory=/opt/zf-gnmi
+ExecStart=/opt/zf-gnmi/zf-gnmi
+Restart=on-failure
+RestartSec=5
+# On stop, zf-gnmi ends its gNMI streams at once, gives in-flight calls up to
+# stop-timeout (10 s) and the collector up to 15 s for diagnostic-mode cleanup.
+# Keep this above their sum so systemd's SIGKILL never cuts the cleanup short.
+TimeoutStopSec=30
+
+# zf-gnmi creates /opt/zf-gnmi/zf-gnmi-data/ on first start and keeps its state
+# there. Settings come from compiled defaults; to change one, put it in
+# /opt/zf-gnmi/zf-gnmi-data/config.yaml (start from the commented config.yaml
+# shipped alongside this file) and `systemctl restart zf-gnmi`. The file must be
+# owned by root and not group- or world-writable.
+
+[Install]
+WantedBy=multi-user.target

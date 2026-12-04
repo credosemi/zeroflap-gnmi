@@ -1,0 +1,39 @@
+# The switches the monitoring stack collects from. Copy this file to
+# switches.conf (gitignored), list your own switches, and run ./run.sh up.
+# Telegraf reads it when it starts; ./run.sh up restarts Telegraf to pick up
+# edits. With no switches.conf, or no switches in it, the stack runs against
+# the built-in simulator.
+#
+# One switch per line:   name  host:port  [options]
+#
+#   name       the switch's name in Grafana (the `source` label). No spaces.
+#              Repeat the host to keep the address as the name.
+#   host:port  where the switch's zf-gnmi listens, as reached from the
+#              Telegraf container. Each host can appear once: the dashboards
+#              tell switches apart by host, so two servers on one host (SSH
+#              tunnels on different ports, say) would merge.
+#
+# With no options the connection is plaintext. The options match zfctl's
+# TLS flags, and any of them turns TLS on:
+#
+#   ca=FILE           verify the server's certificate against FILE: a CA, or
+#                     the server's own self-signed certificate (zfctl
+#                     --tls-ca). The path is relative to this folder, e.g.
+#                     certs/leaf-01.crt. If `zfctl --tls-ca FILE` works
+#                     against the switch, this will too.
+#   server-name=NAME  verify the certificate against NAME instead of host, for
+#                     a certificate that names a hostname while the switch is
+#                     dialed by IP (zfctl --tls-server-name).
+#   tls               verify the certificate against the system's trusted CAs,
+#                     for one issued by a public CA (zfctl --tls). Only
+#                     needed when no other option is given.
+#   skip-verify       don't verify the certificate at all (zfctl
+#                     --tls-skip-verify). The connection is encrypted but not
+#                     authenticated: anything answering at host:port is
+#                     trusted. Quick to set up with a self-signed certificate;
+#                     prefer ca=FILE.
+
+leaf-01    10.0.0.11:9339
+leaf-02    10.0.0.12:9339    ca=certs/leaf-02.crt
+leaf-03    10.0.0.13:9339    ca=certs/ca.pem    server-name=leaf-03.example.com
+spine-01   10.0.0.21:9339    skip-verify

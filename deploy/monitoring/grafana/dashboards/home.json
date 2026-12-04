@@ -1,0 +1,574 @@
+{
+  "uid": "credo-dc-home",
+  "title": "1 - Datacenter",
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "timezone": "",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "switch",
+        "label": "Switch",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(credo:dc:rating_score, source)",
+        "query": {
+          "query": "label_values(credo:dc:rating_score, source)",
+          "refId": "switch"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "metric",
+        "label": "Metric",
+        "type": "custom",
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "query": "Select Metric : select,Rating Score : rating_score,SNR : snr,Temperature : temperature,Optical Power : optical_rx_power_max,BER : pre_fec_ber,FEC Bin : fec_bin_max,Data Age : data_age,Link Flaps : link_down_counter,Link Uptime : link_up_time,Flag Count : flags",
+        "current": {
+          "text": "Select Metric",
+          "value": "select"
+        },
+        "options": [
+          {
+            "text": "Select Metric",
+            "value": "select",
+            "selected": true
+          },
+          {
+            "text": "Rating Score",
+            "value": "rating_score",
+            "selected": false
+          },
+          {
+            "text": "SNR",
+            "value": "snr",
+            "selected": false
+          },
+          {
+            "text": "Temperature",
+            "value": "temperature",
+            "selected": false
+          },
+          {
+            "text": "Optical Power",
+            "value": "optical_rx_power_max",
+            "selected": false
+          },
+          {
+            "text": "BER",
+            "value": "pre_fec_ber",
+            "selected": false
+          },
+          {
+            "text": "FEC Bin",
+            "value": "fec_bin_max",
+            "selected": false
+          },
+          {
+            "text": "Data Age",
+            "value": "data_age",
+            "selected": false
+          },
+          {
+            "text": "Link Flaps",
+            "value": "link_down_counter",
+            "selected": false
+          },
+          {
+            "text": "Link Uptime",
+            "value": "link_up_time",
+            "selected": false
+          },
+          {
+            "text": "Flag Count",
+            "value": "flags",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "side",
+        "label": "Interface",
+        "type": "custom",
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "query": "Media : media,Host : host",
+        "current": {
+          "text": "Media",
+          "value": "media"
+        },
+        "options": [
+          {
+            "text": "Media",
+            "value": "media",
+            "selected": true
+          },
+          {
+            "text": "Host",
+            "value": "host",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "canvas",
+      "title": "${switch}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (target, port) (credo:dc_band:${metric}{source=~\"$switch\", side=\"$side\"})",
+          "legendFormat": "b {{target}} {{port}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "O",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "round(quantile(0.5, max by (interface) (credo:dc:operation_mode{source=~\"$switch\"})))",
+          "legendFormat": "mode",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "V0",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min by (target, port) ({__name__=\"credo:dc:${metric}\", __name__=~\"credo:dc:(rating_score|snr)\", source=~\"$switch\", side=\"$side\"})",
+          "legendFormat": "v {{target}} {{port}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "V1",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (target, port) ({__name__=\"credo:dc:${metric}\", __name__=~\"credo:dc:(temperature|fec_bin_max|link_down_counter|flags)\", source=~\"$switch\", side=\"$side\"})",
+          "legendFormat": "v {{target}} {{port}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "V2",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((max by (target, port) ({__name__=\"credo:dc:${metric}\", __name__=~\"credo:dc:(optical_rx_power_max)\", source=~\"$switch\", side=\"$side\"})) + (min by (target, port) ({__name__=\"credo:dc:${metric}\", __name__=~\"credo:dc:(optical_rx_power_max)\", source=~\"$switch\", side=\"$side\"})) >= bool -0.7) * (max by (target, port) ({__name__=\"credo:dc:${metric}\", __name__=~\"credo:dc:(optical_rx_power_max)\", source=~\"$switch\", side=\"$side\"})) + ((max by (target, port) ({__name__=\"credo:dc:${metric}\", __name__=~\"credo:dc:(optical_rx_power_max)\", source=~\"$switch\", side=\"$side\"})) + (min by (target, port) ({__name__=\"credo:dc:${metric}\", __name__=~\"credo:dc:(optical_rx_power_max)\", source=~\"$switch\", side=\"$side\"})) < bool -0.7) * (min by (target, port) ({__name__=\"credo:dc:${metric}\", __name__=~\"credo:dc:(optical_rx_power_max)\", source=~\"$switch\", side=\"$side\"}))",
+          "legendFormat": "v {{target}} {{port}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "V3",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (target, port) ({__name__=\"credo:dc:${metric}\", __name__=~\"credo:dc:(pre_fec_ber)\", source=~\"$switch\", side=\"$side\"})",
+          "legendFormat": "v {{target}} {{port}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "V4",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min by (target, port) ({__name__=\"credo:dc:${metric}\", __name__=~\"credo:dc:(data_age)\", source=~\"$switch\", side=\"$side\"})",
+          "legendFormat": "v {{target}} {{port}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "V5",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "min by (target, port) (({__name__=\"credo:dc:${metric}\", __name__=~\"credo:dc:(link_up_time)\", source=~\"$switch\", side=\"$side\"}) / 86400)",
+          "legendFormat": "v {{target}} {{port}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#4caf50",
+                "value": null
+              },
+              {
+                "color": "#d1c000",
+                "value": 1
+              },
+              {
+                "color": "#ef5350",
+                "value": 2
+              },
+              {
+                "color": "#9e9e9e",
+                "value": 3
+              }
+            ]
+          },
+          "decimals": 0,
+          "unit": "none"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mode"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "DWN",
+                        "color": "#ef5350",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "PRV",
+                        "color": "#9e9e9e",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "DBG",
+                        "color": "#fb8c00",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "STG",
+                        "color": "#42a5f5",
+                        "index": 3
+                      },
+                      "4": {
+                        "text": "PRD",
+                        "color": "#4caf50",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "V2"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "V3"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "sci"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "V4"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "V5"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:d"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "inlineEditing": false,
+        "panZoom": false,
+        "zoomToContent": false,
+        "infinitePan": false,
+        "showAdvancedTypes": true,
+        "tooltip": {
+          "mode": "none",
+          "disableForOneClick": true
+        },
+        "root": {
+          "type": "frame",
+          "name": "Element root",
+          "elements": [
+            {"type":"rectangle","name":"e0","config":{"text":{"mode":"field","field":"mode","fixed":""},"color":{"fixed":"#000000"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":87.0,"right":3.0,"top":1.899,"bottom":91.772},"background":{"color":{"fixed":"#333333","field":"mode"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":6}},
+            {"type":"rectangle","name":"e1","config":{"text":{"mode":"fixed","fixed":"Local"},"color":{"fixed":"#ffffff"},"size":16,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":0.0,"right":0.0,"top":1.266,"bottom":92.405},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e2","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":2.0,"right":2.0,"top":8.861,"bottom":58.228},"background":{"color":{"fixed":"#181818"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":4}},
+            {"type":"rectangle","name":"e3","config":{"text":{"mode":"field","field":"v local 1","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":91.875,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 1"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e4","config":{"text":{"mode":"field","field":"v local 2","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":91.875,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 2"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e5","config":{"text":{"mode":"field","field":"v local 3","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":91.875,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 3"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e6","config":{"text":{"mode":"field","field":"v local 4","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":91.875,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 4"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e7","config":{"text":{"mode":"field","field":"v local 5","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":8.875,"right":86.0,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 5"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e8","config":{"text":{"mode":"field","field":"v local 6","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":8.875,"right":86.0,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 6"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e9","config":{"text":{"mode":"field","field":"v local 7","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":8.875,"right":86.0,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 7"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e10","config":{"text":{"mode":"field","field":"v local 8","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":8.875,"right":86.0,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 8"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e11","config":{"text":{"mode":"field","field":"v local 9","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":14.75,"right":80.125,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 9"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e12","config":{"text":{"mode":"field","field":"v local 10","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":14.75,"right":80.125,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 10"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e13","config":{"text":{"mode":"field","field":"v local 11","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":14.75,"right":80.125,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 11"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e14","config":{"text":{"mode":"field","field":"v local 12","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":14.75,"right":80.125,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 12"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e15","config":{"text":{"mode":"field","field":"v local 13","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":20.625,"right":74.25,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 13"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e16","config":{"text":{"mode":"field","field":"v local 14","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":20.625,"right":74.25,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 14"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e17","config":{"text":{"mode":"field","field":"v local 15","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":20.625,"right":74.25,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 15"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e18","config":{"text":{"mode":"field","field":"v local 16","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":20.625,"right":74.25,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 16"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e19","config":{"text":{"mode":"field","field":"v local 17","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":26.5,"right":68.375,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 17"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e20","config":{"text":{"mode":"field","field":"v local 18","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":26.5,"right":68.375,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 18"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e21","config":{"text":{"mode":"field","field":"v local 19","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":26.5,"right":68.375,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 19"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e22","config":{"text":{"mode":"field","field":"v local 20","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":26.5,"right":68.375,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 20"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e23","config":{"text":{"mode":"field","field":"v local 21","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.375,"right":62.5,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 21"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e24","config":{"text":{"mode":"field","field":"v local 22","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.375,"right":62.5,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 22"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e25","config":{"text":{"mode":"field","field":"v local 23","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.375,"right":62.5,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 23"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e26","config":{"text":{"mode":"field","field":"v local 24","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.375,"right":62.5,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 24"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e27","config":{"text":{"mode":"field","field":"v local 25","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.25,"right":56.625,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 25"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e28","config":{"text":{"mode":"field","field":"v local 26","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.25,"right":56.625,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 26"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e29","config":{"text":{"mode":"field","field":"v local 27","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.25,"right":56.625,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 27"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e30","config":{"text":{"mode":"field","field":"v local 28","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.25,"right":56.625,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 28"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e31","config":{"text":{"mode":"field","field":"v local 29","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":44.125,"right":50.75,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 29"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e32","config":{"text":{"mode":"field","field":"v local 30","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":44.125,"right":50.75,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 30"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e33","config":{"text":{"mode":"field","field":"v local 31","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":44.125,"right":50.75,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 31"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e34","config":{"text":{"mode":"field","field":"v local 32","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":44.125,"right":50.75,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 32"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e35","config":{"text":{"mode":"field","field":"v local 33","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":50.0,"right":44.875,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 33"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e36","config":{"text":{"mode":"field","field":"v local 34","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":50.0,"right":44.875,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 34"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e37","config":{"text":{"mode":"field","field":"v local 35","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":50.0,"right":44.875,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 35"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e38","config":{"text":{"mode":"field","field":"v local 36","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":50.0,"right":44.875,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 36"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e39","config":{"text":{"mode":"field","field":"v local 37","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":55.875,"right":39.0,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 37"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e40","config":{"text":{"mode":"field","field":"v local 38","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":55.875,"right":39.0,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 38"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e41","config":{"text":{"mode":"field","field":"v local 39","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":55.875,"right":39.0,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 39"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e42","config":{"text":{"mode":"field","field":"v local 40","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":55.875,"right":39.0,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 40"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e43","config":{"text":{"mode":"field","field":"v local 41","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":61.75,"right":33.125,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 41"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e44","config":{"text":{"mode":"field","field":"v local 42","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":61.75,"right":33.125,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 42"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e45","config":{"text":{"mode":"field","field":"v local 43","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":61.75,"right":33.125,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 43"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e46","config":{"text":{"mode":"field","field":"v local 44","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":61.75,"right":33.125,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 44"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e47","config":{"text":{"mode":"field","field":"v local 45","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":67.625,"right":27.25,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 45"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e48","config":{"text":{"mode":"field","field":"v local 46","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":67.625,"right":27.25,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 46"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e49","config":{"text":{"mode":"field","field":"v local 47","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":67.625,"right":27.25,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 47"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e50","config":{"text":{"mode":"field","field":"v local 48","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":67.625,"right":27.25,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 48"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e51","config":{"text":{"mode":"field","field":"v local 49","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":73.5,"right":21.375,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 49"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e52","config":{"text":{"mode":"field","field":"v local 50","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":73.5,"right":21.375,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 50"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e53","config":{"text":{"mode":"field","field":"v local 51","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":73.5,"right":21.375,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 51"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e54","config":{"text":{"mode":"field","field":"v local 52","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":73.5,"right":21.375,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 52"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e55","config":{"text":{"mode":"field","field":"v local 53","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.375,"right":15.5,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 53"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e56","config":{"text":{"mode":"field","field":"v local 54","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.375,"right":15.5,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 54"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e57","config":{"text":{"mode":"field","field":"v local 55","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.375,"right":15.5,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 55"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e58","config":{"text":{"mode":"field","field":"v local 56","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.375,"right":15.5,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 56"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e59","config":{"text":{"mode":"field","field":"v local 57","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":85.25,"right":9.625,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 57"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e60","config":{"text":{"mode":"field","field":"v local 58","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":85.25,"right":9.625,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 58"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e61","config":{"text":{"mode":"field","field":"v local 59","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":85.25,"right":9.625,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 59"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e62","config":{"text":{"mode":"field","field":"v local 60","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":85.25,"right":9.625,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 60"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e63","config":{"text":{"mode":"field","field":"v local 61","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":91.125,"right":3.75,"top":10.127,"bottom":83.228},"background":{"color":{"fixed":"#333333","field":"b local 61"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e64","config":{"text":{"mode":"field","field":"v local 62","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":91.125,"right":3.75,"top":17.722,"bottom":75.633},"background":{"color":{"fixed":"#333333","field":"b local 62"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e65","config":{"text":{"mode":"field","field":"v local 63","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":91.125,"right":3.75,"top":25.316,"bottom":68.038},"background":{"color":{"fixed":"#333333","field":"b local 63"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e66","config":{"text":{"mode":"field","field":"v local 64","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":91.125,"right":3.75,"top":32.911,"bottom":60.443},"background":{"color":{"fixed":"#333333","field":"b local 64"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e67","config":{"text":{"mode":"fixed","fixed":"Remote"},"color":{"fixed":"#ffffff"},"size":16,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":0.0,"right":0.0,"top":53.165,"bottom":40.506},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e68","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":2.0,"right":2.0,"top":60.759,"bottom":6.329},"background":{"color":{"fixed":"#181818"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":4}},
+            {"type":"rectangle","name":"e69","config":{"text":{"mode":"field","field":"v remote 1","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":91.875,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 1"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e70","config":{"text":{"mode":"field","field":"v remote 2","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":91.875,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 2"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e71","config":{"text":{"mode":"field","field":"v remote 3","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":91.875,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 3"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e72","config":{"text":{"mode":"field","field":"v remote 4","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":91.875,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 4"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e73","config":{"text":{"mode":"field","field":"v remote 5","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":8.875,"right":86.0,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 5"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e74","config":{"text":{"mode":"field","field":"v remote 6","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":8.875,"right":86.0,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 6"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e75","config":{"text":{"mode":"field","field":"v remote 7","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":8.875,"right":86.0,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 7"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e76","config":{"text":{"mode":"field","field":"v remote 8","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":8.875,"right":86.0,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 8"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e77","config":{"text":{"mode":"field","field":"v remote 9","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":14.75,"right":80.125,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 9"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e78","config":{"text":{"mode":"field","field":"v remote 10","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":14.75,"right":80.125,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 10"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e79","config":{"text":{"mode":"field","field":"v remote 11","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":14.75,"right":80.125,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 11"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e80","config":{"text":{"mode":"field","field":"v remote 12","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":14.75,"right":80.125,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 12"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e81","config":{"text":{"mode":"field","field":"v remote 13","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":20.625,"right":74.25,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 13"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e82","config":{"text":{"mode":"field","field":"v remote 14","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":20.625,"right":74.25,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 14"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e83","config":{"text":{"mode":"field","field":"v remote 15","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":20.625,"right":74.25,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 15"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e84","config":{"text":{"mode":"field","field":"v remote 16","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":20.625,"right":74.25,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 16"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e85","config":{"text":{"mode":"field","field":"v remote 17","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":26.5,"right":68.375,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 17"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e86","config":{"text":{"mode":"field","field":"v remote 18","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":26.5,"right":68.375,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 18"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e87","config":{"text":{"mode":"field","field":"v remote 19","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":26.5,"right":68.375,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 19"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e88","config":{"text":{"mode":"field","field":"v remote 20","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":26.5,"right":68.375,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 20"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e89","config":{"text":{"mode":"field","field":"v remote 21","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.375,"right":62.5,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 21"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e90","config":{"text":{"mode":"field","field":"v remote 22","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.375,"right":62.5,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 22"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e91","config":{"text":{"mode":"field","field":"v remote 23","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.375,"right":62.5,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 23"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e92","config":{"text":{"mode":"field","field":"v remote 24","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":32.375,"right":62.5,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 24"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e93","config":{"text":{"mode":"field","field":"v remote 25","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.25,"right":56.625,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 25"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e94","config":{"text":{"mode":"field","field":"v remote 26","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.25,"right":56.625,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 26"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e95","config":{"text":{"mode":"field","field":"v remote 27","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.25,"right":56.625,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 27"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e96","config":{"text":{"mode":"field","field":"v remote 28","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.25,"right":56.625,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 28"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e97","config":{"text":{"mode":"field","field":"v remote 29","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":44.125,"right":50.75,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 29"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e98","config":{"text":{"mode":"field","field":"v remote 30","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":44.125,"right":50.75,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 30"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e99","config":{"text":{"mode":"field","field":"v remote 31","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":44.125,"right":50.75,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 31"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e100","config":{"text":{"mode":"field","field":"v remote 32","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":44.125,"right":50.75,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 32"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e101","config":{"text":{"mode":"field","field":"v remote 33","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":50.0,"right":44.875,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 33"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e102","config":{"text":{"mode":"field","field":"v remote 34","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":50.0,"right":44.875,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 34"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e103","config":{"text":{"mode":"field","field":"v remote 35","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":50.0,"right":44.875,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 35"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e104","config":{"text":{"mode":"field","field":"v remote 36","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":50.0,"right":44.875,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 36"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e105","config":{"text":{"mode":"field","field":"v remote 37","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":55.875,"right":39.0,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 37"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e106","config":{"text":{"mode":"field","field":"v remote 38","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":55.875,"right":39.0,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 38"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e107","config":{"text":{"mode":"field","field":"v remote 39","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":55.875,"right":39.0,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 39"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e108","config":{"text":{"mode":"field","field":"v remote 40","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":55.875,"right":39.0,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 40"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e109","config":{"text":{"mode":"field","field":"v remote 41","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":61.75,"right":33.125,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 41"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e110","config":{"text":{"mode":"field","field":"v remote 42","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":61.75,"right":33.125,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 42"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e111","config":{"text":{"mode":"field","field":"v remote 43","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":61.75,"right":33.125,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 43"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e112","config":{"text":{"mode":"field","field":"v remote 44","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":61.75,"right":33.125,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 44"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e113","config":{"text":{"mode":"field","field":"v remote 45","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":67.625,"right":27.25,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 45"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e114","config":{"text":{"mode":"field","field":"v remote 46","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":67.625,"right":27.25,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 46"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e115","config":{"text":{"mode":"field","field":"v remote 47","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":67.625,"right":27.25,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 47"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e116","config":{"text":{"mode":"field","field":"v remote 48","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":67.625,"right":27.25,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 48"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e117","config":{"text":{"mode":"field","field":"v remote 49","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":73.5,"right":21.375,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 49"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e118","config":{"text":{"mode":"field","field":"v remote 50","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":73.5,"right":21.375,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 50"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e119","config":{"text":{"mode":"field","field":"v remote 51","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":73.5,"right":21.375,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 51"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e120","config":{"text":{"mode":"field","field":"v remote 52","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":73.5,"right":21.375,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 52"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e121","config":{"text":{"mode":"field","field":"v remote 53","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.375,"right":15.5,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 53"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e122","config":{"text":{"mode":"field","field":"v remote 54","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.375,"right":15.5,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 54"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e123","config":{"text":{"mode":"field","field":"v remote 55","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.375,"right":15.5,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 55"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e124","config":{"text":{"mode":"field","field":"v remote 56","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.375,"right":15.5,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 56"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e125","config":{"text":{"mode":"field","field":"v remote 57","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":85.25,"right":9.625,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 57"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e126","config":{"text":{"mode":"field","field":"v remote 58","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":85.25,"right":9.625,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 58"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e127","config":{"text":{"mode":"field","field":"v remote 59","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":85.25,"right":9.625,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 59"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e128","config":{"text":{"mode":"field","field":"v remote 60","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":85.25,"right":9.625,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 60"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e129","config":{"text":{"mode":"field","field":"v remote 61","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":91.125,"right":3.75,"top":62.025,"bottom":31.329},"background":{"color":{"fixed":"#333333","field":"b remote 61"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e130","config":{"text":{"mode":"field","field":"v remote 62","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":91.125,"right":3.75,"top":69.62,"bottom":23.734},"background":{"color":{"fixed":"#333333","field":"b remote 62"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e131","config":{"text":{"mode":"field","field":"v remote 63","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":91.125,"right":3.75,"top":77.215,"bottom":16.139},"background":{"color":{"fixed":"#333333","field":"b remote 63"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e132","config":{"text":{"mode":"field","field":"v remote 64","fixed":""},"color":{"fixed":"#ffffff"},"size":13,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":91.125,"right":3.75,"top":84.81,"bottom":8.544},"background":{"color":{"fixed":"#333333","field":"b remote 64"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":2}},
+            {"type":"rectangle","name":"e133","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":2.5,"right":95.0,"top":46.203,"bottom":51.266},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":0},"targetName":"e134","path":"straight","color":{"fixed":"#4a4a4a"},"size":{"fixed":1,"min":1,"max":10},"direction":{"fixed":"none"}}]},
+            {"type":"rectangle","name":"e134","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":95.0,"right":2.5,"top":46.203,"bottom":51.266},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e135","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":0.0,"right":0.0,"top":0.0,"bottom":0.0},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"links":[{"title":"Open switch","url":"/d/credo-dc-switch?var-switch=${switch}&var-side=${side}","oneClick":true,"targetBlank":false}]}
+          ],
+          "background": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "border": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "constraint": {
+            "horizontal": "left",
+            "vertical": "top"
+          },
+          "placement": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          }
+        }
+      },
+      "repeat": "switch",
+      "repeatDirection": "h",
+      "maxPerRow": 4
+    }
+  ],
+  "timepicker": {
+    "hidden": true
+  }
+}

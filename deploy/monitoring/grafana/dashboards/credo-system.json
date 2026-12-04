@@ -1,0 +1,139 @@
+{
+  "uid": "credo-system",
+  "title": "6 - System Overview",
+  "editable": true,
+  "graphTooltip": 0,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "",
+  "timezone": "",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timepicker": {
+    "hidden": true
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "templating": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "canvas",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 11
+      },
+      "targets": [],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#4caf50",
+                "value": null
+              },
+              {
+                "color": "#d1c000",
+                "value": 1
+              },
+              {
+                "color": "#ef5350",
+                "value": 2
+              },
+              {
+                "color": "#9e9e9e",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "inlineEditing": false,
+        "panZoom": false,
+        "zoomToContent": false,
+        "infinitePan": false,
+        "showAdvancedTypes": true,
+        "tooltip": {
+          "mode": "none",
+          "disableForOneClick": true
+        },
+        "root": {
+          "type": "frame",
+          "name": "Element root",
+          "elements": [
+            {"type":"rectangle","name":"e0","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":1.55,"right":82.171,"top":6.061,"bottom":57.576},"background":{"color":{"fixed":"#0060a0"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":18},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":0.5483870967741935},"targetName":"e9","path":"straight","color":{"fixed":"#5b8fd6"},"size":{"fixed":4,"min":1,"max":10},"direction":{"fixed":"forward"}}]},
+            {"type":"rectangle","name":"e1","config":{"text":{"mode":"fixed","fixed":"gNMI Server"},"color":{"fixed":"#ffff00"},"size":19,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":2.171,"right":82.791,"top":9.091,"bottom":83.636},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e2","config":{"text":{"mode":"fixed","fixed":"(Publisher)"},"color":{"fixed":"#ffff00"},"size":19,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":2.171,"right":82.791,"top":16.364,"bottom":76.364},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e3","config":{"text":{"mode":"fixed","fixed":"NVIDIA Cumulus Switch"},"color":{"fixed":"#000000"},"size":23,"align":"center","valign":"bottom"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":2.171,"right":82.791,"top":22.424,"bottom":60.606},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e4","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":1.55,"right":82.171,"top":57.576,"bottom":6.061},"background":{"color":{"fixed":"#0060a0"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":18},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":-0.5483870967741935},"targetName":"e9","path":"straight","color":{"fixed":"#5b8fd6"},"size":{"fixed":4,"min":1,"max":10},"direction":{"fixed":"forward"}}]},
+            {"type":"rectangle","name":"e5","config":{"text":{"mode":"fixed","fixed":"gNMI Server"},"color":{"fixed":"#ffff00"},"size":19,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":2.171,"right":82.791,"top":60.606,"bottom":32.121},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e6","config":{"text":{"mode":"fixed","fixed":"(Publisher)"},"color":{"fixed":"#ffff00"},"size":19,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":2.171,"right":82.791,"top":67.879,"bottom":24.848},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e7","config":{"text":{"mode":"fixed","fixed":"NVIDIA Cumulus Switch"},"color":{"fixed":"#000000"},"size":23,"align":"center","valign":"bottom"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":2.171,"right":82.791,"top":73.939,"bottom":9.091},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e8","config":{"text":{"mode":"fixed","fixed":"\u22ee"},"color":{"fixed":"#ffffff"},"size":34,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":1.55,"right":82.171,"top":42.424,"bottom":42.424},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e9","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":25.581,"right":1.55,"top":3.03,"bottom":3.03},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#00893c"},"width":2,"radius":40}},
+            {"type":"rectangle","name":"e10","config":{"text":{"mode":"fixed","fixed":"Telemetry Platform"},"color":{"fixed":"#ffffff"},"size":28,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":25.581,"right":1.55,"top":81.818,"bottom":7.273},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e11","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":27.132,"right":56.899,"top":12.121,"bottom":24.242},"background":{"color":{"fixed":"#00893c"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":18},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":0},"targetName":"e15","path":"straight","color":{"fixed":"#5b8fd6"},"size":{"fixed":4,"min":1,"max":10},"direction":{"fixed":"forward"}}]},
+            {"type":"rectangle","name":"e12","config":{"text":{"mode":"fixed","fixed":"gNMI Collector"},"color":{"fixed":"#ffff00"},"size":19,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":27.752,"right":57.519,"top":15.152,"bottom":77.576},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e13","config":{"text":{"mode":"fixed","fixed":"(Subscriber)"},"color":{"fixed":"#ffff00"},"size":19,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":27.752,"right":57.519,"top":22.424,"bottom":70.303},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e14","config":{"text":{"mode":"fixed","fixed":"Telegraf"},"color":{"fixed":"#000000"},"size":30,"align":"center","valign":"bottom"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":27.752,"right":57.519,"top":60.606,"bottom":27.273},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e15","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":54.031,"right":30.0,"top":12.121,"bottom":24.242},"background":{"color":{"fixed":"#00893c"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":18},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":0},"targetName":"e20","path":"straight","color":{"fixed":"#5b8fd6"},"size":{"fixed":4,"min":1,"max":10},"direction":{"fixed":"forward"}}]},
+            {"type":"rectangle","name":"e16","config":{"text":{"mode":"fixed","fixed":"Database"},"color":{"fixed":"#ffff00"},"size":19,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":54.651,"right":30.62,"top":15.152,"bottom":77.576},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e17","config":{"text":{"mode":"fixed","fixed":"Query Engine"},"color":{"fixed":"#ffff00"},"size":19,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":54.651,"right":30.62,"top":22.424,"bottom":70.303},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e18","config":{"text":{"mode":"fixed","fixed":"Alert Manager"},"color":{"fixed":"#ffff00"},"size":19,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":54.651,"right":30.62,"top":29.697,"bottom":63.03},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e19","config":{"text":{"mode":"fixed","fixed":"Prometheus"},"color":{"fixed":"#000000"},"size":30,"align":"center","valign":"bottom"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":54.651,"right":30.62,"top":60.606,"bottom":27.273},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e20","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":80.93,"right":3.101,"top":12.121,"bottom":24.242},"background":{"color":{"fixed":"#00893c"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":18}},
+            {"type":"rectangle","name":"e21","config":{"text":{"mode":"fixed","fixed":"Visualization"},"color":{"fixed":"#ffff00"},"size":19,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":81.55,"right":3.721,"top":15.152,"bottom":77.576},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e22","config":{"text":{"mode":"fixed","fixed":"Grafana"},"color":{"fixed":"#000000"},"size":30,"align":"center","valign":"bottom"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":81.55,"right":3.721,"top":60.606,"bottom":27.273},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e23","config":{"text":{"mode":"fixed","fixed":"Streaming"},"color":{"fixed":"#ffffff"},"size":15,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":17.829,"right":74.419,"top":41.515,"bottom":52.727},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e24","config":{"text":{"mode":"fixed","fixed":"Telemetry"},"color":{"fixed":"#ffffff"},"size":15,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":17.829,"right":74.419,"top":47.273,"bottom":46.97},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e25","config":{"text":{"mode":"fixed","fixed":"over gNMI"},"color":{"fixed":"#ffffff"},"size":15,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":17.829,"right":74.419,"top":53.03,"bottom":41.212},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e26","config":{"text":{"mode":"fixed","fixed":"Time Series"},"color":{"fixed":"#ffffff"},"size":15,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":43.101,"right":49.07,"top":46.97,"bottom":47.273},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e27","config":{"text":{"mode":"fixed","fixed":"Data Points"},"color":{"fixed":"#ffffff"},"size":15,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":43.101,"right":49.07,"top":52.727,"bottom":41.515},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
+            {"type":"rectangle","name":"e28","config":{"text":{"mode":"fixed","fixed":"JSON"},"color":{"fixed":"#ffffff"},"size":15,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":70.0,"right":22.171,"top":46.97,"bottom":47.273},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}}
+          ],
+          "background": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "border": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "constraint": {
+            "horizontal": "left",
+            "vertical": "top"
+          },
+          "placement": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          }
+        }
+      },
+      "transparent": true
+    }
+  ]
+}

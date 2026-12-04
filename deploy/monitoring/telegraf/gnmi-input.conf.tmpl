@@ -1,0 +1,53 @@
+# The gNMI input for one switch. telegraf/entrypoint.sh writes one copy per
+# switch in switches.conf, replacing the @SWITCH@ line with that switch's
+# address and TLS settings; everything above [[inputs.gnmi]] is left out.
+# Inputs are per switch, rather than one input listing every address, so each
+# switch can have its own TLS settings.
+#
+# zf-gnmi serves only the paths a Subscribe names, each subscription in its
+# own mode: telemetry is sampled, while the event log and firmware are ON_CHANGE
+# (sent when the collector stores something new, each entry once). ON_CHANGE has
+# no interval, so all three share one stream. Paths follow schema revision 2:
+# interfaces/interface/target/module/..., so every metric carries interface,
+# target and module labels, and telemetry also id (the dport) and side. The
+# input tags every metric with `source`, the host it dialed.
+[[inputs.gnmi]]
+  @SWITCH@
+  encoding = "proto"
+  # Reconnect automatically so start order with the server does not matter.
+  redial = "10s"
+
+  [[inputs.gnmi.subscription]]
+    # Becomes the Prometheus measurement name -> metrics are credo_telemetry_*.
+    name = "credo_telemetry"
+    origin = "credo"
+    path = "/interfaces/interface/target/module/dport/side/telemetry"
+    subscription_mode = "sample"
+    # How often Telegraf asks for the latest reading. zf-gnmi reads the cables
+    # every -poll-interval (15s by default, 10s for the simulator), so a shorter
+    # interval only re-sends the same reading; change the two together.
+    sample_interval = "10s"
+
+  [[inputs.gnmi.subscription]]
+    # Firmware readings -> credo_firmware_status_flags. The image revisions,
+    # running/committed image role, part number and serial are strings, so they
+    # ride along as labels. Sent on change; the heartbeat re-sends the readings
+    # well inside the :9273 output's default 60s expiry, so the series stay
+    # listed between changes.
+    name = "credo_firmware"
+    origin = "credo"
+    path = "/interfaces/interface/target/module/firmware"
+    subscription_mode = "on_change"
+    heartbeat_interval = "30s"
+
+  [[inputs.gnmi.subscription]]
+    # Event-log entries -> credo_eventlog_*. event-id is the numeric value; the
+    # event text, timestamps and detail words ride along as string labels (uid
+    # keys each entry). Table panels in Grafana render these as a log view.
+    # ON_CHANGE sends each entry once (and the buffered backlog again on
+    # reconnect); the eventlog output in telegraf.conf keeps them exposed in
+    # between.
+    name = "credo_eventlog"
+    origin = "credo"
+    path = "/interfaces/interface/target/module/event-log"
+    subscription_mode = "on_change"

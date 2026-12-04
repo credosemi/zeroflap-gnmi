@@ -1,0 +1,1497 @@
+module credo-telemetry {
+  yang-version 1.1;
+  namespace "urn:credosemi:yang:credo-telemetry";
+  prefix credo;
+
+  import ietf-yang-types {
+    prefix yang;
+    reference "RFC 6991: Common YANG Data Types";
+  }
+
+  organization
+    "Credo Semiconductor";
+
+  contact
+    "Credo Semiconductor";
+
+  description
+    "Data model served by zf-gnmi, the on-switch collector and gNMI
+     server for Credo ZeroFlap modules.
+
+     All paths are served under the gNMI origin 'credo'. YANG has no
+     notion of a gNMI origin; a client sets origin 'credo' on every path
+     it sends and receives this tree under it.
+
+     Wire encoding. Values are gNMI TypedValues: integer leaves arrive as
+     int_val, decimal64 leaves as double_val, strings as string_val and
+     booleans as bool_val. Integer types here are signed to match int_val.
+
+     Request paths. Every list key is optional in a request: a missing
+     key or '*' matches all entries. The 'name' key of interface (and its
+     'port_id' companion, see interface) also takes a comma-separated
+     list. Path elements may be left out but not reordered.
+
+     Known deviations from strict YANG / gNMI:
+       - interface carries a second path key, port_id, that is not a YANG
+         key (see the port-id leaf);
+       - eye-height and fec-histogram send their value on the keyed list
+         element itself (eye-height[level=0]), not on a child 'value'
+         leaf;
+       - the placeholder row's side key is the empty string;
+       - writes are triggers: a gNMI Set on the path of an action below
+         runs it (see the gnmi-set extension); the YANG actions describe
+         them but are not invoked through RPC. An action that takes
+         options (firmware/update) takes them as one JSON Set value, not
+         as YANG action input;
+       - no delete notifications are sent.";
+
+  revision 2026-12-01 {
+    description
+      "Firmware update: the firmware/update, run-image and commit actions
+       on a module, the uncommitted leaf, the firmware-images view, and
+       the firmware-update, firmware-run-image and firmware-commit job
+       kinds. Also system/version and jobs/job/disruptive, served since
+       the zf-gnmi install work. Additive.";
+    reference
+      "credo-telemetry 0.2.0";
+  }
+
+  revision 2026-11-18 {
+    description
+      "Initial published revision. Capabilities advertises it as
+       credo-telemetry version 0.2.0.";
+    reference
+      "credo-telemetry 0.2.0";
+  }
+
+  // ------------------------------------------------------------------
+  // Extensions
+  // ------------------------------------------------------------------
+
+  extension gnmi-set {
+    argument value-type;
+    description
+      "The action it annotates is invoked by a gNMI Set update (or
+       replace) on the path of the action's own name, carrying a value of
+       the given type ('none' means the value is ignored). Keys earlier in
+       the path narrow the scope; an omitted key widens it to all.
+
+       The SetResponse's UpdateResult path takes one of three forms, and
+       each action states which:
+         - no path: done, nothing further to report;
+         - links[count=N]: done, N links affected;
+         - job[id=J][links=N]: started as a job over N links; poll
+           jobs/job[id=J] for its progress and per-interface results.";
+  }
+
+  // ------------------------------------------------------------------
+  // Typedefs
+  // ------------------------------------------------------------------
+
+  typedef target-type {
+    type enumeration {
+      enum local {
+        description
+          "The module in this switch's cage.";
+      }
+      enum remote {
+        description
+          "A module at the far end of the cable.";
+      }
+    }
+    description
+      "Which end of the cable.";
+  }
+
+  typedef side-type {
+    type string {
+      pattern '(host|media)?';
+    }
+    description
+      "Which side of the module's DSP: 'host' (switch-facing) or 'media'
+       (cable-facing). Empty only on a placeholder row.";
+  }
+
+  typedef operation-mode {
+    type enumeration {
+      enum debug {
+        description
+          "Collects; accepts all operator actions, including disruptive
+           ones (CMIS writes).";
+      }
+      enum provisioning {
+        description
+          "Default for a never-set interface. Characterizes the module
+           but runs no periodic collection.";
+      }
+      enum staging {
+        description
+          "Collects; accepts non-disruptive operator actions.";
+      }
+      enum production {
+        description
+          "Collects; accepts non-disruptive operator actions.";
+      }
+      enum down {
+        description
+          "Does not touch the module; refuses operator actions.";
+      }
+    }
+    description
+      "Operational phase of an interface.";
+  }
+
+  typedef module-state {
+    type enumeration {
+      enum absent;
+      enum low-power;
+      enum powering-up;
+      enum ready;
+      enum powering-down;
+      enum fault;
+      enum unknown;
+    }
+    description
+      "Module power state from CMIS page 0 byte 3 bits [3:1].";
+  }
+
+  typedef op-kind {
+    type enumeration {
+      enum clear-eventlogs;
+      enum clear-counters;
+      enum sync-time;
+      enum set-mode;
+      enum rating-mask;
+      enum cmis-access;
+      enum esd-diagnostic;
+      enum telemetry;
+      enum event-log-capture;
+      enum firmware {
+        description
+          "Re-read the module's firmware status (firmware/run).";
+      }
+      enum firmware-update {
+        description
+          "Download an image, then run and commit it if asked
+           (firmware/update).";
+      }
+      enum firmware-run-image {
+        description
+          "Run the inactive bank's image (firmware/run-image).";
+      }
+      enum firmware-commit {
+        description
+          "Commit the running image (firmware/commit).";
+      }
+    }
+    description
+      "A hardware operation that can run against a link.";
+  }
+
+  typedef op-state {
+    type enumeration {
+      enum queued;
+      enum running;
+      enum completed;
+      enum failed;
+      enum blocked {
+        description
+          "Rejected by an interface's operation mode.";
+      }
+      enum canceled;
+    }
+    description
+      "Lifecycle phase of a job.";
+  }
+
+  typedef counter {
+    type int64 {
+      range "0..max";
+    }
+    description
+      "Monotonically increasing count. Resets to zero on a clear-counters
+       action or a module reset; take a rate or a difference, not the
+       absolute value.";
+  }
+
+  typedef measurement {
+    type decimal64 {
+      fraction-digits 6;
+    }
+    description
+      "A measured value, sent as double_val.";
+  }
+
+  typedef ber {
+    type decimal64 {
+      fraction-digits 18;
+    }
+    description
+      "A bit error ratio, sent as double_val.";
+  }
+
+  typedef hex-word {
+    type string {
+      pattern '0x[0-9A-F]{8}';
+    }
+    description
+      "A 32-bit word as 0x followed by eight upper-case hex digits.";
+  }
+
+  typedef hex-bytes {
+    type string {
+      pattern '([0-9A-F]{2})*';
+    }
+    description
+      "Bytes as upper-case hex, two digits per byte, no separators.";
+  }
+
+  typedef fw-revision {
+    type string {
+      pattern '[0-9]+\.[0-9]+\.[0-9]+';
+    }
+    description
+      "A firmware image revision, major.minor.build.";
+  }
+
+  typedef fw-image {
+    type enumeration {
+      enum a;
+      enum b;
+    }
+    description
+      "One of the module's two alternating firmware images.";
+  }
+
+  // ------------------------------------------------------------------
+  // Groupings: telemetry
+  // ------------------------------------------------------------------
+
+  grouping module-flag-bits {
+    description
+      "The module-flag register (temperature and supply voltage), one
+       leaf per condition (bit 0 first). Flags latch on the module and
+       clear when read, so each sample shows the events since the
+       previous sample. Clear bits are sent too, so a flag that drops
+       is visible.";
+    leaf module-flag-temp-high-alarm { type boolean; }
+    leaf module-flag-temp-low-alarm { type boolean; }
+    leaf module-flag-temp-high-warning { type boolean; }
+    leaf module-flag-temp-low-warning { type boolean; }
+    leaf module-flag-vcc-high-alarm { type boolean; }
+    leaf module-flag-vcc-low-alarm { type boolean; }
+    leaf module-flag-vcc-high-warning { type boolean; }
+    leaf module-flag-vcc-low-warning { type boolean; }
+  }
+
+  grouping optical-power-flag-bits {
+    description
+      "The optical-power-flag register, one leaf per condition (bit 0
+       first). Latched and cleared on read like module-flag. Media side
+       only.";
+    leaf optical-power-flag-tx-high-alarm { type boolean; }
+    leaf optical-power-flag-tx-low-alarm { type boolean; }
+    leaf optical-power-flag-tx-high-warning { type boolean; }
+    leaf optical-power-flag-tx-low-warning { type boolean; }
+    leaf optical-power-flag-rx-high-alarm { type boolean; }
+    leaf optical-power-flag-rx-low-alarm { type boolean; }
+    leaf optical-power-flag-rx-high-warning { type boolean; }
+    leaf optical-power-flag-rx-low-warning { type boolean; }
+  }
+
+  grouping optical-laser-bias-flag-bits {
+    description
+      "The optical-laser-bias-flag register, one leaf per condition (bit
+       0 first). Latched and cleared on read like module-flag. Media
+       side only.";
+    leaf optical-laser-bias-flag-tx-high-alarm { type boolean; }
+    leaf optical-laser-bias-flag-tx-low-alarm { type boolean; }
+    leaf optical-laser-bias-flag-tx-high-warning { type boolean; }
+    leaf optical-laser-bias-flag-tx-low-warning { type boolean; }
+  }
+
+  grouping telemetry-state {
+    description
+      "One telemetry sample for a link. Optional leaves are absent when
+       the module did not report them (offline links, host side, or a
+       telemetry version that lacks the field). The notification
+       timestamp is the sample's collection time.";
+
+    leaf status {
+      type string;
+      description
+        "Present only on a placeholder row, which carries no metrics:
+         'absent', 'non-credo', a non-ready module-state, or the
+         operation mode ('provisioning', 'down') that kept the module
+         from being read.";
+    }
+    leaf operation-mode {
+      type operation-mode;
+      description
+        "The interface's operation mode when the sample was read.";
+    }
+    leaf link-status {
+      type boolean;
+      description
+        "true when the target is online and accessible. When false, the
+         sample carries no metrics beyond this leaf, telemetry-version
+         and operation-mode.";
+    }
+    leaf telemetry-version {
+      type int8 {
+        range "1..max";
+      }
+      description
+        "Credo telemetry spec major version the sample was decoded with
+         (1 or 2). Which fields appear, and their meaning, depend on it.";
+    }
+    leaf rating-score {
+      type int64;
+      description
+        "Overall health score for the link, a quick reference
+         indicator: 40 or below is a critical problem, 41 to 79
+         satisfactory, 80 or above excellent. lowest-rating-category
+         names the categories responsible.";
+    }
+    leaf lowest-rating-category {
+      type string;
+      description
+        "The categories contributing most to a low rating-score,
+         comma-separated; several appear when they share the lowest
+         rating. Values: LINK_DOWN_COUNTER, FEC_BIN_COUNTER,
+         PRE_FEC_BER, MPI, SNR, EYE_HEIGHT, FLAGS. Sent only when
+         rating-score is 60 or below.";
+    }
+    leaf link-down-counter {
+      type counter;
+      description
+        "SerDes link-down events since the counters were last cleared:
+         Layer 1 PHY down conditions, such as loss of received signal.";
+    }
+    leaf link-up-time {
+      type int64 {
+        range "0..max";
+      }
+      units "seconds";
+      description
+        "Time since the link last came up.";
+    }
+    leaf serial-number {
+      type string;
+      description
+        "Serial of the module this sample was read from; on a remote
+         sample, the far-end module's serial.";
+    }
+
+    leaf module-flag {
+      type int16 {
+        range "0..255";
+      }
+      description
+        "Raw module alarm/warning register.";
+    }
+    leaf optical-power-flag {
+      type int16 {
+        range "0..255";
+      }
+      description
+        "Raw optical power alarm/warning register.";
+    }
+    leaf optical-laser-bias-flag {
+      type int16 {
+        range "0..255";
+      }
+      description
+        "Raw laser bias alarm/warning register.";
+    }
+    uses module-flag-bits;
+    uses optical-power-flag-bits;
+    uses optical-laser-bias-flag-bits;
+
+    leaf mpi {
+      type measurement;
+      description
+        "Multipath interference indicator. 0 means the module is still
+         computing it. The scale differs by telemetry version: 0.5 to
+         1.25 on 1.x, the module's value / 1000 on 2.x. Media side
+         only.";
+    }
+    leaf snr {
+      type measurement;
+      units "dB";
+      description
+        "Signal-to-noise ratio of the worst lane.";
+    }
+    leaf ltp {
+      type measurement;
+      units "dB";
+      description
+        "Level transition parameter (LTP) of the worst lane.";
+    }
+    leaf temperature {
+      type measurement;
+      units "celsius";
+      description
+        "Module temperature.";
+    }
+    leaf voltage {
+      type measurement;
+      units "volts";
+      description
+        "Module supply voltage.";
+    }
+    leaf laser-temperature {
+      type measurement;
+      units "celsius";
+      description
+        "Media-side laser temperature. Telemetry 2.x only.";
+    }
+
+    leaf optical-tx-power-min {
+      type measurement;
+      units "dBm";
+      description
+        "Lowest optical Tx power across the module's channels. A zero
+         reading is sent as -40 on telemetry 2.x and omitted on 1.x.
+         Media side only.";
+    }
+    leaf optical-tx-power-max {
+      type measurement;
+      units "dBm";
+      description
+        "Highest optical Tx power across the module's channels; zero
+         readings as for optical-tx-power-min.";
+    }
+    leaf optical-rx-power-min {
+      type measurement;
+      units "dBm";
+      description
+        "Lowest optical Rx power across the module's channels. A zero
+         reading is sent as -40. Media side only.";
+    }
+    leaf optical-rx-power-max {
+      type measurement;
+      units "dBm";
+      description
+        "Highest optical Rx power across the module's channels; zero
+         reading as for optical-rx-power-min.";
+    }
+
+    leaf pre-fec-ber {
+      type ber;
+      description
+        "Pre-FEC bit error ratio.";
+    }
+    leaf post-fec-errors {
+      type counter;
+      description
+        "Errors FEC could not correct, detected at the receiver.";
+    }
+    leaf fec-bin-max {
+      type int8 {
+        range "0..16";
+      }
+      description
+        "Highest non-zero fec-histogram bin, or 16 when post-fec-errors
+         is non-zero. Derived by the server.";
+    }
+
+    leaf shuffle-data-path-id {
+      type int64;
+      description
+        "Telemetry 1.x only.";
+    }
+    leaf shuffle-ib-detection-status {
+      type string;
+      description
+        "Hex string, e.g. 0x3. Telemetry 1.x only.";
+    }
+
+    list eye-height {
+      key "level";
+      description
+        "Eye height of the worst lane, one entry per PAM4 eye: level 0
+         is the lower eye, 1 the middle, 2 the upper.
+
+         Deviation: the server sends the value on the list element itself,
+         at path eye-height[level=N], not at eye-height[level=N]/value.";
+      leaf level {
+        type int8 {
+          range "0..2";
+        }
+      }
+      leaf value {
+        type int32 {
+          range "0..65535";
+        }
+        units "mV";
+      }
+    }
+
+    list fec-histogram {
+      key "bin";
+      description
+        "FEC histogram, 16 bins. Bin N counts the FEC frames received
+         with N symbol errors, all corrected by FEC: bin 0 is frames with
+         no errors, bin 15 frames with 15. Errors FEC could not correct
+         are counted in post-fec-errors instead.
+
+         Deviation: the server sends the value on the list element itself,
+         at path fec-histogram[bin=N], not at fec-histogram[bin=N]/value.";
+      leaf bin {
+        type int8 {
+          range "0..15";
+        }
+      }
+      leaf value {
+        type counter;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Groupings: event log and firmware
+  // ------------------------------------------------------------------
+
+  grouping event-log-entry-state {
+    description
+      "One decoded event-log record. The notification timestamp is the
+       time it was sent; read the entry's own times from the leaves.";
+
+    leaf timestamp {
+      type yang:date-and-time;
+      description
+        "Time reported by the module. Unreliable before the module's
+         clock is synced (reads as 1970).";
+    }
+    leaf capture-timestamp {
+      type yang:date-and-time;
+      description
+        "When the server read the entry, millisecond precision.";
+    }
+    leaf operation-mode {
+      type operation-mode;
+      description
+        "The interface's operation mode at capture time.";
+    }
+    leaf event {
+      type string;
+      description
+        "Event name; empty when the id is unknown.";
+    }
+    leaf event-id {
+      type int32 {
+        range "0..65535";
+      }
+      description
+        "Raw event id.";
+    }
+    leaf detail1 {
+      type hex-word;
+    }
+    leaf detail2 {
+      type hex-word;
+    }
+    leaf detail3 {
+      type hex-word;
+      description
+        "Revision-2 (32-byte) entries only.";
+    }
+    leaf detail4 {
+      type hex-word;
+      description
+        "Revision-2 (32-byte) entries only.";
+    }
+    leaf detail1-desc {
+      type string;
+      description
+        "Decoded detail1; absent when there is no decoding.";
+    }
+    leaf detail2-desc {
+      type string;
+    }
+    leaf detail3-desc {
+      type string;
+    }
+    leaf detail4-desc {
+      type string;
+    }
+  }
+
+  grouping firmware-state {
+    description
+      "Firmware image status from CDB Get FW Info. Refreshed when the
+       module's identity changes, on firmware/run, and after each module
+       of a firmware job.";
+
+    leaf operation-mode {
+      type operation-mode;
+    }
+    leaf part-number {
+      type string;
+      description
+        "Part number of the local module this reading was captured for.";
+    }
+    leaf serial {
+      type string;
+      description
+        "Serial of the local module this reading was captured for.";
+    }
+    leaf status-flags {
+      type int16 {
+        range "0..255";
+      }
+      description
+        "Raw firmware-status byte. 0x01/0x02: image A
+         operational/administrative; 0x10/0x20: image B.";
+    }
+    leaf image-a {
+      type fw-revision;
+    }
+    leaf image-b {
+      type fw-revision;
+    }
+    leaf image-boot {
+      type fw-revision;
+    }
+    leaf operational {
+      type fw-image;
+      description
+        "The image running now.";
+    }
+    leaf administrative {
+      type fw-image;
+      description
+        "The committed image the module boots next.";
+    }
+    leaf uncommitted {
+      type boolean;
+      description
+        "The module runs an image other than the one it boots next, so it
+         falls back on its next reset unless the running image is
+         committed. Sent only when both operational and administrative
+         are known.";
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Data tree: interfaces
+  // ------------------------------------------------------------------
+
+  container interfaces {
+    description
+      "ZeroFlap modules by switch interface. A Get or Subscribe with no path
+       or with /interfaces selects all telemetry, event logs and
+       firmware.";
+
+    list interface {
+      key "name";
+      description
+        "One switch interface (cage).";
+
+      leaf name {
+        type string;
+        description
+          "Native interface name: swpN on Cumulus, EthernetN on EOS and
+           SONiC.";
+      }
+
+      leaf port-id {
+        type int32 {
+          range "0..max";
+        }
+        config false;
+        description
+          "The cage's 0-based module index, the same number on every
+           platform.
+
+           Deviation: on the wire this is not a leaf but a second key on
+           the interface element, interface[name=swp17][port_id=16]. Every
+           notification carries it for the interfaces the server is
+           configured to monitor. A request may select by name, port_id,
+           or both; both must name the same interfaces or the request is
+           rejected with InvalidArgument.";
+      }
+
+      leaf operation-mode {
+        type operation-mode;
+        description
+          "The interface's operation mode. Writable with gNMI Set; the
+           write runs as a set-mode job (answer job[id][links]). Read it
+           back from link-state.";
+      }
+
+      container esd-diagnostic {
+        config false;
+        description
+          "Get-only. Runs the module's self ESD (electrostatic
+           discharge) check and returns what the DSP detected; the Get
+           waits for it to finish (about 2 seconds). Takes exactly one
+           interface.";
+        leaf telemetry-version {
+          type int8;
+          description
+            "Credo telemetry spec major version the check ran with (1 or
+             2).";
+        }
+        leaf status {
+          type int16 {
+            range "0..255";
+          }
+          description
+            "Overall result: 1 = pass, 0 = fail.";
+        }
+        leaf host {
+          type hex-bytes;
+          description
+            "Host-side result per lane: eight bytes, lane 0 first (16 hex
+             digits). Each byte:
+               0x00 not initialised
+               0x01 success
+               0x02 VDD error (telemetry 2.x only)
+               0x04 VSS error
+               0x08 check error
+               0x10 input signal error
+               0x20 PLL error
+               0x40 PLL timeout (telemetry 2.x only)";
+        }
+        leaf media {
+          type hex-bytes;
+          description
+            "Media-side result per lane, in the same format and with the
+             same codes as host.";
+        }
+        leaf host-rx {
+          type hex-bytes;
+          description
+            "Which DSP slice and lane each host lane in host maps to: eight
+             bytes, lane 0 first, each the slice in the top 3 bits and the
+             lane in the low 5; 0xFF = lane unused. Telemetry 2.x only.";
+        }
+        leaf media-rx {
+          type hex-bytes;
+          description
+            "As host-rx, for the media lanes in media. Telemetry 2.x
+             only.";
+        }
+      }
+
+      container telemetry {
+        config false;
+        description
+          "Interface-wide telemetry actions. Holds no data.";
+        action clear-counters {
+          credo:gnmi-set "none";
+          description
+            "Reset the Credo telemetry counters on every link of the
+             interface. See the clear-counters action under side for
+             narrower scopes. Synchronous; answers with no path.";
+        }
+        action run {
+          credo:gnmi-set "none";
+          description
+            "Run the telemetry routine now on the interface. Answers
+             job[id][links].";
+        }
+      }
+      container event-log {
+        config false;
+        description
+          "Interface-wide event-log actions. Holds no data.";
+        action run {
+          credo:gnmi-set "none";
+          description
+            "Capture event logs now on the interface. Answers
+             job[id][links].";
+        }
+      }
+      container time-sync {
+        config false;
+        description
+          "Interface-wide time-sync action. Holds no data.";
+        action run {
+          credo:gnmi-set "none";
+          description
+            "Run the time-sync routine now on the interface. Telemetry
+             2.x modules sync the local module and every remote end
+             together. Answers job[id][links].";
+        }
+      }
+      container firmware {
+        config false;
+        description
+          "Interface-wide firmware action. Holds no data.";
+        action run {
+          credo:gnmi-set "none";
+          description
+            "Re-read every module's firmware now. Answers
+             job[id][links].";
+        }
+      }
+
+      list target {
+        key "target";
+        config false;
+        description
+          "One end of the cable.";
+
+        leaf target {
+          type target-type;
+        }
+
+        list module {
+          key "module";
+          description
+            "A module at this end. local has module 0 only; remote has
+             module 0 on a straight cable and 0..N-1 on a 1:N breakout.
+             Not the switch slot: that is port-id.";
+
+          leaf module {
+            type int8 {
+              range "0..max";
+            }
+          }
+
+          container firmware {
+            description
+              "The module's firmware reading. Subscribe ON_CHANGE (the
+               TARGET_DEFINED default).
+
+               The actions below each start one job over the selected
+               modules and answer job[id][links]. The local end is module
+               0 only; target[target=remote] selects the far end(s), and
+               module[module=M] one of them. Without a target key the
+               local module is meant. A dport or side key is rejected.
+               Cancelling the job (jobs/job[id]/cancel) aborts a download
+               in progress.";
+            uses firmware-state;
+
+            action update {
+              credo:gnmi-set "json";
+              description
+                "Download a cached image into the inactive bank, then run
+                 and commit it if asked. The value is a JSON object (as
+                 json_val, json_ietf_val or string_val):
+                   image   SHA-256 of an image in firmware-images (64 hex
+                           digits); required. NotFound if not cached.
+                   run     run the new image after the download.
+                   commit  commit it once it is confirmed running; needs
+                           run.
+                   force   download even if this version is already
+                           running and committed.
+                 Unknown fields are rejected. Download alone is
+                 non-disruptive; with run or commit the job is disruptive
+                 and runs only on interfaces in debug mode.";
+              input {
+                leaf image {
+                  type string {
+                    pattern '[0-9a-fA-F]{64}';
+                  }
+                  mandatory true;
+                }
+                leaf run {
+                  type boolean;
+                  default "false";
+                }
+                leaf commit {
+                  type boolean;
+                  default "false";
+                }
+                leaf force {
+                  type boolean;
+                  default "false";
+                }
+              }
+            }
+            action run-image {
+              credo:gnmi-set "none";
+              description
+                "Run the image in the inactive bank, then confirm it is
+                 running. Disruptive: debug mode only. Answers
+                 job[id][links].";
+            }
+            action commit {
+              credo:gnmi-set "none";
+              description
+                "Commit the running image so the module boots it next,
+                 then confirm it. Disruptive: debug mode only. Answers
+                 job[id][links].";
+            }
+          }
+
+          container event-log {
+            description
+              "The module's event log: the most recent entries the server
+               holds, in memory only (1024 per module by default,
+               configurable on the server). Subscribe ON_CHANGE (the
+               TARGET_DEFINED default) to get each entry once.";
+
+            list entry {
+              key "uid";
+              leaf uid {
+                type uint16;
+                description
+                  "Module-assigned entry id. Increases with each new entry
+                   and wraps from 65535 back to 0, so it is unique only
+                   among recent entries. To de-duplicate across a wrap,
+                   combine it with timestamp and event-id.";
+              }
+              uses event-log-entry-state;
+            }
+
+            action clear {
+              credo:gnmi-set "none";
+              description
+                "Wipe the module's event log and drop its entries from
+                 what the server holds. A dport or side key is rejected.
+                 Answers job[id][links].";
+            }
+            action sync-time {
+              credo:gnmi-set "none";
+              description
+                "Set the module clock now. Telemetry 2.x modules sync the
+                 local module and every remote end together, unless the
+                 path selects target[target=local]. A dport or side key is
+                 rejected. Synchronous; answers links[count].";
+            }
+          }
+
+          list cmis {
+            key "bank page address length";
+            description
+              "Get-only CMIS register read on this module; the Get waits
+               for the read to finish. Takes one interface. Key values may
+               be given in hex (0x9f). Bank 0 only. A remote access
+               carries at most 114 bytes. The answer carries the address
+               and data leaves.
+
+               A Get with keys [page=P][unit=page] in place of address and
+               length reads the whole page (256 bytes of page 0, the upper
+               128 of any other).
+
+               A Set update on cmis[page=P][address=A] writes bytes_val (or
+               a hex string_val); it answers links[count=1]. Writes are
+               disruptive and run only on an interface in debug mode. A
+               dport key is rejected.";
+            leaf bank {
+              type int16 {
+                range "0";
+              }
+            }
+            leaf page {
+              type int16 {
+                range "0..255";
+              }
+            }
+            leaf address {
+              type int16 {
+                range "0..255";
+              }
+            }
+            leaf length {
+              type int16 {
+                range "1..256";
+              }
+            }
+            leaf data {
+              type hex-bytes;
+              description
+                "The bytes read.";
+            }
+          }
+
+          list dport {
+            key "id";
+            description
+              "A datapath. ids are cable-wide: at the remote end, dport D
+               is under module D / dports-per-module.";
+
+            leaf id {
+              type int8 {
+                range "0..max";
+              }
+            }
+
+            action rating-score-mask {
+              credo:gnmi-set "boolean";
+              description
+                "Set whether the FEC bin and link-down counters count
+                 towards the rating score: true counts both, false (the
+                 module default) leaves both out.
+                 
+                 Without a dport key it
+                 sets every dport of the selected modules. A side key is
+                 rejected. Synchronous; answers links[count].";
+            }
+
+            list side {
+              key "side";
+
+              leaf side {
+                type side-type;
+              }
+
+              container telemetry {
+                description
+                  "Telemetry for one link: (interface, target, module,
+                   dport, side). Subscribe SAMPLE (the TARGET_DEFINED
+                   default); ON_CHANGE is rejected.
+
+                   Every monitored interface has at least one
+                   row. One with no telemetry gets a placeholder at
+                   target[local]/module[0]/dport[0]/side[side=] carrying
+                   only status and operation-mode.";
+
+                uses telemetry-state;
+
+                action clear-counters {
+                  credo:gnmi-set "none";
+                  description
+                    "Reset the Credo telemetry counters on the link.
+                     Omitting keys widens the scope (e.g.
+                     interfaces/interface[name=swp17]/target[target=remote]
+                     /module[module=1]/telemetry/clear-counters clears
+                     every link of far-end module 1). Synchronous;
+                     answers with no path.";
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Data tree: Get-only views
+  // ------------------------------------------------------------------
+
+  container link-state {
+    config false;
+    description
+      "Get-only. Per-interface operator state, the local module's
+       inventory, and the last periodic routine results. Never sent on
+       Subscribe. Keys interface/dport/target/side in the request narrow
+       it.";
+
+    list interface {
+      key "name";
+
+      leaf name {
+        type string;
+      }
+      leaf state {
+        type enumeration {
+          enum idle;
+          enum busy;
+        }
+      }
+      leaf operation {
+        type op-kind;
+        description
+          "The operation running now; absent when idle.";
+      }
+      leaf mode {
+        type operation-mode;
+      }
+
+      leaf present {
+        type boolean;
+        description
+          "A module occupies the cage. This and the inventory leaves
+           below are absent until the module has been checked once.";
+      }
+      leaf credo {
+        type boolean;
+        description
+          "The module is a ZeroFlap module. Only when present.";
+      }
+      leaf module-state {
+        type module-state;
+      }
+      leaf form-factor {
+        type string;
+        description
+          "From the SFF-8024 identifier: qsfp, qsfp-dd, osfp, ...";
+      }
+      leaf vendor {
+        type string;
+      }
+      leaf part-number {
+        type string;
+      }
+      leaf serial {
+        type string;
+      }
+      leaf media-interface {
+        type string;
+        description
+          "Application 1 media interface, e.g. 400GBASE-DR4.";
+      }
+      leaf cable-type {
+        type string;
+      }
+      leaf remote-count {
+        type int8 {
+          range "1..max";
+        }
+        description
+          "Far-end modules the cable reaches; 1 = straight.";
+      }
+      leaf dports-per-module {
+        type int8 {
+          range "1..max";
+        }
+      }
+      leaf telemetry-version {
+        type int8;
+        description
+          "Credo modules only.";
+      }
+      leaf event-log-revision {
+        type int8;
+        description
+          "Event-log entry format (1 = 18-byte, 2 = 32-byte). Credo
+           modules only.";
+      }
+
+      leaf dport {
+        type string;
+        description
+          "Position of the running operation. Sent as a string.";
+      }
+      leaf target {
+        type target-type;
+      }
+      leaf side {
+        type side-type;
+      }
+
+      leaf telemetry-last-at {
+        type yang:date-and-time;
+      }
+      leaf telemetry-ok {
+        type boolean;
+      }
+      leaf telemetry-links {
+        type string;
+        description
+          "Links worked, as a decimal string.";
+      }
+      leaf telemetry-failed {
+        type string;
+        description
+          "Of which failed, as a decimal string.";
+      }
+      leaf telemetry-reason {
+        type string;
+      }
+      leaf event-log-last-at {
+        type yang:date-and-time;
+      }
+      leaf event-log-ok {
+        type boolean;
+      }
+      leaf event-log-links {
+        type string;
+      }
+      leaf event-log-failed {
+        type string;
+      }
+      leaf event-log-reason {
+        type string;
+      }
+      leaf time-sync-last-at {
+        type yang:date-and-time;
+      }
+      leaf time-sync-ok {
+        type boolean;
+      }
+      leaf time-sync-links {
+        type string;
+      }
+      leaf time-sync-failed {
+        type string;
+      }
+      leaf time-sync-reason {
+        type string;
+      }
+    }
+  }
+
+  container jobs {
+    config false;
+    description
+      "Get-only. Operator actions: active jobs plus a bounded history.
+       Per-interface results are returned only for a single-job Get
+       (jobs/job[id=J]).";
+
+    list job {
+      key "id";
+
+      leaf id {
+        type int64;
+      }
+      leaf kind {
+        type op-kind;
+      }
+      leaf scope {
+        type string;
+        description
+          "Human-readable scope summary.";
+      }
+      leaf state {
+        type op-state;
+      }
+      leaf disruptive {
+        type boolean;
+        description
+          "The job's work may take links down or change how modules run,
+           so it runs only on interfaces in debug mode: CMIS writes, and
+           firmware jobs that run or commit. Always sent. An installer
+           reads it to avoid restarting the server mid-operation.";
+      }
+      leaf total {
+        type int32;
+      }
+      leaf active {
+        type int32;
+      }
+      leaf succeeded {
+        type int32;
+      }
+      leaf failed {
+        type int32;
+      }
+      leaf blocked {
+        type int32;
+      }
+      leaf canceled {
+        type int32;
+      }
+      leaf detail {
+        type string;
+      }
+      leaf stdout {
+        type string;
+      }
+      leaf started {
+        type yang:date-and-time;
+      }
+      leaf updated {
+        type yang:date-and-time;
+      }
+
+      container interfaces {
+        list interface {
+          key "name";
+          leaf name {
+            type string;
+          }
+          leaf planned {
+            type int32;
+          }
+          leaf succeeded {
+            type int32;
+          }
+          leaf failed {
+            type int32;
+          }
+          leaf blocked {
+            type int32;
+          }
+          leaf canceled {
+            type int32;
+          }
+          leaf last-reason {
+            type string;
+          }
+        }
+      }
+
+      action cancel {
+        credo:gnmi-set "none";
+        description
+          "Cancel a running job. An unknown or finished job is NotFound.
+           Answers with no path.";
+      }
+    }
+  }
+
+  container system {
+    config false;
+    description
+      "Get-only. The server itself. Never sent on Subscribe.";
+
+    leaf version {
+      type string;
+      description
+        "zf-gnmi's release version (semver), or 'dev' for a build
+         without one. An installer reads it to decide whether to upgrade
+         and to confirm a new binary came up.";
+    }
+  }
+
+  container firmware-images {
+    config false;
+    description
+      "Get-only. The firmware images uploaded to the switch, most recently
+       used first. Never sent on Subscribe.
+
+       Images are uploaded with gNOI File.Put to remote_file
+       firmware/<name>, not through gNMI. The server checks each one
+       (header and both CRCs; a pack's entries too) and refuses an image
+       that fails. A module's product ID is checked against the image
+       when an update runs. It
+       keeps them by SHA-256 within a size bound, evicting the least
+       recently used image that no running job uses. gNOI File.Stat and
+       File.Remove work on the same firmware/ paths.";
+
+    list image {
+      key "sha256";
+
+      leaf sha256 {
+        type string {
+          pattern '[0-9a-f]{64}';
+        }
+        description
+          "SHA-256 of the file as uploaded; firmware/update names the
+           image by it.";
+      }
+      leaf size {
+        type int64;
+        description
+          "File size in bytes.";
+      }
+      leaf format {
+        type enumeration {
+          enum plain {
+            description
+              "One image.";
+          }
+          enum pack {
+            description
+              "A bundle of images for several product IDs; the update
+               picks the one matching the module.";
+          }
+        }
+      }
+      leaf used {
+        type int64;
+        description
+          "When the image was last uploaded or used, in nanoseconds since
+           the Unix epoch.";
+      }
+      leaf pinned {
+        type boolean;
+        description
+          "A running job uses the image, so it is not evicted or
+           removed.";
+      }
+
+      list entry {
+        key "index";
+        description
+          "One image in the file: a single entry for a plain image, one
+           per bundled image for a pack.";
+        leaf index {
+          type int8 {
+            range "0..max";
+          }
+        }
+        leaf product-id {
+          type string {
+            pattern '[0-9]+/[0-9]+';
+          }
+          description
+            "Product ID the image is for, major/minor.";
+        }
+        leaf version {
+          type fw-revision;
+        }
+        leaf size {
+          type int64;
+          description
+            "Image payload size in bytes.";
+        }
+      }
+    }
+  }
+
+  container schedules {
+    description
+      "The server's periodic collection schedules. Get-only except
+       enabled.
+       Enable/disable is held in memory and resets on restart.";
+
+    list schedule {
+      key "name";
+
+      leaf name {
+        type string;
+      }
+      leaf interval {
+        type string;
+        config false;
+        description
+          "Duration, e.g. 15s or 10m0s.";
+      }
+      leaf enabled {
+        type boolean;
+        description
+          "Writable with gNMI Set (boolean); answers with no path.";
+      }
+    }
+  }
+
+  container state-store {
+    config false;
+    description
+      "Get-only diagnostics: the state the server persists across
+       restarts (event-log read positions and operation modes).";
+
+    leaf path {
+      type string;
+      description
+        "File path; empty when the server runs without persisted state.";
+    }
+
+    list cursor {
+      key "interface target module";
+      description
+        "One module's event-log read position.";
+      leaf interface {
+        type string;
+      }
+      leaf target {
+        type string;
+      }
+      leaf module {
+        type int8;
+      }
+      leaf uid {
+        type int64;
+        description
+          "Last event-log uid read.";
+      }
+      leaf serial {
+        type string;
+      }
+      leaf remote-serial {
+        type string;
+      }
+    }
+
+    list mode {
+      key "interface";
+      description
+        "One persisted operator-set interface mode.";
+      leaf interface {
+        type string;
+      }
+      leaf mode {
+        type operation-mode;
+      }
+    }
+  }
+}

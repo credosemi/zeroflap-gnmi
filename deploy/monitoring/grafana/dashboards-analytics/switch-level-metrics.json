@@ -1,0 +1,672 @@
+{
+  "uid": "credo-dc-switch-metrics",
+  "title": "5.2 - Analytics: Switch",
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "timezone": "",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "switch",
+        "label": "Switches",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(credo_telemetry_link_status, source)",
+        "query": {
+          "query": "label_values(credo_telemetry_link_status, source)",
+          "refId": "switch"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "metric",
+        "label": "Metrics",
+        "type": "custom",
+        "hide": 0,
+        "multi": true,
+        "includeAll": false,
+        "query": "Rating Score : rating_score,SNR : snr,LTP : ltp,Temperature : temperature,Pre-FEC BER : pre_fec_ber,FEC Bin : fec_bin_max,Post-FEC Errors : post_fec_errors,MPI : mpi,Voltage : voltage,Optical Power (Min) : optical_rx_power_min,Optical Power (Max) : optical_rx_power_max,Link Flaps : link_down_counter",
+        "current": {
+          "text": [
+            "SNR",
+            "Temperature",
+            "Pre-FEC BER",
+            "FEC Bin"
+          ],
+          "value": [
+            "snr",
+            "temperature",
+            "pre_fec_ber",
+            "fec_bin_max"
+          ]
+        },
+        "options": [
+          {
+            "text": "Rating Score",
+            "value": "rating_score",
+            "selected": false
+          },
+          {
+            "text": "SNR",
+            "value": "snr",
+            "selected": true
+          },
+          {
+            "text": "LTP",
+            "value": "ltp",
+            "selected": false
+          },
+          {
+            "text": "Temperature",
+            "value": "temperature",
+            "selected": true
+          },
+          {
+            "text": "Pre-FEC BER",
+            "value": "pre_fec_ber",
+            "selected": true
+          },
+          {
+            "text": "FEC Bin",
+            "value": "fec_bin_max",
+            "selected": true
+          },
+          {
+            "text": "Post-FEC Errors",
+            "value": "post_fec_errors",
+            "selected": false
+          },
+          {
+            "text": "MPI",
+            "value": "mpi",
+            "selected": false
+          },
+          {
+            "text": "Voltage",
+            "value": "voltage",
+            "selected": false
+          },
+          {
+            "text": "Optical Power (Min)",
+            "value": "optical_rx_power_min",
+            "selected": false
+          },
+          {
+            "text": "Optical Power (Max)",
+            "value": "optical_rx_power_max",
+            "selected": false
+          },
+          {
+            "text": "Link Flaps",
+            "value": "link_down_counter",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "target",
+        "label": "Side",
+        "type": "custom",
+        "hide": 0,
+        "multi": true,
+        "includeAll": true,
+        "query": "Local : local,Remote : remote",
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "Local"
+          ],
+          "value": [
+            "local"
+          ]
+        },
+        "options": [
+          {
+            "text": "Local",
+            "value": "local",
+            "selected": false
+          },
+          {
+            "text": "Remote",
+            "value": "remote",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "side",
+        "label": "Interface",
+        "type": "custom",
+        "hide": 0,
+        "multi": true,
+        "includeAll": true,
+        "query": "Media : media,Host : host",
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "Media"
+          ],
+          "value": [
+            "media"
+          ]
+        },
+        "options": [
+          {
+            "text": "Media",
+            "value": "media",
+            "selected": false
+          },
+          {
+            "text": "Host",
+            "value": "host",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "agg",
+        "label": "Aggregation",
+        "type": "query",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result(label_replace(label_replace(label_replace(vector(0), \"i\", \"0\", \"\", \"\"), \"t\", \"Median\", \"\", \"\"), \"v\", \"quantile by (source) (0.5, quantile_over_time(0.5, \", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"i\", \"1\", \"\", \"\"), \"t\", \"Mean\", \"\", \"\"), \"v\", \"avg by (source) (avg_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(2), \"i\", \"2\", \"\", \"\"), \"t\", \"Min\", \"\", \"\"), \"v\", \"min by (source) (min_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(3), \"i\", \"3\", \"\", \"\"), \"t\", \"Max\", \"\", \"\"), \"v\", \"max by (source) (max_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(4), \"i\", \"4\", \"\", \"\"), \"t\", \"Total\", \"\", \"\"), \"v\", \"sum by (source) (last_over_time(\", \"\", \"\"))",
+        "query": {
+          "query": "query_result(label_replace(label_replace(label_replace(vector(0), \"i\", \"0\", \"\", \"\"), \"t\", \"Median\", \"\", \"\"), \"v\", \"quantile by (source) (0.5, quantile_over_time(0.5, \", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"i\", \"1\", \"\", \"\"), \"t\", \"Mean\", \"\", \"\"), \"v\", \"avg by (source) (avg_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(2), \"i\", \"2\", \"\", \"\"), \"t\", \"Min\", \"\", \"\"), \"v\", \"min by (source) (min_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(3), \"i\", \"3\", \"\", \"\"), \"t\", \"Max\", \"\", \"\"), \"v\", \"max by (source) (max_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(4), \"i\", \"4\", \"\", \"\"), \"t\", \"Total\", \"\", \"\"), \"v\", \"sum by (source) (last_over_time(\", \"\", \"\"))",
+          "refId": "agg"
+        },
+        "regex": "/t=\"(?<text>[^\"]+)\",\\s*v=\"(?<value>[^\"]+)\"/",
+        "refresh": 1,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "Median",
+          "value": "quantile by (source) (0.5, quantile_over_time(0.5, "
+        }
+      },
+      {
+        "name": "window",
+        "label": "Window (min)",
+        "type": "textbox",
+        "hide": 0,
+        "query": "60",
+        "current": {
+          "text": "60",
+          "value": "60"
+        },
+        "options": [
+          {
+            "text": "60",
+            "value": "60",
+            "selected": true
+          }
+        ]
+      },
+      {
+        "name": "min_links",
+        "label": "Min Links",
+        "type": "textbox",
+        "hide": 0,
+        "query": "0",
+        "current": {
+          "text": "0",
+          "value": "0"
+        },
+        "options": [
+          {
+            "text": "0",
+            "value": "0",
+            "selected": true
+          }
+        ]
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "${metric:text}",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(${agg:raw}credo_telemetry_$metric{source=~\"$switch\", target=~\"$target\", side=~\"$side\"}[${window}m])) and on(source) (count by (source) (count_over_time(credo_telemetry_$metric{source=~\"$switch\", target=~\"$target\", side=~\"$side\"}[${window}m])) >= ${min_links}))",
+          "legendFormat": "{{source}}|$metric",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "LO",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1e-13) and on() (label_replace(vector(1), \"m\", \"$metric\", \"\", \"\") and on(m) label_replace(vector(1), \"m\", \"pre_fec_ber\", \"\", \"\"))",
+          "legendFormat": "axis LO",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        },
+        {
+          "refId": "HI",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1e-05) and on() (label_replace(vector(1), \"m\", \"$metric\", \"\", \"\") and on(m) label_replace(vector(1), \"m\", \"pre_fec_ber\", \"\", \"\"))",
+          "legendFormat": "axis HI",
+          "instant": false,
+          "range": true,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [],
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "spanNulls": true,
+            "axisPlacement": "left"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|rating_score$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Score"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|snr$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "dB"
+              },
+              {
+                "id": "custom.axisSoftMin",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 30
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|ltp$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "dB"
+              },
+              {
+                "id": "custom.axisSoftMin",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 70
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|temperature$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "\u00b0C"
+              },
+              {
+                "id": "custom.axisSoftMin",
+                "value": 20
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 65
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|pre_fec_ber$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "BER"
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "type": "log",
+                  "log": 10
+                }
+              },
+              {
+                "id": "unit",
+                "value": "sci"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|fec_bin_max$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Bin"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 10
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|post_fec_errors$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Errors"
+              },
+              {
+                "id": "custom.axisSoftMin",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|mpi$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "MPI"
+              },
+              {
+                "id": "custom.axisSoftMin",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|voltage$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "V"
+              },
+              {
+                "id": "custom.axisSoftMin",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 4
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|optical_rx_power_min$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "dBm"
+              },
+              {
+                "id": "custom.axisSoftMin",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|optical_rx_power_max$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "dBm"
+              },
+              {
+                "id": "custom.axisSoftMin",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|link_down_counter$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Count"
+              },
+              {
+                "id": "custom.axisSoftMin",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^axis (LO|HI)$"
+            },
+            "properties": [
+              {
+                "id": "custom.lineWidth",
+                "value": 0
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": true,
+                  "viz": false
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "transparent"
+                }
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "BER"
+              },
+              {
+                "id": "custom.scaleDistribution",
+                "value": {
+                  "type": "log",
+                  "log": 10
+                }
+              },
+              {
+                "id": "unit",
+                "value": "sci"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "repeat": "metric",
+      "repeatDirection": "v",
+      "maxDataPoints": 1000
+    }
+  ]
+}

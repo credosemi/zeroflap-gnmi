@@ -1,0 +1,1199 @@
+{
+  "uid": "credo-dc-device-events",
+  "title": "3.1 - Event Logs: Device",
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "timezone": "",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "switch",
+        "label": "Switch",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(credo:dc:rating_score, source)",
+        "query": {
+          "query": "label_values(credo:dc:rating_score, source)",
+          "refId": "switch"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "port",
+        "label": "Port",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(credo:dc:rating_score{source=~\"$switch\"}, port)",
+        "query": {
+          "query": "label_values(credo:dc:rating_score{source=~\"$switch\"}, port)",
+          "refId": "port"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 3,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "dport",
+        "label": "DPort",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(credo:dc:rating_score{source=~\"$switch\"}, id)",
+        "query": {
+          "query": "label_values(credo:dc:rating_score{source=~\"$switch\"}, id)",
+          "refId": "dport"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 3,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "module",
+        "label": "Module",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(credo_eventlog_entry_event_id{source=~\"$switch\"}, module)",
+        "query": {
+          "query": "label_values(credo_eventlog_entry_event_id{source=~\"$switch\"}, module)",
+          "refId": "module"
+        },
+        "refresh": 2,
+        "regex": "",
+        "sort": 3,
+        "multi": true,
+        "includeAll": true,
+        "hide": 0,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "target",
+        "label": "Side",
+        "type": "custom",
+        "hide": 0,
+        "multi": true,
+        "includeAll": true,
+        "query": "Local : local,Remote : remote",
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [
+          {
+            "text": "Local",
+            "value": "local",
+            "selected": false
+          },
+          {
+            "text": "Remote",
+            "value": "remote",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "event",
+        "label": "Event Type",
+        "type": "custom",
+        "hide": 0,
+        "multi": true,
+        "includeAll": true,
+        "allValue": "(MCU Temperature|MCU Voltage|Module Reset|Optical Power Alarm|DSP Cmd Timeout|DSP LOS|DSP LOL|DSP pre FEC BER|DSP FEC Bin|Firmware Update)",
+        "query": "MOD_TEMP : MCU Temperature,MOD_VLTG : MCU Voltage,MOD_RST : Module Reset,OPT_PWR_ALM : Optical Power Alarm,DSP_CMD_TMT : DSP Cmd Timeout,DSP_LOS : DSP LOS,DSP_LOL : DSP LOL,DSP_PREFEC_BER : DSP pre FEC BER,DSP_FEC_BIN : DSP FEC Bin,FW_UPG : Firmware Update",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [
+          {
+            "text": "MOD_TEMP",
+            "value": "MCU Temperature",
+            "selected": false
+          },
+          {
+            "text": "MOD_VLTG",
+            "value": "MCU Voltage",
+            "selected": false
+          },
+          {
+            "text": "MOD_RST",
+            "value": "Module Reset",
+            "selected": false
+          },
+          {
+            "text": "OPT_PWR_ALM",
+            "value": "Optical Power Alarm",
+            "selected": false
+          },
+          {
+            "text": "DSP_CMD_TMT",
+            "value": "DSP Cmd Timeout",
+            "selected": false
+          },
+          {
+            "text": "DSP_LOS",
+            "value": "DSP LOS",
+            "selected": false
+          },
+          {
+            "text": "DSP_LOL",
+            "value": "DSP LOL",
+            "selected": false
+          },
+          {
+            "text": "DSP_PREFEC_BER",
+            "value": "DSP pre FEC BER",
+            "selected": false
+          },
+          {
+            "text": "DSP_FEC_BIN",
+            "value": "DSP FEC Bin",
+            "selected": false
+          },
+          {
+            "text": "FW_UPG",
+            "value": "Firmware Update",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "per_page",
+        "label": "Per Page",
+        "type": "custom",
+        "hide": 0,
+        "multi": false,
+        "includeAll": false,
+        "query": "25,50,100,250",
+        "current": {
+          "text": "100",
+          "value": "100"
+        },
+        "options": [
+          {
+            "text": "25",
+            "value": "25",
+            "selected": false
+          },
+          {
+            "text": "50",
+            "value": "50",
+            "selected": false
+          },
+          {
+            "text": "100",
+            "value": "100",
+            "selected": true
+          },
+          {
+            "text": "250",
+            "value": "250",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "page",
+        "label": "Page",
+        "type": "textbox",
+        "hide": 2,
+        "query": "1",
+        "current": {
+          "text": "1",
+          "value": "1"
+        },
+        "options": [
+          {
+            "text": "1",
+            "value": "1",
+            "selected": true
+          }
+        ]
+      },
+      {
+        "name": "total",
+        "label": "Total",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result(count(label_replace(label_join(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$module\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"link\", \"|\", \"source\", \"port\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-target=$3\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)\")) or vector(0))",
+        "query": {
+          "query": "query_result(count(label_replace(label_join(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$module\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"link\", \"|\", \"source\", \"port\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-target=$3\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)\")) or vector(0))",
+          "refId": "total"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "start",
+        "label": "start",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result(vector(($page - 1) * $per_page + 1) and on() (vector($total) > 0))",
+        "query": {
+          "query": "query_result(vector(($page - 1) * $per_page + 1) and on() (vector($total) > 0))",
+          "refId": "start"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "end",
+        "label": "end",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result(clamp_max(vector($page * $per_page), $total) and on() (vector($total) > 0))",
+        "query": {
+          "query": "query_result(clamp_max(vector($page * $per_page), $total) and on() (vector($total) > 0))",
+          "refId": "end"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "go_first",
+        "label": "go_first",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result((vector(1) and on() (vector($page) > 1)) or vector($page))",
+        "query": {
+          "query": "query_result((vector(1) and on() (vector($page) > 1)) or vector($page))",
+          "refId": "go_first"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "go_prev",
+        "label": "go_prev",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result((vector($page - 1) and on() (vector($page) > 1)) or vector($page))",
+        "query": {
+          "query": "query_result((vector($page - 1) and on() (vector($page) > 1)) or vector($page))",
+          "refId": "go_prev"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "go_p0",
+        "label": "go_p0",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result((vector($page + -3) and on() (vector($page + -3) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+        "query": {
+          "query": "query_result((vector($page + -3) and on() (vector($page + -3) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+          "refId": "go_p0"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "go_p1",
+        "label": "go_p1",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result((vector($page + -2) and on() (vector($page + -2) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+        "query": {
+          "query": "query_result((vector($page + -2) and on() (vector($page + -2) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+          "refId": "go_p1"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "go_p2",
+        "label": "go_p2",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result((vector($page + -1) and on() (vector($page + -1) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+        "query": {
+          "query": "query_result((vector($page + -1) and on() (vector($page + -1) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+          "refId": "go_p2"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "go_p3",
+        "label": "go_p3",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result((vector($page + 0) and on() (vector($page + 0) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+        "query": {
+          "query": "query_result((vector($page + 0) and on() (vector($page + 0) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+          "refId": "go_p3"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "go_p4",
+        "label": "go_p4",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result((vector($page + 1) and on() (vector($page + 1) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+        "query": {
+          "query": "query_result((vector($page + 1) and on() (vector($page + 1) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+          "refId": "go_p4"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "go_p5",
+        "label": "go_p5",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result((vector($page + 2) and on() (vector($page + 2) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+        "query": {
+          "query": "query_result((vector($page + 2) and on() (vector($page + 2) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+          "refId": "go_p5"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "go_p6",
+        "label": "go_p6",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result((vector($page + 3) and on() (vector($page + 3) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+        "query": {
+          "query": "query_result((vector($page + 3) and on() (vector($page + 3) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+          "refId": "go_p6"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "go_next",
+        "label": "go_next",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result((vector($page + 1) and on() (vector($page) < scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+        "query": {
+          "query": "query_result((vector($page + 1) and on() (vector($page) < scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+          "refId": "go_next"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      },
+      {
+        "name": "go_last",
+        "label": "go_last",
+        "type": "query",
+        "hide": 2,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result((vector(scalar(clamp_min(ceil(vector($total / $per_page)), 1))) and on() (vector($page) < scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+        "query": {
+          "query": "query_result((vector(scalar(clamp_min(ceil(vector($total / $per_page)), 1))) and on() (vector($page) < scalar(clamp_min(ceil(vector($total / $per_page)), 1)))) or vector($page))",
+          "refId": "go_last"
+        },
+        "regex": "/ ([0-9]+) [0-9.]+$/",
+        "refresh": 2,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 3,
+      "type": "table",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 20
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "((topk($page * $per_page, label_replace(label_join(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$module\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"link\", \"|\", \"source\", \"port\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-target=$3\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)\")) unless topk(($page - 1) * $per_page, label_replace(label_join(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$module\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"link\", \"|\", \"source\", \"port\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-target=$3\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)\")))) or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(0), \"entry_timestamp\", \"-\", \"\", \"\"), \"source\", \"-\", \"\", \"\"), \"port\", \"-\", \"\", \"\"), \"target\", \"-\", \"\", \"\"), \"module\", \"-\", \"\", \"\"), \"entry_event\", \"-\", \"\", \"\"), \"detail1\", \"-\", \"\", \"\"), \"detail2\", \"-\", \"\", \"\"), \"entry_event_id\", \"-\", \"\", \"\"), \"uid\", \"-\", \"\", \"\"), \"url\", \"-\", \"\", \"\"), \"placeholder\", \"1\", \"\", \"\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "filterByValue",
+          "options": {
+            "type": "exclude",
+            "match": "any",
+            "filters": [
+              {
+                "fieldName": "placeholder",
+                "config": {
+                  "id": "equal",
+                  "options": {
+                    "value": "1"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "instance": true,
+              "path": true,
+              "interface": true,
+              "port_id": true,
+              "entry_capture_timestamp": true,
+              "entry_operation_mode": true,
+              "entry_detail1": true,
+              "entry_detail2": true,
+              "entry_detail3": true,
+              "entry_detail4": true,
+              "entry_detail1_desc": true,
+              "entry_detail2_desc": true,
+              "link": true,
+              "placeholder": true
+            },
+            "indexByName": {
+              "Value": 0,
+              "entry_timestamp": 1,
+              "source": 2,
+              "port": 3,
+              "target": 4,
+              "module": 5,
+              "entry_event": 6,
+              "detail1": 7,
+              "detail2": 8,
+              "entry_event_id": 9,
+              "uid": 10,
+              "url": 99
+            },
+            "renameByName": {
+              "Value": "Captured At",
+              "entry_timestamp": "Event Timestamp",
+              "source": "Switch",
+              "port": "Port",
+              "target": "Side",
+              "module": "Module",
+              "entry_event": "Event",
+              "detail1": "Detail 1",
+              "detail2": "Detail 2",
+              "entry_event_id": "Event ID",
+              "uid": "#"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "field": "Captured At",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left",
+            "cellOptions": {
+              "type": "color-text"
+            },
+            "filterable": true
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#9fa3a8"
+          },
+          "mappings": [],
+          "links": [
+            {
+              "title": "Open port",
+              "url": "${__data.fields.url}",
+              "oneClick": true
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Side"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "local": {
+                        "text": "Local",
+                        "index": 0
+                      },
+                      "remote": {
+                        "text": "Remote",
+                        "index": 1
+                      },
+                      "host": {
+                        "text": "Host",
+                        "index": 2
+                      },
+                      "media": {
+                        "text": "Media",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Interface"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "local": {
+                        "text": "Local",
+                        "index": 0
+                      },
+                      "remote": {
+                        "text": "Remote",
+                        "index": 1
+                      },
+                      "host": {
+                        "text": "Host",
+                        "index": 2
+                      },
+                      "media": {
+                        "text": "Media",
+                        "index": 3
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "url"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Captured At"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Event"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "MCU Temperature": {
+                        "text": "MOD_TEMP",
+                        "index": 0
+                      },
+                      "MCU Voltage": {
+                        "text": "MOD_VLTG",
+                        "index": 1
+                      },
+                      "Module Reset": {
+                        "text": "MOD_RST",
+                        "index": 2
+                      },
+                      "Optical Power Alarm": {
+                        "text": "OPT_PWR_ALM",
+                        "index": 3
+                      },
+                      "DSP Cmd Timeout": {
+                        "text": "DSP_CMD_TMT",
+                        "index": 4
+                      },
+                      "DSP LOS": {
+                        "text": "DSP_LOS",
+                        "index": 5
+                      },
+                      "DSP LOL": {
+                        "text": "DSP_LOL",
+                        "index": 6
+                      },
+                      "DSP pre FEC BER": {
+                        "text": "DSP_PREFEC_BER",
+                        "index": 7
+                      },
+                      "DSP FEC Bin": {
+                        "text": "DSP_FEC_BIN",
+                        "index": 8
+                      },
+                      "Firmware Update": {
+                        "text": "FW_UPG",
+                        "index": 9
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "#"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "right"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 8,
+        "h": 2
+      },
+      "targets": [],
+      "transparent": true,
+      "options": {
+        "mode": "html",
+        "content": "<div style=\"height:100%;display:flex;align-items:center;\">${total} logs found \u00b7 ${start}\u2013${end}</div>"
+      }
+    },
+    {
+      "id": 2,
+      "type": "canvas",
+      "title": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 20,
+        "w": 8,
+        "h": 2
+      },
+      "targets": [
+        {
+          "refId": "first",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(1) and on() (vector($page) > 1)",
+          "legendFormat": "first",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "prev",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector($page - 1) and on() (vector($page) > 1)",
+          "legendFormat": "prev",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "p0",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector($page + -3) and on() (vector($page + -3) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))",
+          "legendFormat": "p0",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "p1",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector($page + -2) and on() (vector($page + -2) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))",
+          "legendFormat": "p1",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "p2",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector($page + -1) and on() (vector($page + -1) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))",
+          "legendFormat": "p2",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "p3",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector($page + 0) and on() (vector($page + 0) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))",
+          "legendFormat": "p3",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "p4",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector($page + 1) and on() (vector($page + 1) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))",
+          "legendFormat": "p4",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "p5",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector($page + 2) and on() (vector($page + 2) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))",
+          "legendFormat": "p5",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "p6",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector($page + 3) and on() (vector($page + 3) >= 1 <= scalar(clamp_min(ceil(vector($total / $per_page)), 1)))",
+          "legendFormat": "p6",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "next",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector($page + 1) and on() (vector($page) < scalar(clamp_min(ceil(vector($total / $per_page)), 1)))",
+          "legendFormat": "next",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "refId": "last",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "vector(scalar(clamp_min(ceil(vector($total / $per_page)), 1))) and on() (vector($page) < scalar(clamp_min(ceil(vector($total / $per_page)), 1)))",
+          "legendFormat": "last",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#4caf50",
+                "value": null
+              },
+              {
+                "color": "#d1c000",
+                "value": 1
+              },
+              {
+                "color": "#ef5350",
+                "value": 2
+              },
+              {
+                "color": "#9e9e9e",
+                "value": 3
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "first"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 1000000000.0,
+                      "result": {
+                        "text": "\u00ab",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "prev"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 1000000000.0,
+                      "result": {
+                        "text": "\u2039",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "next"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 1000000000.0,
+                      "result": {
+                        "text": "\u203a",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "last"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 1000000000.0,
+                      "result": {
+                        "text": "\u00bb",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "inlineEditing": false,
+        "panZoom": false,
+        "zoomToContent": false,
+        "infinitePan": false,
+        "showAdvancedTypes": true,
+        "tooltip": {
+          "mode": "none",
+          "disableForOneClick": true
+        },
+        "root": {
+          "type": "frame",
+          "name": "Element root",
+          "elements": [
+            {"type":"rectangle","name":"e0","config":{"text":{"mode":"field","field":"first","fixed":""},"color":{"fixed":"#ffffff"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":0.0,"right":92.233,"top":35.714,"bottom":35.714},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":3},"links":[{"title":"Go to page","url":"/d/credo-dc-device-events/?${switch:queryparam}&${port:queryparam}&${dport:queryparam}&${module:queryparam}&${target:queryparam}&${event:queryparam}&${per_page:queryparam}&var-page=${go_first}&${__url_time_range}","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e1","config":{"text":{"mode":"field","field":"prev","fixed":""},"color":{"fixed":"#ffffff"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":9.223,"right":83.01,"top":35.714,"bottom":35.714},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":3},"links":[{"title":"Go to page","url":"/d/credo-dc-device-events/?${switch:queryparam}&${port:queryparam}&${dport:queryparam}&${module:queryparam}&${target:queryparam}&${event:queryparam}&${per_page:queryparam}&var-page=${go_prev}&${__url_time_range}","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e2","config":{"text":{"mode":"field","field":"p0","fixed":""},"color":{"fixed":"#ffffff"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":18.447,"right":73.786,"top":35.714,"bottom":35.714},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":3},"links":[{"title":"Go to page","url":"/d/credo-dc-device-events/?${switch:queryparam}&${port:queryparam}&${dport:queryparam}&${module:queryparam}&${target:queryparam}&${event:queryparam}&${per_page:queryparam}&var-page=${go_p0}&${__url_time_range}","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e3","config":{"text":{"mode":"field","field":"p1","fixed":""},"color":{"fixed":"#ffffff"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":27.67,"right":64.563,"top":35.714,"bottom":35.714},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":3},"links":[{"title":"Go to page","url":"/d/credo-dc-device-events/?${switch:queryparam}&${port:queryparam}&${dport:queryparam}&${module:queryparam}&${target:queryparam}&${event:queryparam}&${per_page:queryparam}&var-page=${go_p1}&${__url_time_range}","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e4","config":{"text":{"mode":"field","field":"p2","fixed":""},"color":{"fixed":"#ffffff"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":36.893,"right":55.34,"top":35.714,"bottom":35.714},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":3},"links":[{"title":"Go to page","url":"/d/credo-dc-device-events/?${switch:queryparam}&${port:queryparam}&${dport:queryparam}&${module:queryparam}&${target:queryparam}&${event:queryparam}&${per_page:queryparam}&var-page=${go_p2}&${__url_time_range}","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e5","config":{"text":{"mode":"field","field":"p3","fixed":""},"color":{"fixed":"#ffffff"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":46.117,"right":46.117,"top":35.714,"bottom":35.714},"background":{"color":{"fixed":"#42a5f5"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":3},"links":[{"title":"Go to page","url":"/d/credo-dc-device-events/?${switch:queryparam}&${port:queryparam}&${dport:queryparam}&${module:queryparam}&${target:queryparam}&${event:queryparam}&${per_page:queryparam}&var-page=${go_p3}&${__url_time_range}","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e6","config":{"text":{"mode":"field","field":"p4","fixed":""},"color":{"fixed":"#ffffff"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":55.34,"right":36.893,"top":35.714,"bottom":35.714},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":3},"links":[{"title":"Go to page","url":"/d/credo-dc-device-events/?${switch:queryparam}&${port:queryparam}&${dport:queryparam}&${module:queryparam}&${target:queryparam}&${event:queryparam}&${per_page:queryparam}&var-page=${go_p4}&${__url_time_range}","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e7","config":{"text":{"mode":"field","field":"p5","fixed":""},"color":{"fixed":"#ffffff"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":64.563,"right":27.67,"top":35.714,"bottom":35.714},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":3},"links":[{"title":"Go to page","url":"/d/credo-dc-device-events/?${switch:queryparam}&${port:queryparam}&${dport:queryparam}&${module:queryparam}&${target:queryparam}&${event:queryparam}&${per_page:queryparam}&var-page=${go_p5}&${__url_time_range}","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e8","config":{"text":{"mode":"field","field":"p6","fixed":""},"color":{"fixed":"#ffffff"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":73.786,"right":18.447,"top":35.714,"bottom":35.714},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":3},"links":[{"title":"Go to page","url":"/d/credo-dc-device-events/?${switch:queryparam}&${port:queryparam}&${dport:queryparam}&${module:queryparam}&${target:queryparam}&${event:queryparam}&${per_page:queryparam}&var-page=${go_p6}&${__url_time_range}","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e9","config":{"text":{"mode":"field","field":"next","fixed":""},"color":{"fixed":"#ffffff"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":83.01,"right":9.223,"top":35.714,"bottom":35.714},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":3},"links":[{"title":"Go to page","url":"/d/credo-dc-device-events/?${switch:queryparam}&${port:queryparam}&${dport:queryparam}&${module:queryparam}&${target:queryparam}&${event:queryparam}&${per_page:queryparam}&var-page=${go_next}&${__url_time_range}","oneClick":true,"targetBlank":false}]},
+            {"type":"rectangle","name":"e10","config":{"text":{"mode":"field","field":"last","fixed":""},"color":{"fixed":"#ffffff"},"size":10,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":92.233,"right":0.0,"top":35.714,"bottom":35.714},"background":{"color":{"fixed":"#1f1f1f"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":3},"links":[{"title":"Go to page","url":"/d/credo-dc-device-events/?${switch:queryparam}&${port:queryparam}&${dport:queryparam}&${module:queryparam}&${target:queryparam}&${event:queryparam}&${per_page:queryparam}&var-page=${go_last}&${__url_time_range}","oneClick":true,"targetBlank":false}]}
+          ],
+          "background": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "border": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "constraint": {
+            "horizontal": "left",
+            "vertical": "top"
+          },
+          "placement": {
+            "left": 0,
+            "top": 0,
+            "width": 100,
+            "height": 100
+          }
+        }
+      }
+    }
+  ]
+}

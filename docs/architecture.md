@@ -1,0 +1,85 @@
+# Architecture
+
+A short tour of how the daemon works, for anyone reading the code or tuning it. The governing idea: **the register bus
+belongs to the switch, and zf-gnmi is a guest on it.** The platform's own agent (sx_core, XcvrAgent, xcvrd) keeps the
+ports alive through that bus, so zf-gnmi optimizes for not disturbing it rather than for its own throughput.
+
+## Components
+
+```
+cmd/zf-gnmi  ── wires everything; signals; graceful stop
+  internal/collector    one worker per module; routines; jobs' tasks; transports; CDB encode/decode
+  internal/store        latest sample per link, event-log buffers, firmware (in memory)
+  internal/gnmiserver   Capabilities / Get / Subscribe / Set, served from the store
+  internal/gnoiserver   gNOI File for firmware images      internal/fwimage, fwcache   image checks; image cache
+  internal/jobs         operator jobs (in-memory ring)       internal/linkstate   per-interface view
+  internal/persist      state.db (bbolt): modes + event-log cursors
+cmd/zfctl    ── the CLI client          cmd/mlxreg-sim, internal/fakemodule ── the simulator
+```
+
+Data flows one way: workers read modules and write the **store**; the **gNMI server** serves only from the store, so
+clients never cause register traffic by reading. `Set` requests become jobs on the collector.
+
+## Register transports
+
+The CDB logic (how telemetry, event logs and commands are encoded) is the same on every platform; only the register
+transport differs (`internal/collector/transport_*.go`). See [Supported platforms](../README.md#supported-platforms)
+for which transport each platform uses.
+
+## One worker per module
+
+Each cage has exactly one goroutine, its **worker**, and it is the only code that touches that module's registers. That
+single rule replaces locks: a module's transactions are serial by construction, and nothing else needs to coordinate.
+
+- **The worker keeps its module characterized** in every mode but `down`: it re-reads identity (presence, part
+  number, serial) every `probe-interval`, and when a ready ZeroFlap module appears (new, swapped, powered up) it reads
+  its static data (firmware, telemetry version, datapaths, breakout fan-out) once and caches it until the identity
+  changes. A swap forgets everything recorded for the old module.
+- **Operator actions are tasks.** A job fans out one task per module in scope; each runs on that module's worker, and
+  the job sums the results. Tasks run ahead of any routine that is due (the routine in progress finishes first), and
+  tasks on one interface run in the order issued. Jobs on different interfaces run concurrently; a slow or busy module
+  delays only itself.
+- **One shared budget.** Every bus transaction, from any worker, holds one of `concurrency` daemon-wide op slots. The
+  bus budget is global while serialization is local.
+- A task runs only on a module the worker has established is a ready ZeroFlap module; otherwise the job records why it
+  was skipped (absent, non-Credo, not ready, unreadable).
+
+## Schedules and routines
+
+There is no scheduler and no daemon-wide "sweep". Each worker runs three **routines** on its own clock:
+
+| Schedule | Interval | Routine |
+| --- | --- | --- |
+| `telemetry` | `poll-interval` (15 s) | Read every datapath's telemetry; replace the interface's rows in the store |
+| `event-log` | `event-log-interval` (10 min) | Read new event-log entries after the persisted cursor |
+| `time-sync` | `time-sync-interval` (1 h) | Set the module's event-log clock to UTC |
+
+- Routines run only in `staging`, `production` and `debug`.
+- Intervals are **start-to-start** and never stack: a routine that overruns is followed by exactly one more, right
+  away, never a catch-up burst.
+- Each module's first run is staggered across the first interval, so a switch's reads spread out instead of arriving
+  in a burst.
+- `zfctl schedules enable/disable` flips a switch the workers read (in memory only; restarts restore the defaults).
+  An interval of `0` disables a schedule.
+- The same routine bodies run on demand as jobs (`zfctl telemetry read`, `eventlogs capture`, `time sync`); only the
+  trigger differs.
+
+Routines are not jobs: their outcome is recorded per interface (`zfctl state`) and in the one-minute log summary.
+
+## Delivery and state
+
+- **The store** holds the latest sample per link (history belongs in Prometheus), a bounded buffer of recent event-log
+  entries per module, and firmware readings. When a worker stores a new entry or a changed reading, the store signals
+  every open ON_CHANGE stream, and each stream sends what it has not sent yet.
+- **Persistence** is deliberately minimal: `state.db` holds only operation modes and event-log cursors, so a restart
+  resumes collection without re-reading every module's log backlog. Everything else rebuilds from the hardware.
+
+## Being a quiet tenant
+
+- A fixed concurrency cap (no adaptive load) and no speculative reads.
+- It never reads the clear-on-read CMIS flag registers the platform relies on.
+- CDB completion is detected by polling only the status byte.
+- Go CPU parallelism and heap size are capped, so the daemon never crowds the switch's own agents.
+- On SONiC the transport also waits for `xcvrd`'s in-flight CDB commands and never writes the CMIS control pages.
+- On EOS each CDB conversation goes through Arista's supported CmisSmbus library, holding diagnostic mode only for that
+  conversation.

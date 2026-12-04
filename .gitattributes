@@ -1,0 +1,6 @@
+# Store text files with LF line endings, whatever a contributor's settings.
+* text=auto
+
+# Shell scripts must stay LF in the working copy too: they run in bash on switches
+# and inside the monitoring stack's containers, which fail on CRLF.
+*.sh text eol=lf

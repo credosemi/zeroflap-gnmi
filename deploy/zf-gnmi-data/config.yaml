@@ -1,0 +1,52 @@
+# zf-gnmi config file. It lives in the zf-gnmi-data folder in the working
+# directory zf-gnmi is started from: /opt/zf-gnmi/zf-gnmi-data/config.yaml
+# with the shipped service. Copy the whole folder to move a switch's
+# configuration to another. It must be owned by root and not group- or
+# world-writable, which this does:
+#   sudo install -D -m 644 config.yaml /opt/zf-gnmi/zf-gnmi-data/config.yaml
+# Settings are read at startup only: edit the file and restart zf-gnmi to
+# change them. The compiled defaults need no configuration, so nothing is set in
+# this file; uncomment only what a switch needs to change.
+
+# Register access path: auto (the default) detects the sx_core EEPROM sysfs tree
+# at startup (no per-op mlxreg subprocess; much faster) and falls back to mlxreg
+# when it is absent. Force it if needed.
+# access: sysfs
+# mst-dev: /dev/mst/mt53120_pciconf0
+# module-range: 0-63
+
+# Leave dports unset to derive datapaths per cable (model table); set it to
+# override.
+# dports: [0, 1]
+
+# Where the state store and the single-instance lock live. Relative paths resolve
+# against this folder; the defaults are shown.
+# state-file: state.db
+# lock-file: /var/lock/zf-gnmi.pid
+
+# For TLS, point these at your cert/key. Relative paths resolve against this
+# folder, so files kept here move with it.
+# tls-cert: server.crt
+# tls-key: server.key
+
+# Firmware update (zfctl firmware update). Uploaded images are kept in
+# firmware/ in this folder, least recently used evicted past the cache size.
+# firmware-concurrency: 4          # modules updating at once
+# firmware-cache-size: 64MiB
+# firmware-password: 0x00001011    # CDB host password, only for modules below CMIS 5.0
+# On SONiC a module stays in low power after a firmware Run until xcvrd
+# re-initialises it; zf-gnmi admin-toggles the module's ports to trigger that.
+# Turn it off where something else owns CONFIG_DB: the job then stops after Run
+# and the ports must be toggled by hand.
+# sonic-firmware-port-toggle: true
+# xcvrd reads every module's firmware once a minute; a read that lands mid-block
+# fails the download. zf-gnmi sets dom_polling disabled on the module's ports
+# for the download and puts it back after. Turn it off where something else
+# owns CONFIG_DB.
+# sonic-firmware-pause-dom: true
+# On Cumulus (Spectrum), some modules stay in low power after a firmware Run;
+# only a module reset powers one up, and a reset boots the committed image. So
+# zf-gnmi confirms the new image is running, commits it, resets the module,
+# verifies it, and rolls back to the previous image if it does not come up.
+# Turn it off to have such a Run fail instead (the module is reset back).
+# cumulus-firmware-commit-before-reset: true

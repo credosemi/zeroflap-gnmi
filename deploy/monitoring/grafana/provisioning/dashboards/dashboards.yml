@@ -1,0 +1,67 @@
+apiVersion: 1
+# updateIntervalSeconds above 10: Grafana 12 then polls the files. At 10 or less
+# (the default) it relies on file-change events, which don't cross Docker
+# Desktop bind mounts, so edited dashboards were never reloaded.
+providers:
+  - name: credo
+    orgId: 1
+    folder: PILOT - Prometheus
+    type: file
+    disableDeletion: false
+    editable: true
+    allowUiUpdates: true
+    updateIntervalSeconds: 15
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false
+
+  # The "." subfolder of the main folder (Switch View, Port View Host/Media): out
+  # of the main numbered list on purpose. File provisioning can only create
+  # top-level folders, so this lands at the top level on first start and the
+  # grafana-folders service (grafana/init/folders.sh) moves it under the main
+  # folder. Grafana then finds it by folderUid wherever it sits.
+  # Kept out of the directory above because providers scan their path
+  # recursively. folderUid is unchanged from when this folder was called
+  # Datacenter -- renaming it would orphan the old folder instead of renaming it.
+  - name: credo-datacenter
+    orgId: 1
+    folder: "."
+    folderUid: credo-datacenter
+    type: file
+    disableDeletion: false
+    editable: true
+    allowUiUpdates: true
+    updateIntervalSeconds: 15
+    options:
+      path: /var/lib/grafana/dashboards-misc
+      foldersFromFilesStructure: false
+
+  # Device Events and Telemetry Events land directly in the main folder (no
+  # Event Logs subfolder); their titles are numbered (grafana/gen/telemetry.py)
+  # so they list in order among the others.
+  - name: credo-eventlogs
+    orgId: 1
+    folder: PILOT - Prometheus
+    type: file
+    disableDeletion: false
+    editable: true
+    allowUiUpdates: true
+    updateIntervalSeconds: 15
+    options:
+      path: /var/lib/grafana/dashboards-eventlogs
+      foldersFromFilesStructure: false
+
+  # Link Level Metrics and Switch Level Metrics land directly in the main folder
+  # (no Analytics subfolder) so they sort among the plain dashboards, after
+  # Link Finder.
+  - name: credo-analytics
+    orgId: 1
+    folder: PILOT - Prometheus
+    type: file
+    disableDeletion: false
+    editable: true
+    allowUiUpdates: true
+    updateIntervalSeconds: 15
+    options:
+      path: /var/lib/grafana/dashboards-analytics
+      foldersFromFilesStructure: false

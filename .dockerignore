@@ -1,0 +1,8 @@
+.git/
+dist/
+coverage.out
+coverage.html
+# The Go build needs only the module source; leaving these out means editing the
+# monitoring stack (dashboards, switches.conf, run.sh) or docs does not rebuild it.
+deploy/
+docs/
