@@ -22,15 +22,21 @@ type Registry struct {
 	mu    sync.Mutex
 	links map[string]*model.LinkState
 	modes map[string]model.OperationMode // per-interface operation_mode
-	now   func() time.Time
+	// asd holds operator-set desired auto-shutdown values; an interface absent
+	// from it gets asdDefault.
+	asd        map[string]model.AutoShutdown
+	asdDefault model.AutoShutdown
+	now        func() time.Time
 }
 
 // New returns an empty registry.
 func New() *Registry {
 	return &Registry{
-		links: make(map[string]*model.LinkState),
-		modes: make(map[string]model.OperationMode),
-		now:   time.Now,
+		links:      make(map[string]*model.LinkState),
+		modes:      make(map[string]model.OperationMode),
+		asd:        make(map[string]model.AutoShutdown),
+		asdDefault: model.ASDDisabled,
+		now:        time.Now,
 	}
 }
 
@@ -69,6 +75,8 @@ func (r *Registry) SetRoutine(iface string, op model.OpKind, res model.RoutineRe
 		ls.EventLog = res
 	case model.OpSyncTime:
 		ls.TimeSync = res
+	case model.OpAutoShutdown:
+		ls.AutoShutdownCheck = res
 	}
 	ls.Updated = r.now()
 }
@@ -104,6 +112,7 @@ func (r *Registry) Get(iface string) (model.LinkState, bool) {
 	}
 	out := *ls
 	out.Mode = r.modeLocked(iface)
+	out.AutoShutdown = r.asdLocked(iface)
 	return out, true
 }
 
@@ -118,6 +127,7 @@ func (r *Registry) Snapshot(scope model.OpScope) []model.LinkState {
 		}
 		cp := *ls
 		cp.Mode = r.modeLocked(ls.Interface)
+		cp.AutoShutdown = r.asdLocked(ls.Interface)
 		out = append(out, cp)
 	}
 	r.mu.Unlock()
@@ -159,6 +169,46 @@ func (r *Registry) modeLocked(iface string) model.OperationMode {
 		return m
 	}
 	return model.ModeDefault
+}
+
+// SetAutoShutdownDefault sets the desired auto-shutdown value for interfaces
+// the operator has not set (config auto-shutdown-default).
+func (r *Registry) SetAutoShutdownDefault(v model.AutoShutdown) {
+	r.mu.Lock()
+	r.asdDefault = v
+	r.mu.Unlock()
+}
+
+// SetAutoShutdown records an operator-set desired auto-shutdown value.
+func (r *Registry) SetAutoShutdown(iface string, v model.AutoShutdown) {
+	r.mu.Lock()
+	r.asd[iface] = v
+	r.mu.Unlock()
+}
+
+// AutoShutdown returns iface's desired auto-shutdown value, the default when
+// the operator has not set one.
+func (r *Registry) AutoShutdown(iface string) model.AutoShutdown {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.asdLocked(iface)
+}
+
+func (r *Registry) asdLocked(iface string) model.AutoShutdown {
+	if v, ok := r.asd[iface]; ok {
+		return v
+	}
+	return r.asdDefault
+}
+
+// SetAutoShutdownActual records what iface's local module last reported
+// (ASDUnknown once it may have reset and has not been read again).
+func (r *Registry) SetAutoShutdownActual(iface string, v model.AutoShutdown) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	ls := r.linkLocked(iface)
+	ls.AutoShutdownActual = v
+	ls.Updated = r.now()
 }
 
 // linkLocked returns iface's state, creating it on first use. The caller must

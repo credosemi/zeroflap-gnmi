@@ -33,6 +33,7 @@ The TLS options are described in [Installing: TLS](install.md#tls). Firmware upd
 | `zfctl firmware` | Firmware per module: both banks, which image is running and which is committed |
 | `zfctl jobs` | Operator actions, active and recent |
 | `zfctl schedules` | The periodic schedules and whether each is enabled |
+| `zfctl asd` | Desired auto-shutdown against what each module reports, the last check, and why it wasn't applied |
 
 Every read prints a table by default; `--json` gives everything (for telemetry, every metric plus the eye-height and
 FEC-histogram arrays).
@@ -63,12 +64,38 @@ and `--side host|media` (or `--host` / `--media`). Each defaults to all.
 | `zfctl eventlogs capture <ifs>` | Capture event logs now |
 | `zfctl eventlogs clear <ifs>` | Wipe the modules' on-flash event logs |
 | `zfctl time sync <ifs>` | Set the modules' event-log clocks to the switch's UTC |
-| `zfctl schedules disable <name>` / `enable <name>` | Pause or resume a schedule (`telemetry`, `event-log`, `time-sync`) until restart |
+| `zfctl asd enable <ifs>` / `disable <ifs>` | Set the interfaces' desired [auto-shutdown](#auto-shutdown) and apply it (waits up to `--wait` 30 s; `--no-wait` to only record it) |
+| `zfctl asd check <ifs>` | Read and re-apply auto-shutdown now |
+| `zfctl schedules disable <name>` / `enable <name>` | Pause or resume a schedule (`telemetry`, `event-log`, `time-sync`, `auto-shutdown`) until restart |
 | `zfctl jobs cancel <id>` | Cancel a running job |
 
 Actions take an interface argument (use `all` for every interface) and the same `--target` / `-m` / `--dport` /
 `--side` narrowing as reads. Event-log and time-sync actions are per module, so they take `-m` but not `--dport` or
 `--side`.
+
+## Auto-shutdown
+
+A ZeroFlap module can shut itself down when it detects an unhealthy condition: it goes to the CMIS fault state with
+Fault Cause `0x26` and logs event `0x0C` ("Auto Shutdown"). The feature is off by default and the module forgets it on
+every reset or power cycle, so zf-gnmi keeps a desired value per interface (saved in `state.db`; interfaces nobody has
+set get `auto-shutdown-default`) and re-applies it to the **local** module:
+
+- as soon as it sees the module become ready (insertion, power-up, a firmware job's reset);
+- right after the desired value changes, even with the schedule disabled;
+- every `auto-shutdown-interval` (5 min), which bounds how long a reset zf-gnmi didn't see leaves it off.
+
+It writes modules only in a collecting mode (`staging`, `production`, `debug`); the far end is left to the switch it
+is plugged into. Getting a module out of an auto-shutdown fault is an operator action (a reset or power cycle): zf-gnmi
+never does it, and the reset clears the setting until the next check re-applies it.
+
+```bash
+zfctl asd                          # desired vs what each module reports, last check, why not
+zfctl asd enable swp1-8            # record and apply (waits up to --wait 30s for the modules)
+zfctl asd disable all
+zfctl asd check swp1               # read and re-apply now, as a job
+```
+
+`zfctl state` shows a faulted module's cause in the MODULE column (`fault (auto-shutdown)`).
 
 ## Jobs
 

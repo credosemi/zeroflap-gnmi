@@ -1,7 +1,11 @@
-# zf-gnmi/internal/gnmiserver — the gNMI service
+# internal/gnmiserver — the gNMI service
 
 This is the contract every client sees: zfctl, Telegraf/Grafana and any other gNMI subscriber. The path model is in
 `../../docs/gnmi.md` (origin `credo`); the tree is schema revision 2 (Capabilities: `credo-telemetry 0.2.0`).
+
+The published YANG model, `../../yang/credo-telemetry.yang`, describes this tree. Any change to what this package
+serves or accepts (a path, leaf, key, action, job kind or Set value) updates the YANG in the same change, with a new
+`revision` statement saying what changed. Nothing checks the two against each other, so it is on the change author.
 
 The published YANG model, `../../yang/credo-telemetry.yang`, describes this tree. Any change to what this package
 serves or accepts (a path, leaf, key, action, job kind or Set value) updates the YANG in the same change, with a new
@@ -69,12 +73,14 @@ serves or accepts (a path, leaf, key, action, job kind or Set value) updates the
   - `event-log/clear` (asynchronous job) and `event-log/sync-time` (keys `interface`/`target`/`module`; `dport` or
     `side` is `InvalidArgument`);
   - `rating-score-mask` (bool; keys `interface`/`target`/`module`/`dport`, no `side`), answering with `links[count]`;
-  - `<routine>/run`: `telemetry`, `event-log`, `time-sync` or `firmware` (`firmware/run` is the re-read, not an
-    update);
+  - `<routine>/run`: `telemetry`, `event-log`, `time-sync`, `auto-shutdown` or `firmware` (`firmware/run` is the
+    re-read, not an update);
   - `firmware/update` (JSON `{"image":"<sha256>","run","commit","force"}`), `firmware/run-image` and
     `firmware/commit` (keys `interface`/`target`/`module`; `target[local]` is module 0 only; `dport` or `side` is
     `InvalidArgument`). Parsed before `<routine>/run`. Run or commit makes the job disruptive;
   - `operation-mode`;
+  - `auto-shutdown/desired` (string `enabled`/`disabled`, the interface's desired value; the YANG leaf
+    `interface/auto-shutdown/desired`, beside the `auto-shutdown/run` routine action);
   - `schedules/schedule[name]/enabled`;
   - `jobs/job[id]/cancel`.
   - Asynchronous actions answer with `job[id][links]`; poll `jobs/job[id]` for per-interface results.

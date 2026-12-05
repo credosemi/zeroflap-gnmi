@@ -3,3 +3,6 @@
 switches.conf
 certs/
 .env
+
+# Per-deployment Compose override (from docker-compose.override.yml.example).
+docker-compose.override.yml

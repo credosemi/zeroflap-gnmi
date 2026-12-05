@@ -40,15 +40,19 @@ class Canvas:
         self.elements.append(el)
         return len(self.elements) - 1
 
-    def connect(self, src, src_y, dst, dst_y, *, color=LINE, color_field=None, width=2, direction="none"):
+    def connect(self, src, src_y, dst, dst_y, *, color=LINE, color_field=None, width=2, direction="none",
+                src_x=1, dst_x=-1):
         """A straight line from the right edge of element src to the left edge of dst.
 
         y is relative to each element's center: 1 is its top edge, -1 its bottom.
+        x is the same across: 1 the right edge, -1 the left, 0 the middle, so
+        src_x=0, src_y=-1 to dst_x=0, dst_y=1 drops from one element's bottom
+        edge to another's top.
         direction "forward" draws an arrowhead at dst.
         """
         self.elements[src].setdefault("connections", []).append({
-            "source": {"x": 1, "y": src_y},
-            "target": {"x": -1, "y": dst_y},
+            "source": {"x": src_x, "y": src_y},
+            "target": {"x": dst_x, "y": dst_y},
             "targetName": self.elements[dst]["name"],
             "path": "straight",
             "color": _color(color, color_field),

@@ -128,6 +128,9 @@ func New(cfg *config.Config, s *store.Store) *Collector {
 	}
 	c.cable.ident = newIdentitySource(cfg, c.sonicNames)
 	log.Info("module identity source", "source", c.cable.ident.name())
+	if d, ok := model.ParseAutoShutdown(cfg.AutoShutdownDefault); ok {
+		c.state.SetAutoShutdownDefault(d)
+	}
 	return c
 }
 
@@ -355,6 +358,7 @@ func (c *Collector) summaryLoop(ctx context.Context) {
 				"telemetryOK", snap[model.OpTelemetry].ok, "telemetryFailed", snap[model.OpTelemetry].failed,
 				"eventLogOK", snap[model.OpEventCapture].ok, "eventLogFailed", snap[model.OpEventCapture].failed,
 				"timeSyncOK", snap[model.OpSyncTime].ok, "timeSyncFailed", snap[model.OpSyncTime].failed,
+				"autoShutdownOK", snap[model.OpAutoShutdown].ok, "autoShutdownFailed", snap[model.OpAutoShutdown].failed,
 			)
 		}
 	}
@@ -592,6 +596,60 @@ func (c *Collector) SetModes(ifaces []string, mode model.OperationMode) (int64, 
 		}
 		detail := "mode=" + string(mode)
 		if note := c.persistModes(applied); note != "" {
+			detail += "; " + note
+		}
+		c.finishJob(ctx, id, detail)
+	}()
+	return id, len(ifaces)
+}
+
+// SetAutoShutdown records the desired auto-shutdown setting for each named
+// interface as a job, and persists it. Like SetModes it is bookkeeping: it
+// runs on each interface's worker, in order with the interface's other tasks,
+// whatever the mode. The module itself is written by the auto-shutdown
+// routine, which the job asks to run at once, even with its schedule disabled;
+// it touches the module only in a
+// collecting mode, so an interface in provisioning or down just keeps the
+// value until it is promoted. Interfaces outside the module range are
+// recorded for the view only.
+func (c *Collector) SetAutoShutdown(ifaces []string, v model.AutoShutdown) (int64, int) {
+	scope := strings.Join(ifaces, ",")
+	id := c.jobsReg.Start(model.OpSetAutoShutdown, scope, model.OpQueued)
+	c.jobsReg.Update(id, func(j *model.Job) { j.Counts.Total = len(ifaces) })
+	var modules []int
+	applied := make(map[string]model.AutoShutdown, len(ifaces))
+	for _, iface := range ifaces {
+		w := c.workerFor(iface)
+		if w == nil {
+			c.state.SetAutoShutdown(iface, v)
+			c.log.Info("auto-shutdown set", "interface", iface, "desired", v)
+			applied[iface] = v
+			c.jobsReg.Plan(id, iface, 1)
+			c.jobsReg.Record(id, jobs.Result{Iface: iface, Outcome: model.OutcomeSucceeded})
+			continue
+		}
+		modules = append(modules, w.module)
+	}
+	go func() {
+		ctx := c.baseCtx
+		res := fanOut(ctx, c, fanOutSpec{job: id, op: model.OpSetAutoShutdown, bookkeeping: true}, modules,
+			func(_ context.Context, w *moduleWorker, _ cableInfo) struct{} {
+				c.state.SetAutoShutdown(w.iface, v)
+				w.asdRunNow()
+				c.log.Info("auto-shutdown set", "interface", w.iface, "desired", v)
+				return struct{}{}
+			})
+		for _, r := range res {
+			c.jobsReg.Plan(id, r.iface, 1)
+			if r.dropped {
+				c.jobsReg.Record(id, jobs.Result{Iface: r.iface, Outcome: model.OutcomeCanceled, Reason: r.reason})
+				continue
+			}
+			c.jobsReg.Record(id, jobs.Result{Iface: r.iface, Outcome: model.OutcomeSucceeded})
+			applied[r.iface] = v
+		}
+		detail := "auto-shutdown=" + string(v)
+		if note := c.persistAutoShutdown(applied); note != "" {
 			detail += "; " + note
 		}
 		c.finishJob(ctx, id, detail)

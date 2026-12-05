@@ -59,6 +59,7 @@ type Actioner interface {
 	StartFirmware(ctx context.Context, op model.OpKind, scope model.OpScope, req model.FirmwareRequest) (int64, int, error)
 	LinkStates(scope model.OpScope) []model.LinkState
 	SetModes(ifaces []string, mode model.OperationMode) (id int64, interfaces int)
+	SetAutoShutdown(ifaces []string, v model.AutoShutdown) (id int64, interfaces int)
 	CancelJob(id int64) bool
 	Jobs() []model.Job
 	Schedules() []model.ScheduleInfo
@@ -268,6 +269,12 @@ func (s *Server) Set(ctx context.Context, req *gpb.SetRequest) (*gpb.SetResponse
 		if ifaces, ok := modeScopeFromPath(prefix, path); ok {
 			return s.doSetMode(ifaces, op.GetVal())
 		}
+		if ifaces, ok, err := autoShutdownScopeFromPath(prefix, path); ok {
+			if err != nil {
+				return nil, status.Error(codes.InvalidArgument, err.Error())
+			}
+			return s.doSetAutoShutdown(ifaces, op.GetVal())
+		}
 		if kind, sc, fr, ok, err := firmwareActionFromPath(prefix, path); ok {
 			if err != nil {
 				return nil, status.Error(codes.InvalidArgument, err.Error())
@@ -308,7 +315,24 @@ func (s *Server) Set(ctx context.Context, req *gpb.SetRequest) (*gpb.SetResponse
 		}
 	}
 	s.log.Warn("rejected Set request (unsupported path)")
-	return nil, status.Error(codes.InvalidArgument, "unsupported Set path (clear-counters, event-log/clear, event-log/sync-time, rating-score-mask, cmis, telemetry/run, event-log/run, time-sync/run, firmware/run, firmware/update, firmware/run-image, firmware/commit, operation-mode, schedules/schedule/enabled or jobs/job/cancel)")
+	return nil, status.Error(codes.InvalidArgument, "unsupported Set path (clear-counters, event-log/clear, event-log/sync-time, rating-score-mask, cmis, telemetry/run, event-log/run, time-sync/run, auto-shutdown/run, firmware/run, firmware/update, firmware/run-image, firmware/commit, operation-mode, auto-shutdown/desired, schedules/schedule/enabled or jobs/job/cancel)")
+}
+
+// doSetAutoShutdown records the desired auto-shutdown setting (string
+// enabled|disabled) for one or more interfaces as a job and returns its id and
+// interface count. The module is written by the auto-shutdown routine, which
+// the job triggers on each interface in a collecting mode.
+func (s *Server) doSetAutoShutdown(ifaces []string, val *gpb.TypedValue) (*gpb.SetResponse, error) {
+	if len(ifaces) == 0 {
+		return nil, status.Error(codes.InvalidArgument, "auto-shutdown requires an interface key")
+	}
+	v, ok := model.ParseAutoShutdown(val.GetStringVal())
+	if !ok {
+		return nil, status.Errorf(codes.InvalidArgument, "unknown auto-shutdown %q (want enabled or disabled)", val.GetStringVal())
+	}
+	id, n := s.act.SetAutoShutdown(ifaces, v)
+	s.log.Info("auto-shutdown set", "interfaces", ifaces, "desired", v, "job", id)
+	return setOKJob(id, n), nil
 }
 
 // doSetMode records a new operation_mode for one or more interfaces as a job

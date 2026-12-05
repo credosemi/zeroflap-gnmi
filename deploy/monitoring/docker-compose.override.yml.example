@@ -1,0 +1,14 @@
+# Attaches Grafana to a reverse proxy's Docker network as "grafana". Copy to
+# docker-compose.override.yml (read automatically) and set GRAFANA_EXTRA_NETWORK in .env.
+services:
+  grafana:
+    networks:
+      default: {}
+      proxy:
+        aliases:
+          - grafana
+
+networks:
+  proxy:
+    external: true
+    name: ${GRAFANA_EXTRA_NETWORK:?set GRAFANA_EXTRA_NETWORK in .env to the reverse proxy's Docker network}

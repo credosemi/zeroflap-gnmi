@@ -424,7 +424,7 @@ func ratingMaskFromPath(prefix, path *gpb.Path) (model.ClearScope, bool, error) 
 
 // routineRunFromPath extracts an on-demand routine request from a Set path whose
 // final two elements are `<routine>/run` with <routine> one of telemetry,
-// event-log, time-sync or firmware. Any interface keys earlier in the path
+// event-log, time-sync, firmware or auto-shutdown. Any interface keys earlier in the path
 // narrow the scope (routines run per interface). ok is false for any other path.
 func routineRunFromPath(prefix, path *gpb.Path) (model.OpKind, model.OpScope, bool) {
 	var elems []*gpb.PathElem
@@ -451,6 +451,8 @@ func routineRunFromPath(prefix, path *gpb.Path) (model.OpKind, model.OpScope, bo
 				op = model.OpSyncTime
 			case "firmware":
 				op = model.OpFirmware
+			case "auto-shutdown":
+				op = model.OpAutoShutdown
 			}
 		case "interface":
 			if names := splitInterfaces(e.Key["name"]); len(names) == 1 {
@@ -565,6 +567,15 @@ func linkStateNotifications(states []model.LinkState) []*gpb.Notification {
 				b.add(leaf("telemetry-version"), intVal(int64(inv.TelemetryVersion)))
 				b.add(leaf("event-log-revision"), intVal(int64(inv.EventLogRevision)))
 			}
+			if inv.FaultCause != 0 {
+				b.add(leaf("fault-cause"), intVal(int64(inv.FaultCause)))
+			}
+		}
+		if ls.AutoShutdown != "" {
+			b.add(leaf("auto-shutdown-desired"), strVal(string(ls.AutoShutdown)))
+		}
+		if ls.AutoShutdownActual != "" {
+			b.add(leaf("auto-shutdown-actual"), strVal(string(ls.AutoShutdownActual)))
 		}
 		if ls.Dport >= 0 {
 			b.add(leaf("dport"), strVal(strconv.Itoa(ls.Dport)))
@@ -578,7 +589,8 @@ func linkStateNotifications(states []model.LinkState) []*gpb.Notification {
 		for _, p := range []struct {
 			name string
 			res  model.RoutineResult
-		}{{"telemetry", ls.Telemetry}, {"event-log", ls.EventLog}, {"time-sync", ls.TimeSync}} {
+		}{{"telemetry", ls.Telemetry}, {"event-log", ls.EventLog}, {"time-sync", ls.TimeSync},
+			{"auto-shutdown", ls.AutoShutdownCheck}} {
 			if p.res.At.IsZero() {
 				continue
 			}
@@ -621,6 +633,38 @@ func modeScopeFromPath(prefix, path *gpb.Path) ([]string, bool) {
 		}
 	}
 	return ifaces, found
+}
+
+// autoShutdownScopeFromPath extracts the interfaces whose desired
+// auto-shutdown setting a Set targets, from a path ending in
+// `auto-shutdown/desired` under an interface key (the key value may be a
+// comma-separated list), the YANG leaf interface/auto-shutdown/desired.
+// `auto-shutdown/run` is the on-demand routine, not this. ok is false for any
+// other path. The setting is the interface's (its local module's), so a
+// target, module, dport or side element is an error rather than a scope
+// silently widened to the whole interface.
+func autoShutdownScopeFromPath(prefix, path *gpb.Path) ([]string, bool, error) {
+	var elems []*gpb.PathElem
+	if prefix != nil {
+		elems = append(elems, prefix.Elem...)
+	}
+	if path != nil {
+		elems = append(elems, path.Elem...)
+	}
+	n := len(elems)
+	if n < 2 || elems[n-1].Name != "desired" || elems[n-2].Name != "auto-shutdown" {
+		return nil, false, nil
+	}
+	var ifaces []string
+	for _, e := range elems {
+		switch e.Name {
+		case "interface":
+			ifaces = splitInterfaces(e.Key["name"])
+		case "target", "module", "dport", "side":
+			return nil, true, fmt.Errorf("auto-shutdown is set per interface (its local module); a %s key is not accepted", e.Name)
+		}
+	}
+	return ifaces, true, nil
 }
 
 // splitInterfaces parses a possibly comma-separated interface key value into a

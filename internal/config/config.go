@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/credosemi/zf-gnmi/internal/lockfile"
+	"github.com/credosemi/zf-gnmi/internal/model"
 )
 
 // Config controls collection and gNMI serving behaviour.
@@ -47,6 +48,18 @@ type Config struct {
 	// TimeSyncInterval is how often each module's worker syncs its links'
 	// event-log clock to the server's UTC time; 0 disables.
 	TimeSyncInterval time.Duration
+
+	// AutoShutdownInterval is how often each module's worker checks its local
+	// module's auto-shutdown setting against the interface's desired one and
+	// rewrites it when they differ (a module forgets it on every reset), and so
+	// bounds how long a reset the module check did not see leaves it off; 0
+	// disables the periodic routine. It also runs as soon as the check sees a
+	// module become ready, and after the desired value is set (that one even
+	// with the routine disabled).
+	AutoShutdownInterval time.Duration
+	// AutoShutdownDefault is the desired auto-shutdown setting ("enabled" or
+	// "disabled") for interfaces the operator has not set.
+	AutoShutdownDefault string
 
 	// ProbeInterval is how long a module's identity (presence, part number,
 	// serial) from the module check is trusted before the worker re-reads it —
@@ -185,8 +198,10 @@ type Config struct {
 	FirmwareCacheSize int64
 	// FirmwareDir is the uploaded-image cache, <DataDir>/firmware.
 	FirmwareDir string
-	// FirmwarePassword is the CDB host password sent to modules whose CMIS
-	// revision is below 5.0 (the value Credo's own firmware-update tools send).
+	// FirmwarePassword is the CDB host password (the value Credo's own
+	// firmware-update tools send), sent before firmware commands to modules whose
+	// CMIS revision is below 5.0 and before every auto-shutdown write to a 1.x
+	// (telemetry version) module.
 	FirmwarePassword uint32
 	// SonicFirmwarePortToggle lets a SONiC firmware job admin-toggle the
 	// module's ports after Run so xcvrd re-initialises it. Off where
@@ -212,6 +227,7 @@ var testFlags = []string{
 	"listen", "mlxreg-bin", "mst-dev", "access", "module-range", "poll-interval", "event-log-interval",
 	"event-log-max-batches", "tls-cert", "tls-key", "threads", "mem-limit", "log-level", "log-format",
 	"lock-file", "presence-interval", "stop-timeout", "firmware-concurrency",
+	"auto-shutdown-interval", "auto-shutdown-default",
 	"sonic-firmware-port-toggle", "sonic-firmware-pause-dom", "cumulus-firmware-commit-before-reset",
 }
 
@@ -236,6 +252,8 @@ func load(args []string, d loadDeps) (*Config, error) {
 	fs.DurationVar(&c.PollInterval, "poll-interval", 15*time.Second, "telemetry sweep interval")
 	fs.DurationVar(&c.EventLogInterval, "event-log-interval", 10*time.Minute, "event-log capture interval; 0 disables")
 	fs.DurationVar(&c.TimeSyncInterval, "time-sync-interval", time.Hour, "background event-log time-sync interval; 0 disables")
+	fs.DurationVar(&c.AutoShutdownInterval, "auto-shutdown-interval", 5*time.Minute, "how often each local module's auto-shutdown setting is checked and re-applied; 0 disables")
+	fs.StringVar(&c.AutoShutdownDefault, "auto-shutdown-default", "disabled", "desired auto-shutdown setting for interfaces not set by an operator: enabled or disabled")
 	fs.DurationVar(&c.ProbeInterval, "probe-interval", 30*time.Second, "how long a module's identity check is trusted before a job re-reads it; 0 = re-read before every job")
 	fs.DurationVar(&c.PresenceInterval, "presence-interval", 2*time.Second, "Cumulus sysfs: how often present flags and carrier_changes are read to trigger an early identity re-read; 0 disables")
 	fs.IntVar(&c.EventLogCount, "event-log-count", 3, "event-log entries requested per CDB read")
@@ -264,7 +282,7 @@ func load(args []string, d loadDeps) (*Config, error) {
 	fs.StringVar(&c.StateFile, "state-file", StateFileName, "on-disk state store; relative to the data folder")
 	fs.IntVar(&c.FirmwareConcurrency, "firmware-concurrency", 4, "max modules updating firmware at once")
 	fs.StringVar(&fwCache, "firmware-cache-size", "64MiB", "uploaded firmware image cache bound, e.g. 64MiB")
-	fs.StringVar(&fwPassword, "firmware-password", "0x00001011", "CDB host password for modules below CMIS 5.0")
+	fs.StringVar(&fwPassword, "firmware-password", "0x00001011", "CDB host password: firmware commands on modules below CMIS 5.0, auto-shutdown on 1.x modules")
 	fs.BoolVar(&c.SonicFirmwarePortToggle, "sonic-firmware-port-toggle", true, "SONiC: admin-toggle a module's ports after a firmware Run so xcvrd re-initialises it")
 	fs.BoolVar(&c.CumulusFirmwareCommitBeforeReset, "cumulus-firmware-commit-before-reset", true, "Cumulus: when a module stays in low power after a firmware Run, commit the new image and reset the module (verified, rolled back on failure)")
 	fs.BoolVar(&c.SonicFirmwarePauseDOM, "sonic-firmware-pause-dom", true, "SONiC: set dom_polling disabled on a module's ports during a firmware download so xcvrd's reads do not collide with it")
@@ -355,6 +373,15 @@ func load(args []string, d loadDeps) (*Config, error) {
 		return nil, invalid("mem-limit", fmt.Errorf("invalid mem-limit: %w", err))
 	}
 	c.MemLimit = ml
+	// The same values the gNMI Set and state.db accept (on/off, true/false too).
+	asd, ok := model.ParseAutoShutdown(c.AutoShutdownDefault)
+	if !ok {
+		return nil, invalid("auto-shutdown-default", fmt.Errorf("invalid auto-shutdown-default %q (want enabled or disabled)", c.AutoShutdownDefault))
+	}
+	c.AutoShutdownDefault = string(asd)
+	if c.AutoShutdownInterval < 0 {
+		return nil, invalid("auto-shutdown-interval", fmt.Errorf("invalid auto-shutdown-interval %s (want 0 to disable, or a positive duration)", c.AutoShutdownInterval))
+	}
 	if c.FirmwareConcurrency < 1 {
 		return nil, invalid("firmware-concurrency", fmt.Errorf("invalid firmware-concurrency %d (want 1 or more)", c.FirmwareConcurrency))
 	}

@@ -30,6 +30,19 @@ func loadWithFile(t *testing.T, body string, args ...string) (*Config, error) {
 	return load(args, testDeps(exe))
 }
 
+// auto-shutdown-default takes the values the gNMI Set takes, normalized.
+func TestAutoShutdownDefault(t *testing.T) {
+	for in, want := range map[string]string{"on": "enabled", "Disabled": "disabled", "true": "enabled"} {
+		c, err := loadWithFile(t, "auto-shutdown-default: "+in+"\n")
+		if err != nil || c.AutoShutdownDefault != want {
+			t.Errorf("auto-shutdown-default %q = %q, %v; want %q", in, c.AutoShutdownDefault, err, want)
+		}
+	}
+	if _, err := loadWithFile(t, "auto-shutdown-default: maybe\n"); err == nil {
+		t.Error("auto-shutdown-default maybe accepted")
+	}
+}
+
 // testDeps makes workDir the working directory.
 func testDeps(workDir string) loadDeps {
 	return loadDeps{
@@ -132,8 +145,10 @@ func TestNonTestFlagRejected(t *testing.T) {
 // testFlagValue is a valid value for a test flag.
 func testFlagValue(name string) string {
 	switch name {
-	case "poll-interval", "event-log-interval", "presence-interval", "stop-timeout":
+	case "poll-interval", "event-log-interval", "presence-interval", "stop-timeout", "auto-shutdown-interval":
 		return "1s"
+	case "auto-shutdown-default":
+		return "enabled"
 	case "event-log-max-batches", "threads", "firmware-concurrency":
 		return "2"
 	case "sonic-firmware-port-toggle", "sonic-firmware-pause-dom", "cumulus-firmware-commit-before-reset":

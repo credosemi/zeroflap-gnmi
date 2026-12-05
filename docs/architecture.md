@@ -46,15 +46,18 @@ single rule replaces locks: a module's transactions are serial by construction, 
 
 ## Schedules and routines
 
-There is no scheduler and no daemon-wide "sweep". Each worker runs three **routines** on its own clock:
+There is no scheduler and no daemon-wide "sweep". Each worker runs four **routines** on its own clock:
 
 | Schedule | Interval | Routine |
 | --- | --- | --- |
 | `telemetry` | `poll-interval` (15 s) | Read every datapath's telemetry; replace the interface's rows in the store |
 | `event-log` | `event-log-interval` (10 min) | Read new event-log entries after the persisted cursor |
 | `time-sync` | `time-sync-interval` (1 h) | Set the module's event-log clock to UTC |
+| `auto-shutdown` | `auto-shutdown-interval` (5 min) | Read the local module's auto-shutdown setting and rewrite the desired one if it differs |
 
 - Routines run only in `staging`, `production` and `debug`.
+- The auto-shutdown routine also runs as soon as a module is seen becoming ready, and when its desired value
+  changes, so a reset doesn't leave the setting off for a whole interval.
 - Intervals are **start-to-start** and never stack: a routine that overruns is followed by exactly one more, right
   away, never a catch-up burst.
 - Each module's first run is staggered across the first interval, so a switch's reads spread out instead of arriving

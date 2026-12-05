@@ -17,7 +17,7 @@ import (
 
 // routineKinds are the periodic routines, in the order the loop considers them
 // when several are due at once.
-var routineKinds = []model.OpKind{model.OpTelemetry, model.OpEventCapture, model.OpSyncTime}
+var routineKinds = []model.OpKind{model.OpTelemetry, model.OpEventCapture, model.OpSyncTime, model.OpAutoShutdown}
 
 // routineInterval is the configured cadence for a routine; zero disables it.
 func (c *Collector) routineInterval(op model.OpKind) time.Duration {
@@ -28,6 +28,8 @@ func (c *Collector) routineInterval(op model.OpKind) time.Duration {
 		return c.cfg.EventLogInterval
 	case model.OpSyncTime:
 		return c.cfg.TimeSyncInterval
+	case model.OpAutoShutdown:
+		return c.cfg.AutoShutdownInterval
 	}
 	return 0
 }
@@ -42,6 +44,8 @@ func routineName(op model.OpKind) string {
 		return "event-log"
 	case model.OpSyncTime:
 		return "time-sync"
+	case model.OpAutoShutdown:
+		return "auto-shutdown"
 	}
 	return string(op)
 }
@@ -60,6 +64,8 @@ func (w *moduleWorker) runRoutine(ctx context.Context, op model.OpKind, info cab
 		return w.timeSyncRoutine(ctx, info, record)
 	case model.OpFirmware:
 		return w.firmwareRoutine(ctx, info, record)
+	case model.OpAutoShutdown:
+		return w.autoShutdownRoutine(ctx, info, record)
 	}
 	return linkTally{w: w}
 }
@@ -75,6 +81,8 @@ func (c *Collector) routineLinks(op model.OpKind, info cableInfo) int {
 		return c.timeSyncLinksFor(info)
 	case model.OpFirmware:
 		return len(c.firmwareTargets())
+	case model.OpAutoShutdown:
+		return 1 // the local module only
 	}
 	return 0
 }

@@ -5,7 +5,9 @@
 //   - event-log cursors, so a restart resumes each log where it left off
 //     instead of re-reading the module's whole backlog;
 //   - operator-set interface modes, so a restart does not drop every interface
-//     back to provisioning.
+//     back to provisioning;
+//   - operator-set desired auto-shutdown values, which the collector re-applies
+//     to modules that forget them on every reset.
 //
 // The file is a supervision aid, not a data store: deleting it costs one
 // event-log rewind and reverts modes to their defaults. A corrupt or
@@ -53,7 +55,10 @@ var (
 	// firmware job changed and must put back, so a restart mid-job
 	// restores them. A new bucket needs no schema bump.
 	bucketPortRestores = []byte("pending_port_restore")
-	keyVersion    = []byte("schema_version")
+	// bucketAutoShutdown holds operator-set desired auto-shutdown values per
+	// interface ("enabled"/"disabled"). A new bucket needs no schema bump.
+	bucketAutoShutdown = []byte("auto_shutdown")
+	keyVersion         = []byte("schema_version")
 )
 
 // openTimeout bounds the wait for bbolt's own file lock. The single-instance
@@ -150,7 +155,7 @@ func open(path string, log *slog.Logger) (*Store, error) {
 		} else if err := meta.Put(keyVersion, []byte(strconv.Itoa(schemaVersion))); err != nil {
 			return err
 		}
-		for _, b := range [][]byte{bucketCursors, bucketModes, bucketPortRestores} {
+		for _, b := range [][]byte{bucketCursors, bucketModes, bucketPortRestores, bucketAutoShutdown} {
 			if _, err := tx.CreateBucketIfNotExists(b); err != nil {
 				return err
 			}
@@ -312,6 +317,43 @@ func (s *Store) SetModes(modes map[string]model.OperationMode) error {
 	})
 }
 
+// AutoShutdown returns every persisted desired auto-shutdown value. An unknown
+// value is skipped, leaving that interface at the configured default.
+func (s *Store) AutoShutdown() map[string]model.AutoShutdown {
+	out := map[string]model.AutoShutdown{}
+	if s == nil {
+		return out
+	}
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		return tx.Bucket(bucketAutoShutdown).ForEach(func(k, v []byte) error {
+			a, ok := model.ParseAutoShutdown(string(v))
+			if !ok {
+				s.log.Warn("state store: skipping unknown auto-shutdown value", "interface", string(k), "value", string(v))
+				return nil
+			}
+			out[string(k)] = a
+			return nil
+		})
+	})
+	return out
+}
+
+// SetAutoShutdown writes desired auto-shutdown values in one transaction.
+func (s *Store) SetAutoShutdown(vals map[string]model.AutoShutdown) error {
+	if s == nil || len(vals) == 0 {
+		return nil
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketAutoShutdown)
+		for iface, v := range vals {
+			if err := b.Put([]byte(iface), []byte(v)); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 // PortRestore is a SONiC CONFIG_DB PORT field a firmware job set (SetTo) and
 // must put back (Was). Field is empty for admin_status (records written before
 // Field existed) or names the field, e.g. dom_polling; an empty Was means the
@@ -402,7 +444,14 @@ func (s *Store) DeletePortRestores(ports ...string) error {
 
 // Dump returns the store's contents, sorted, for display.
 func (s *Store) Dump() model.StateDump {
-	d := model.StateDump{Path: s.Path(), Cursors: []model.CursorEntry{}, Modes: []model.ModeEntry{}}
+	d := model.StateDump{Path: s.Path(), Cursors: []model.CursorEntry{}, Modes: []model.ModeEntry{},
+		AutoShutdown: []model.AutoShutdownEntry{}}
+	for iface, v := range s.AutoShutdown() {
+		d.AutoShutdown = append(d.AutoShutdown, model.AutoShutdownEntry{Interface: iface, Desired: v})
+	}
+	sort.Slice(d.AutoShutdown, func(i, j int) bool {
+		return ifaceLess(d.AutoShutdown[i].Interface, d.AutoShutdown[j].Interface)
+	})
 	for k, c := range s.Cursors() {
 		d.Cursors = append(d.Cursors, model.CursorEntry{Interface: k.Iface, Target: k.Target, Module: k.Module,
 			UID: c.UID, Serial: c.Serial, RemoteSerial: c.RemoteSerial})

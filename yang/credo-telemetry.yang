@@ -45,6 +45,17 @@ module credo-telemetry {
          as YANG action input;
        - no delete notifications are sent.";
 
+  revision 2026-12-04 {
+    description
+      "Auto-shutdown: interface/auto-shutdown/desired and the
+       auto-shutdown/run action; link-state auto-shutdown-desired,
+       auto-shutdown-actual, the auto-shutdown routine results and
+       fault-cause; state-store auto-shutdown; the auto-shutdown and
+       set-auto-shutdown job kinds. Additive.";
+    reference
+      "credo-telemetry 0.2.0";
+  }
+
   revision 2026-12-01 {
     description
       "Firmware update: the firmware/update, run-image and commit actions
@@ -183,9 +194,53 @@ module credo-telemetry {
         description
           "Commit the running image (firmware/commit).";
       }
+      enum auto-shutdown {
+        description
+          "The auto-shutdown routine: read the local module's setting and
+           rewrite the desired one if it differs (auto-shutdown/run).";
+      }
+      enum set-auto-shutdown {
+        description
+          "Recording an interface's desired auto-shutdown setting
+           (auto-shutdown/desired). Bookkeeping; the routine writes the
+           module.";
+      }
     }
     description
       "A hardware operation that can run against a link.";
+  }
+
+  typedef auto-shutdown {
+    type enumeration {
+      enum enabled {
+        description
+          "The module shuts itself down (CMIS fault, Fault Cause 0x26,
+           event 0x0C) when it detects an unhealthy condition.";
+      }
+      enum disabled {
+        description
+          "The module's default.";
+      }
+    }
+    description
+      "A desired auto-shutdown setting. A Set also accepts on/off,
+       true/false and enable/disable (any case); reads return
+       enabled/disabled.";
+  }
+
+  typedef auto-shutdown-actual {
+    type enumeration {
+      enum enabled;
+      enum disabled;
+      enum unsupported {
+        description
+          "The module rejects the auto-shutdown command (a telemetry 2.x
+           module answering CMD 0x8005 with CMDID unknown or parameter
+           error).";
+      }
+    }
+    description
+      "What a module reports for its auto-shutdown setting.";
   }
 
   typedef op-state {
@@ -828,6 +883,41 @@ module credo-telemetry {
              job[id][links].";
         }
       }
+      container auto-shutdown {
+        description
+          "The interface's auto-shutdown setting, applied to its local
+           module only (the far end belongs to the switch it is plugged
+           into). A module forgets the setting on every reset, so the
+           server keeps the desired value (persisted) and the
+           auto-shutdown routine re-applies it: when the module is seen
+           becoming ready, after desired is set, and every auto-shutdown
+           schedule interval. It writes modules only in a collecting mode
+           (debug, staging, production).
+
+           Read the desired value and what the module reports from
+           link-state (auto-shutdown-desired, auto-shutdown-actual).";
+
+        leaf desired {
+          type auto-shutdown;
+          description
+            "The desired setting. Writable with gNMI Set (string). The
+             interface key may be a comma-separated list; target, module,
+             dport or side elements are rejected with InvalidArgument.
+             The write runs as a set-auto-shutdown job in any mode and is
+             not disruptive (answer job[id][links]); the module is then
+             written at once by the routine, even with its schedule
+             disabled. Interfaces never set get the server's configured
+             default. Read it back from link-state.";
+        }
+
+        action run {
+          credo:gnmi-set "none";
+          description
+            "Run the auto-shutdown routine now on the interface: read the
+             local module's setting and rewrite the desired one if it
+             differs. Answers job[id][links].";
+        }
+      }
 
       list target {
         key "target";
@@ -1154,6 +1244,32 @@ module credo-telemetry {
           "Event-log entry format (1 = 18-byte, 2 = 32-byte). Credo
            modules only.";
       }
+      leaf fault-cause {
+        type int16 {
+          range "1..255";
+        }
+        description
+          "CMIS Module Fault Cause (page 0 byte 41), read while
+           module-state is fault. Absent otherwise, and when the cause
+           is 0. 38 (0x26) means the module shut itself down
+           (auto-shutdown).";
+      }
+
+      leaf auto-shutdown-desired {
+        type auto-shutdown;
+        description
+          "The interface's desired auto-shutdown setting: the operator's,
+           or the configured default (auto-shutdown-default). Always
+           sent.";
+      }
+      leaf auto-shutdown-actual {
+        type auto-shutdown-actual;
+        description
+          "What the local module last reported. Absent until read, and
+           again from the moment the module is seen becoming ready until
+           the next check. A reset the server does not see leaves the
+           last value standing until the next check.";
+      }
 
       leaf dport {
         type string;
@@ -1214,6 +1330,27 @@ module credo-telemetry {
         type string;
       }
       leaf time-sync-reason {
+        type string;
+      }
+      leaf auto-shutdown-last-at {
+        type yang:date-and-time;
+      }
+      leaf auto-shutdown-ok {
+        type boolean;
+        description
+          "False when the check failed: a read or write error, the module
+           not reporting the desired value after a write, or a module
+           without the feature while the desired value is enabled.";
+      }
+      leaf auto-shutdown-links {
+        type string;
+        description
+          "Always 1 (the local module), as a decimal string.";
+      }
+      leaf auto-shutdown-failed {
+        type string;
+      }
+      leaf auto-shutdown-reason {
         type string;
       }
     }
@@ -1448,7 +1585,8 @@ module credo-telemetry {
     config false;
     description
       "Get-only diagnostics: the state the server persists across
-       restarts (event-log read positions and operation modes).";
+       restarts (event-log read positions, operation modes and desired
+       auto-shutdown settings).";
 
     leaf path {
       type string;
@@ -1491,6 +1629,19 @@ module credo-telemetry {
       }
       leaf mode {
         type operation-mode;
+      }
+    }
+
+    list auto-shutdown {
+      key "interface";
+      description
+        "One persisted operator-set desired auto-shutdown setting.
+         Interfaces not listed get the configured default.";
+      leaf interface {
+        type string;
+      }
+      leaf desired {
+        type auto-shutdown;
       }
     }
   }

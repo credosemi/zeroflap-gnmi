@@ -5,9 +5,17 @@ package model
 // modes that survive a restart. Path is empty when the daemon runs without a
 // store.
 type StateDump struct {
-	Path    string        `json:"path"`
-	Cursors []CursorEntry `json:"cursors"`
-	Modes   []ModeEntry   `json:"modes"`
+	Path         string              `json:"path"`
+	Cursors      []CursorEntry       `json:"cursors"`
+	Modes        []ModeEntry         `json:"modes"`
+	AutoShutdown []AutoShutdownEntry `json:"auto_shutdown"`
+}
+
+// AutoShutdownEntry is one persisted operator-set desired auto-shutdown
+// setting.
+type AutoShutdownEntry struct {
+	Interface string       `json:"interface"`
+	Desired   AutoShutdown `json:"desired"`
 }
 
 // CursorEntry is one persisted event-log cursor: the last event-log id read for

@@ -35,7 +35,11 @@ def cable_diagram(names):
     cw, ch = 222, 75
 
     def cell_x(tgt, side):
-        return modules[tgt] + 10 + SIDES.index(side) * (cw + 6)
+        # The remote module is mirrored, so media faces the cable at both ends
+        # and host faces its own switch: the local pair reads host-then-media
+        # and the remote pair media-then-host.
+        order = SIDES if tgt == "local" else SIDES[::-1]
+        return modules[tgt] + 10 + order.index(side) * (cw + 6)
 
     def cell_y(d):
         return top + 17 + d * (ch + 6)

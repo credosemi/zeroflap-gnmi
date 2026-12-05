@@ -23,7 +23,46 @@ const (
 	// Firmware is read once per cable (captureStatic); this re-reads it on
 	// demand, for a module updated in place.
 	OpFirmware OpKind = "firmware"
+	// OpAutoShutdown is the auto-shutdown reconcile routine: read the module's
+	// setting and write the interface's desired one when they differ.
+	OpAutoShutdown OpKind = "auto-shutdown"
+	// OpSetAutoShutdown is the operator job that records an interface's desired
+	// auto-shutdown setting (bookkeeping; the reconcile routine applies it).
+	OpSetAutoShutdown OpKind = "set-auto-shutdown"
 )
+
+// AutoShutdown is a module's autonomous-shutdown (ASD) setting: whether it
+// takes itself to the CMIS fault state (Fault Cause 0x26) when it detects an
+// unhealthy condition. The module forgets it on every reset or power cycle,
+// so the collector holds a desired value per interface and reconciles it.
+//
+// Desired values are only ASDEnabled or ASDDisabled. An actual value, what the
+// module last reported, may also be ASDUnsupported (the module or transport
+// cannot do it) or ASDUnknown (not read since the module last became ready).
+type AutoShutdown string
+
+const (
+	ASDEnabled     AutoShutdown = "enabled"
+	ASDDisabled    AutoShutdown = "disabled"
+	ASDUnsupported AutoShutdown = "unsupported"
+	ASDUnknown     AutoShutdown = ""
+)
+
+// ParseAutoShutdown validates a desired setting: enabled|disabled, also
+// accepting on|off and true|false. It is case-insensitive.
+func ParseAutoShutdown(s string) (AutoShutdown, bool) {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "enabled", "enable", "on", "true":
+		return ASDEnabled, true
+	case "disabled", "disable", "off", "false":
+		return ASDDisabled, true
+	}
+	return "", false
+}
+
+// FaultCauseAutoShutdown is the CMIS Fault Cause (page 0 byte 41) a ZeroFlap module
+// reports after an autonomous shutdown.
+const FaultCauseAutoShutdown = 0x26
 
 // LinkPhase is the live activity of a single link: idle, or busy running an
 // operation. It carries no completion outcome — how an operation worked out is
@@ -151,6 +190,9 @@ type ModuleInventory struct {
 	// event-log entry format (page 0xF9 byte 240). Credo modules only.
 	TelemetryVersion int
 	EventLogRevision int
+	// FaultCause is CMIS page 0 byte 41, read only while State is fault (0
+	// otherwise). FaultCauseAutoShutdown means the module shut itself down.
+	FaultCause int
 }
 
 // ScheduleInfo is the runtime control state of one collector schedule surfaced
@@ -188,7 +230,13 @@ type LinkState struct {
 	Telemetry RoutineResult   // last periodic telemetry routine
 	EventLog  RoutineResult   // last periodic event-log capture
 	TimeSync  RoutineResult   // last periodic time sync
-	Updated   time.Time
+	// AutoShutdown is the interface's desired auto-shutdown setting (explicit or
+	// the configured default); AutoShutdownActual what the local module last
+	// reported; AutoShutdownCheck the last reconcile routine.
+	AutoShutdown       AutoShutdown
+	AutoShutdownActual AutoShutdown
+	AutoShutdownCheck  RoutineResult
+	Updated            time.Time
 }
 
 // OpScope selects which interfaces an operation targets or a query returns, plus

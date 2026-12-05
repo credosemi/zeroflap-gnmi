@@ -17,13 +17,13 @@ configuration, architecture, development). Keep them in step with behavior chang
 | `cmd/zf-gnmi` | The daemon: wires collector, store, gNMI server, TLS (`-tls-cert`/`-tls-key`), single-instance lock |
 | `cmd/zfctl` | CLI client (`state`, `inventory`, `telemetry`, `jobs`, `set-mode`, clears, time sync, `firmware update/run/commit/abort/images` in `firmware.go`). `telemetry`, `eventlogs` and `firmware` Get only their kind, scoped to the interfaces/target/module (and dport/side) asked for |
 | `cmd/mlxreg-sim` | Stand-in for mstflint's `mlxreg`, backed by fake modules |
-| `internal/collector` | Per-module workers and schedules (telemetry `poll-interval` 15 s, event logs 10 min, time sync 1 h), transports, CDB decode, operator jobs |
+| `internal/collector` | Per-module workers and schedules (telemetry `poll-interval` 15 s, event logs 10 min, time sync 1 h, auto-shutdown check 5 min), transports, CDB decode, operator jobs |
 | `internal/gnmiserver` | The gNMI service (see its `AGENTS.md`) |
 | `internal/gnoiserver` | gNOI File on `firmware/` paths only: image upload, list and delete over the cache |
 | `internal/fwimage`, `internal/fwcache` | Firmware image parsing and checks; the uploaded-image cache in `zf-gnmi-data/firmware/` |
 | `internal/store` | Latest sample per link, event-log ring, firmware: in memory only |
 | `internal/model` | Shared types (`Sample`, `EventLogEntry`, `FirmwareSample`, `Job`, operation modes) |
-| `internal/persist` | bbolt state store in `zf-gnmi-data/state.db`: interface modes and event-log cursors |
+| `internal/persist` | bbolt state store in `zf-gnmi-data/state.db`: interface modes, desired auto-shutdown and event-log cursors |
 | `internal/jobs`, `internal/linkstate` | Job registry; the per-interface view (mode, inventory, routine results) |
 | `internal/config`, `internal/runtimecfg` | Flags, env and `config.yaml`; Go runtime limits |
 | `internal/fakemodule` | Simulated ZeroFlap modules, compiled only into `simsysfs` builds (`make check-prod-deps` enforces this) |

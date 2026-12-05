@@ -19,6 +19,8 @@ object on stdout, then the process exits.
         -> {"status": int, "data": hex}
     read <sfp> <page|-> <offset> <length>
         -> {"data": hex}
+    asd1 <sfp> <pwcmdhex> <0|1>
+        -> {"status": int, "data": hex}
     any failure
         -> {"error": str}, exit 1
 
@@ -40,7 +42,12 @@ in flight to finish, write the command block, poll the status byte until the
 in-progress bit clears, read the reply block. ``eplcdb`` is a firmware Write EPL
 block: the same conversation with the block's data written first to the EPL
 pages 0xA0..0xAF (upper half), the only pages this worker ever writes outside a
-command. ``read`` serves the module-identity probe.
+command. ``read`` serves the module-identity probe. ``asd1`` is the telemetry
+1.x auto-shutdown write: the Enter Password command (a whole command block
+from the Go side), then bit 0 of lower page byte 65 set or cleared with its
+other bits kept; it returns the password status and byte 65 read back. Byte
+65 is a Credo vendor control, not one of xcvrd's CMIS control registers, and
+the only lower-page byte this worker writes.
 """
 
 import json
@@ -68,6 +75,14 @@ _CDB_POLL = 0.02
 # clobber it.
 _BUSY_WAIT = 2.0
 _CMDID_LEN = 2
+# asd1: CDB Enter Password, the command page and status register, and the 1.x
+# auto-shutdown control (lower page byte 65, bit 0).
+_CMD_ENTER_PASSWORD = b"\x00\x01"
+_CDB_PAGE = 0x9F
+_CDB_STATUS_REG = 37
+_CDB_SUCCESS = 0x01
+_ASD_REG = 65
+_ASD_BIT = 0x01
 
 
 def _linear(page, offset):
@@ -187,6 +202,19 @@ class Worker:
     def read(self, page, offset, length):
         return self._read(page, offset, length)
 
+    def asd1(self, pw_cmd, enable):
+        """1.x auto-shutdown write; return (password status, byte 65 after)."""
+        if pw_cmd[:_CMDID_LEN] != _CMD_ENTER_PASSWORD:
+            raise ValueError("asd1 takes an Enter Password command")
+        status, _ = self.cdb(_CDB_PAGE, _UPPER_BASE, pw_cmd, _CDB_STATUS_REG, _UPPER_BASE, 8)
+        if status != _CDB_SUCCESS:
+            return status, b""
+        cur = self._read(None, _ASD_REG, 1)[0]
+        nxt = (cur | _ASD_BIT) if enable else (cur & ~_ASD_BIT & 0xFF)
+        if nxt != cur:
+            self._write(None, _ASD_REG, bytes([nxt]))
+        return status, self._read(None, _ASD_REG, 1)
+
 
 class _Terminated(Exception):
     pass
@@ -219,6 +247,12 @@ def _run(argv):
         w = Worker(argv[1])
         page = None if argv[2] == "-" else int(argv[2])
         return {"data": w.read(page, int(argv[3]), int(argv[4])).hex()}
+    if op == "asd1":
+        if len(argv) != 4 or argv[3] not in ("0", "1"):
+            raise ValueError("usage: asd1 <sfp> <pwcmdhex> <0|1>")
+        w = Worker(argv[1])
+        status, data = w.asd1(bytes.fromhex(argv[2]), argv[3] == "1")
+        return {"status": int(status), "data": data.hex()}
     raise ValueError("unknown op %r" % (op,))
 
 

@@ -103,6 +103,16 @@ type moduleWorker struct {
 	// platform signal (sx_core present, carrier_changes) changes.
 	invalidate atomic.Bool
 
+	// asdDue asks the worker to run the auto-shutdown routine at its next
+	// opportunity rather than at its next interval: set when the interface's
+	// desired value changes (asdRunNow).
+	asdDue atomic.Bool
+	// asdForced (worker-owned) lets the next auto-shutdown routine run although
+	// its schedule is disabled; set from asdDue, cleared when it runs. The
+	// module-ready trigger does not set it: with the schedule off there is no
+	// automatic re-apply, only the operator's.
+	asdForced bool
+
 	// mode is the interface's operation_mode: the worker's own gate, written
 	// only by the set-mode task on this worker. It is mirrored into the
 	// link-state registry for the gNMI view. Atomic because jobs read it off
@@ -194,6 +204,14 @@ func (w *moduleWorker) loop(ctx context.Context) {
 	defer tick.Stop()
 	for ctx.Err() == nil {
 		w.check(ctx)
+		if w.asdDue.Swap(false) {
+			// Zero is "due now": dueRoutine still waits for a ready module in a
+			// collecting mode, and lets queued tasks go first. asdForced runs it
+			// once even with the auto-shutdown schedule disabled: an operator's
+			// set is applied whatever the periodic check is doing.
+			w.nextRoutine[model.OpAutoShutdown] = time.Time{}
+			w.asdForced = true
+		}
 
 		select {
 		case u := <-w.tasks:
@@ -225,7 +243,7 @@ func (w *moduleWorker) dueRoutine() (model.OpKind, bool) {
 	var pick model.OpKind
 	var pickAt time.Time
 	for _, op := range routineKinds {
-		if !w.c.routineEnabled(op) {
+		if !w.c.routineEnabled(op) && !(op == model.OpAutoShutdown && w.asdForced) {
 			continue
 		}
 		at := w.nextRoutine[op]
@@ -247,6 +265,9 @@ func (w *moduleWorker) dueRoutine() (model.OpKind, bool) {
 func (w *moduleWorker) routine(ctx context.Context, op model.OpKind) {
 	interval := w.c.routineInterval(op)
 	w.nextRoutine[op] = time.Now().Add(interval)
+	if op == model.OpAutoShutdown {
+		w.asdForced = false
+	}
 	if !w.cable.known() || !w.cable.info.ready() {
 		return
 	}
@@ -301,6 +322,17 @@ func (w *moduleWorker) check(ctx context.Context) {
 	}
 	w.publish()
 	inv := inventoryOf(w.cable.info, err != nil)
+	if err == nil && inv.Present && inv.State == model.ModuleFault {
+		// A faulted module says why in byte 41; 0x26 is its own auto-shutdown.
+		if cause, ferr := w.readFaultCause(ctx); ferr == nil {
+			inv.FaultCause = cause
+			if cause == model.FaultCauseAutoShutdown && before.info.state != model.ModuleFault {
+				w.c.log.Warn("module shut itself down (auto-shutdown)", "interface", w.iface, "module", w.module)
+			}
+		} else {
+			w.c.log.Debug("fault cause read failed", "interface", w.iface, "module", w.module, "err", ferr)
+		}
+	}
 	w.c.state.SetInventory(w.iface, inv)
 	if err != nil {
 		w.c.log.Debug("module check failed", "interface", w.iface, "module", w.module, "err", err)
@@ -323,6 +355,15 @@ func (w *moduleWorker) check(ctx context.Context) {
 	if fresh {
 		w.captureStatic(ctx)
 		w.phase()
+		// A module seen becoming ready (inserted, powered up, or reset by a
+		// firmware job, which blanks the cable) has lost its auto-shutdown
+		// setting: what was last read no longer holds, and the routine
+		// re-applies it right away instead of at its phased slot. A reset the
+		// check does not see (back to ready between two identity reads, same
+		// cable) is not fresh; the periodic routine catches it within its
+		// interval.
+		w.c.state.SetAutoShutdownActual(w.iface, model.ASDUnknown)
+		w.nextRoutine[model.OpAutoShutdown] = time.Time{}
 	}
 	w.publishPlaceholder()
 }

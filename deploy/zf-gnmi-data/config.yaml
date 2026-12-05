@@ -29,11 +29,21 @@
 # tls-cert: server.crt
 # tls-key: server.key
 
+# Auto-shutdown: a module can shut itself down (CMIS fault, cause 0x26) when it
+# detects an unhealthy condition. It forgets the setting on every reset, so
+# zf-gnmi keeps each interface's desired value (zfctl asd enable|disable)
+# and re-applies it to the local module when it is seen becoming ready and
+# every interval (the bound on how long an unseen reset leaves it off).
+# Interfaces nobody has set get the default.
+# auto-shutdown-default: disabled
+# auto-shutdown-interval: 5m       # 0 disables the periodic check; asd enable/disable still apply
+
 # Firmware update (zfctl firmware update). Uploaded images are kept in
 # firmware/ in this folder, least recently used evicted past the cache size.
 # firmware-concurrency: 4          # modules updating at once
 # firmware-cache-size: 64MiB
-# firmware-password: 0x00001011    # CDB host password, only for modules below CMIS 5.0
+# firmware-password: 0x00001011    # CDB host password: firmware on modules below CMIS 5.0,
+#                                  # and auto-shutdown on 1.x modules
 # On SONiC a module stays in low power after a firmware Run until xcvrd
 # re-initialises it; zf-gnmi admin-toggles the module's ports to trigger that.
 # Turn it off where something else owns CONFIG_DB: the job then stops after Run

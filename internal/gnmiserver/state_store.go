@@ -43,6 +43,7 @@ func (s *Server) getStateStore() (*gpb.GetResponse, error) {
 //	state-store/path
 //	state-store/cursor[interface=…][target=…][module=…]/{uid,serial,remote-serial}
 //	state-store/mode[interface=…]/mode
+//	state-store/auto-shutdown[interface=…]/desired
 func stateStoreNotifications(d model.StateDump) []*gpb.Notification {
 	ts := time.Now().UnixNano()
 	root := []*gpb.PathElem{{Name: "state-store"}}
@@ -65,6 +66,13 @@ func stateStoreNotifications(d model.StateDump) []*gpb.Notification {
 			"interface": m.Interface}})
 		b := &updateBuilder{}
 		b.add(leaf("mode"), strVal(string(m.Mode)))
+		notifs = append(notifs, &gpb.Notification{Timestamp: ts, Prefix: &gpb.Path{Origin: origin, Elem: elem}, Update: b.updates})
+	}
+	for _, a := range d.AutoShutdown {
+		elem := append(append([]*gpb.PathElem{}, root...), &gpb.PathElem{Name: "auto-shutdown", Key: map[string]string{
+			"interface": a.Interface}})
+		b := &updateBuilder{}
+		b.add(leaf("desired"), strVal(string(a.Desired)))
 		notifs = append(notifs, &gpb.Notification{Timestamp: ts, Prefix: &gpb.Path{Origin: origin, Elem: elem}, Update: b.updates})
 	}
 	return notifs

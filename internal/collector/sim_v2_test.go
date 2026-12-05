@@ -31,6 +31,7 @@ func simV2Collector(t *testing.T, modules string) (*Collector, *store.Store, reg
 		MlxregBin:        tr.bin,
 		StateTTL:         0,
 	}, st)
+	stopWorkersAtCleanup(t, c)
 	c.setMode("swp1", model.ModeStaging)
 	c.setMode("swp2", model.ModeStaging)
 	tp, err := c.newTransport()

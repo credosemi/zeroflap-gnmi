@@ -1412,13 +1412,13 @@ func TestSchedulesListAndToggle(t *testing.T) {
 	waitForSamples(t, addr, wantSamples)
 
 	sched := fetchSchedules(t, addr)
-	for _, name := range []string{"telemetry", "event-log", "time-sync"} {
+	for _, name := range []string{"telemetry", "event-log", "time-sync", "auto-shutdown"} {
 		if _, ok := sched[name]; !ok {
 			t.Fatalf("schedule %q missing from %v", name, sched)
 		}
 	}
-	if _, ok := sched["module-probe"]; ok || len(sched) != 3 { // there is no probe schedule: workers characterize on their own
-		t.Errorf("schedules = %v, want exactly telemetry, event-log and time-sync (no probe schedule)", sched)
+	if _, ok := sched["module-probe"]; ok || len(sched) != 4 { // there is no probe schedule: workers characterize on their own
+		t.Errorf("schedules = %v, want exactly telemetry, event-log, time-sync and auto-shutdown (no probe schedule)", sched)
 	}
 
 	// Disable time-sync and confirm the change is reflected.

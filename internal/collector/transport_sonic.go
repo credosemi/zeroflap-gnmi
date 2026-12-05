@@ -174,6 +174,46 @@ func (t *sonicTransport) write(context.Context, int, int, int, []byte) error {
 	return &transportError{"sonic: standalone writes are not supported; use a CDB conversation"}
 }
 
+// asdV1Write runs the 1.x auto-shutdown write (asdV1Transport): Enter
+// Password, then a read-modify-write of bit 0 of lower page byte 65, then the
+// byte read back. Byte 65 is a Credo vendor control, not one of the registers
+// xcvrd's CMIS state machine owns (byte 26, pages 0x10/0x11), so this narrow
+// exception leaves write's refusal intact, as eplCommand does for the EPL
+// pages. Direct optoe I/O where the module has an EEPROM path, else the
+// worker's asd1 op.
+func (t *sonicTransport) asdV1Write(ctx context.Context, module int, pw []byte, enable bool) (byte, error) {
+	if p := t.path(ctx, module); p != "" {
+		win := cdbWindows{statOff: cdbStatOff, statN: cdbStatN, blkOff: cdbBlkOff, blkN: cdbBlkN}
+		st, _, err := t.optoe.cdbCommand(ctx, p, cdbLPLPage, 128, pw, win)
+		if err != nil {
+			return 0, err
+		}
+		if err := asdPasswordStatus(int(st[0])); err != nil {
+			return 0, err
+		}
+		cur, err := t.optoe.readAt(p, 0, asdControlReg, 1)
+		if err != nil {
+			return 0, err
+		}
+		if next := asdControlByte(cur[0], enable); next != cur[0] {
+			if err := t.optoe.writeAt(p, 0, asdControlReg, []byte{next}); err != nil {
+				return 0, err
+			}
+		}
+		got, err := t.optoe.readAt(p, 0, asdControlReg, 1)
+		if err != nil {
+			return 0, err
+		}
+		return got[0], nil
+	}
+	en := "0"
+	if enable {
+		en = "1"
+	}
+	r, err := t.worker.run(ctx, "asd1", t.index(module), hex.EncodeToString(pw), en)
+	return asdV1Reply("sonic worker", r, err)
+}
+
 // supportsCDB reports that both backends run a whole CDB conversation.
 func (t *sonicTransport) supportsCDB() bool { return true }
 

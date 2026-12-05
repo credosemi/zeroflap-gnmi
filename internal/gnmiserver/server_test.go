@@ -52,6 +52,8 @@ type fakeClearer struct {
 	setModeIface  string
 	setModeMode   model.OperationMode
 	setModeIfaces []string
+	asdIfaces     []string
+	asdValue      model.AutoShutdown
 	cancelID      int64
 	cancelOK      bool
 	jobs          []model.Job
@@ -127,6 +129,11 @@ func (f *fakeClearer) SetModes(ifaces []string, mode model.OperationMode) (int64
 		f.setModeIface = ifaces[0]
 	}
 	return 77, len(ifaces)
+}
+
+func (f *fakeClearer) SetAutoShutdown(ifaces []string, v model.AutoShutdown) (int64, int) {
+	f.asdIfaces, f.asdValue = ifaces, v
+	return 78, len(ifaces)
 }
 
 func (f *fakeClearer) CancelJob(id int64) bool {

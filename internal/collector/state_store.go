@@ -31,6 +31,10 @@ func (c *Collector) restoreState() {
 	for iface, m := range modes {
 		c.state.SetMode(iface, m)
 	}
+	asd := c.persist.AutoShutdown()
+	for iface, v := range asd {
+		c.state.SetAutoShutdown(iface, v)
+	}
 	c.mu.Lock()
 	workers := make([]*moduleWorker, 0, len(c.workers))
 	for _, w := range c.workers {
@@ -42,7 +46,18 @@ func (c *Collector) restoreState() {
 			w.restoreMode(mode)
 		}
 	}
-	c.log.Info("restored state", "path", c.persist.Path(), "cursors", len(cursors), "modes", len(modes))
+	c.log.Info("restored state", "path", c.persist.Path(), "cursors", len(cursors), "modes", len(modes),
+		"autoShutdown", len(asd))
+}
+
+// persistAutoShutdown writes operator-set desired auto-shutdown values through
+// to the state store, reporting a failed write as persistModes does.
+func (c *Collector) persistAutoShutdown(vals map[string]model.AutoShutdown) string {
+	if err := c.persist.SetAutoShutdown(vals); err != nil {
+		c.log.Warn("state store: auto-shutdown write failed; applied but not persisted", "interfaces", len(vals), "err", err)
+		return fmt.Sprintf("applied but not persisted: %v", err)
+	}
+	return ""
 }
 
 // persistModes writes operator-set modes through to the state store. The modes

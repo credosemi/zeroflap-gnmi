@@ -32,8 +32,9 @@ func TestRoutineSwitch(t *testing.T) {
 	for _, s := range c.Schedules() {
 		byName[s.Name] = s
 	}
-	if len(byName) != 3 || !byName["telemetry"].Enabled || byName["event-log"].Enabled || !byName["time-sync"].Enabled {
-		t.Fatalf("schedules = %+v, want telemetry and time-sync enabled, event-log (interval 0) disabled", byName)
+	if len(byName) != 4 || !byName["telemetry"].Enabled || byName["event-log"].Enabled || !byName["time-sync"].Enabled ||
+		byName["auto-shutdown"].Enabled {
+		t.Fatalf("schedules = %+v, want telemetry and time-sync enabled, event-log and auto-shutdown (interval 0) disabled", byName)
 	}
 	if !c.SetSchedule("telemetry", false) || c.routineEnabled(model.OpTelemetry) {
 		t.Error("telemetry still enabled after disable")

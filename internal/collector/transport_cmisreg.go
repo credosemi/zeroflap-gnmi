@@ -93,6 +93,18 @@ func (t *cmisRegTransport) write(context.Context, int, int, int, []byte) error {
 	return &transportError{"cmisreg: standalone writes are not supported; use a CDB conversation"}
 }
 
+// asdV1Write runs the 1.x auto-shutdown write (asdV1Transport) as one worker
+// process under one diag hold: Enter Password, a read-modify-write of bit 0 of
+// lower page byte 65, and the byte read back. Standalone writes stay refused.
+func (t *cmisRegTransport) asdV1Write(ctx context.Context, module int, pw []byte, enable bool) (byte, error) {
+	en := "0"
+	if enable {
+		en = "1"
+	}
+	r, err := t.run(ctx, "asd1", t.controller(module), hex.EncodeToString(pw), en)
+	return asdV1Reply("cmisreg worker", r, err)
+}
+
 // supportsCDB reports that the worker runs a whole CDB conversation under its
 // own diag hold.
 func (t *cmisRegTransport) supportsCDB() bool { return true }

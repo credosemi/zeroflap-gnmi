@@ -220,7 +220,7 @@ func (c *Collector) runClearEventLogs(ctx context.Context, id int64, scope model
 // from what the workers currently know.
 func (c *Collector) RunRoutine(ctx context.Context, op model.OpKind, scope model.OpScope) (int64, int, error) {
 	switch op {
-	case model.OpTelemetry, model.OpEventCapture, model.OpSyncTime, model.OpFirmware:
+	case model.OpTelemetry, model.OpEventCapture, model.OpSyncTime, model.OpFirmware, model.OpAutoShutdown:
 	default:
 		return 0, 0, fmt.Errorf("unsupported routine %q", op)
 	}

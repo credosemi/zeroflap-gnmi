@@ -16,9 +16,16 @@ import (
 // stateStoreView is the daemon's on-disk state store, decoded from a
 // state-store Get.
 type stateStoreView struct {
-	Path    string      `json:"path"`
-	Cursors []cursorRow `json:"cursors"`
-	Modes   []modeRow   `json:"modes"`
+	Path         string      `json:"path"`
+	Cursors      []cursorRow `json:"cursors"`
+	Modes        []modeRow   `json:"modes"`
+	AutoShutdown []asdRow    `json:"auto_shutdown"`
+}
+
+// asdRow is one persisted desired auto-shutdown setting.
+type asdRow struct {
+	Interface string `json:"interface"`
+	Desired   string `json:"desired"`
 }
 
 type cursorRow struct {
@@ -73,10 +80,11 @@ func getStateStore(client gpb.GNMIClient, timeout time.Duration) (stateStoreView
 
 // parseStateStore decodes state-store notifications, keeping the server's order.
 func parseStateStore(notifs []*gpb.Notification) stateStoreView {
-	v := stateStoreView{Cursors: []cursorRow{}, Modes: []modeRow{}}
+	v := stateStoreView{Cursors: []cursorRow{}, Modes: []modeRow{}, AutoShutdown: []asdRow{}}
 	for _, n := range notifs {
 		var cursor *cursorRow
 		var mode *modeRow
+		var asd *asdRow
 		for _, e := range n.GetPrefix().GetElem() {
 			switch e.Name {
 			case "cursor":
@@ -84,6 +92,8 @@ func parseStateStore(notifs []*gpb.Notification) stateStoreView {
 				cursor = &cursorRow{Interface: e.Key["interface"], Target: e.Key["target"], Module: module}
 			case "mode":
 				mode = &modeRow{Interface: e.Key["interface"]}
+			case "auto-shutdown":
+				asd = &asdRow{Interface: e.Key["interface"]}
 			}
 		}
 		for _, u := range n.GetUpdate() {
@@ -97,6 +107,8 @@ func parseStateStore(notifs []*gpb.Notification) stateStoreView {
 				cursor.RemoteSerial = val.GetStringVal()
 			case mode != nil && name == "mode":
 				mode.Mode = val.GetStringVal()
+			case asd != nil && name == "desired":
+				asd.Desired = val.GetStringVal()
 			case name == "path":
 				v.Path = val.GetStringVal()
 			}
@@ -106,6 +118,9 @@ func parseStateStore(notifs []*gpb.Notification) stateStoreView {
 		}
 		if mode != nil {
 			v.Modes = append(v.Modes, *mode)
+		}
+		if asd != nil {
+			v.AutoShutdown = append(v.AutoShutdown, *asd)
 		}
 	}
 	return v
@@ -128,6 +143,13 @@ func renderStateStore(v stateStoreView, asJSON bool) {
 	fmt.Fprintln(w, "INTERFACE\tMODE")
 	for _, m := range v.Modes {
 		fmt.Fprintf(w, "%s\t%s\n", m.Interface, m.Mode)
+	}
+	_ = w.Flush()
+	fmt.Printf("\nAuto-shutdown, operator-set (%d; others get the configured default):\n", len(v.AutoShutdown))
+	w = tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(w, "INTERFACE\tDESIRED")
+	for _, a := range v.AutoShutdown {
+		fmt.Fprintf(w, "%s\t%s\n", a.Interface, a.Desired)
 	}
 	_ = w.Flush()
 	fmt.Printf("\nEvent-log cursors (%d):\n", len(v.Cursors))

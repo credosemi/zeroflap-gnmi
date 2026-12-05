@@ -21,6 +21,7 @@ func newRoutineSwitch(cfg *config.Config) routineSwitch {
 		model.OpTelemetry:    cfg.PollInterval > 0,
 		model.OpEventCapture: cfg.EventLogInterval > 0,
 		model.OpSyncTime:     cfg.TimeSyncInterval > 0,
+		model.OpAutoShutdown: cfg.AutoShutdownInterval > 0,
 	}}
 }
 
@@ -89,4 +90,3 @@ func (p *routineCounters) swap() map[model.OpKind]routineCount {
 	}
 	return out
 }
-

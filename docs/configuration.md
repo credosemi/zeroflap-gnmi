@@ -24,6 +24,8 @@ tarball); with no file, the compiled defaults apply.
 | `poll-interval` | `15s` | Telemetry schedule |
 | `event-log-interval` | `10m` | Event-log capture schedule; `0` disables |
 | `time-sync-interval` | `1h` | Module clock sync schedule; `0` disables |
+| `auto-shutdown-interval` | `5m` | Auto-shutdown check schedule; `0` disables the periodic check (`zfctl asd enable`/`disable` still apply) |
+| `auto-shutdown-default` | `disabled` | Desired auto-shutdown for interfaces nobody has set: `enabled` or `disabled`. See [Auto-shutdown](zfctl.md#auto-shutdown) |
 | `probe-interval` | `30s` | How often each module's identity is re-checked (bounds how long a module swap goes unnoticed) |
 | `presence-interval` | `2s` | Cumulus sysfs: poll cage presence and link flaps to re-check identity sooner; `0` disables |
 | `concurrency` | `32` | Max modules in a register transaction at once, daemon-wide |
@@ -35,7 +37,7 @@ tarball); with no file, the compiled defaults apply.
 | `log-format` | `text` | `text` or `json` (for log shipping) |
 | `firmware-concurrency` | `4` | Max modules updating firmware at once |
 | `firmware-cache-size` | `64MiB` | Bound on the uploaded-image cache in `zf-gnmi-data/firmware/`; least recently used images are evicted |
-| `firmware-password` | `0x00001011` | CDB host password, sent only to modules below CMIS 5.0 |
+| `firmware-password` | `0x00001011` | CDB host password, sent before firmware commands to modules below CMIS 5.0 and before auto-shutdown writes to telemetry 1.x modules |
 | `sonic-firmware-port-toggle` | `true` | SONiC: admin-toggle a module's ports after a firmware run so xcvrd brings it back |
 | `sonic-firmware-pause-dom` | `true` | SONiC: set `dom_polling` disabled on a module's ports during a firmware download |
 | `cumulus-firmware-commit-before-reset` | `true` | Cumulus: when a module stays in low power after a firmware run, commit and reset it (verified, rolled back on failure) |

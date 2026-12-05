@@ -1,114 +1,94 @@
-# ZeroFlap module telemetry visualization stack.
-#
-#   gNMI (sim) --proto--> Telegraf --/metrics--> Prometheus --> Grafana
-#
-# The zf-gnmi service runs only under the "sim" profile, so `docker compose
-# up` on its own brings up just the Telegraf/Prometheus/Grafana pipeline,
-# collecting from the switches in switches.conf (see switches.conf.example).
-# Use run.sh for the common flows.
+# zf-gnmi monitoring stack: Telegraf -> Prometheus -> Grafana. Use run.sh (docs/monitoring.md).
+# zf-gnmi and credo-promote run only under the "sim" profile.
 
 services:
-  # Optional simulated gNMI server: runs zf-gnmi backed by the mlxreg
-  # simulator so the whole pipeline shows data with no hardware.
+  # Simulated gNMI server: zf-gnmi on the mlxreg simulator.
   zf-gnmi:
     build:
       context: ../..
       dockerfile: deploy/monitoring/Dockerfile
-    profiles: ["sim"]
+    profiles: ['sim']
     command:
-      - "-listen=:9339"
-      - "-mlxreg-bin=/usr/local/bin/mlxreg-sim"
-      - "-mst-dev=sim0"
-      - "-module-range=0-63"
-      - "-poll-interval=10s"
-      - "-log-level=info"
+      - '-listen=:9339'
+      - '-mlxreg-bin=/usr/local/bin/mlxreg-sim'
+      - '-mst-dev=sim0'
+      - '-module-range=0-63'
+      - '-poll-interval=10s'
+      - '-log-level=info'
     environment:
-      # 64 simulated modules as module:part-number pairs (a mix of 2- and 4-datapath
-      # ZeroFlap modules; every 4th logs revision-2 events). Delete these to fall back to
-      # the simulator's default 4-module set.
-      CREDO_SIM_MODULES: "0:CFZ8D8S2M12BA1HW,1:CFZ4D4S1M12EA1OR,2:CFZ4D4S1M12EA1OR,3:CFZ8D8S2M12BA1HW@elog2,4:CFZ8D8S2M12BA1HW,5:CFZ4D4S1M12EA1OR,6:CFZ4D4S1M12EA1OR,7:CFZ8D8S2M12BA1HW@elog2,8:CFZ8D8S2M12BA1HW,9:CFZ4D4S1M12EA1OR,10:CFZ4D4S1M12EA1OR,11:CFZ8D8S2M12BA1HW@elog2,12:CFZ8D8S2M12BA1HW,13:CFZ4D4S1M12EA1OR,14:CFZ4D4S1M12EA1OR,15:CFZ8D8S2M12BA1HW@elog2,16:CFZ8D8S2M12BA1HW,17:CFZ4D4S1M12EA1OR,18:CFZ4D4S1M12EA1OR,19:CFZ8D8S2M12BA1HW@elog2,20:CFZ8D8S2M12BA1HW,21:CFZ4D4S1M12EA1OR,22:CFZ4D4S1M12EA1OR,23:CFZ8D8S2M12BA1HW@elog2,24:CFZ8D8S2M12BA1HW,25:CFZ4D4S1M12EA1OR,26:CFZ4D4S1M12EA1OR,27:CFZ8D8S2M12BA1HW@elog2,28:CFZ8D8S2M12BA1HW,29:CFZ4D4S1M12EA1OR,30:CFZ4D4S1M12EA1OR,31:CFZ8D8S2M12BA1HW@elog2,32:CFZ8D8S2M12BA1HW,33:CFZ4D4S1M12EA1OR,34:CFZ4D4S1M12EA1OR,35:CFZ8D8S2M12BA1HW@elog2,36:CFZ8D8S2M12BA1HW,37:CFZ4D4S1M12EA1OR,38:CFZ4D4S1M12EA1OR,39:CFZ8D8S2M12BA1HW@elog2,40:CFZ8D8S2M12BA1HW,41:CFZ4D4S1M12EA1OR,42:CFZ4D4S1M12EA1OR,43:CFZ8D8S2M12BA1HW@elog2,44:CFZ8D8S2M12BA1HW,45:CFZ4D4S1M12EA1OR,46:CFZ4D4S1M12EA1OR,47:CFZ8D8S2M12BA1HW@elog2,48:CFZ8D8S2M12BA1HW,49:CFZ4D4S1M12EA1OR,50:CFZ4D4S1M12EA1OR,51:CFZ8D8S2M12BA1HW@elog2,52:CFZ8D8S2M12BA1HW,53:CFZ4D4S1M12EA1OR,54:CFZ4D4S1M12EA1OR,55:CFZ8D8S2M12BA1HW@elog2,56:CFZ8D8S2M12BA1HW,57:CFZ4D4S1M12EA1OR,58:CFZ4D4S1M12EA1OR,59:CFZ8D8S2M12BA1HW@elog2,60:CFZ8D8S2M12BA1HW,61:CFZ4D4S1M12EA1OR,62:CFZ4D4S1M12EA1OR,63:CFZ8D8S2M12BA1HW@elog2"
-      CREDO_SIM_STATE: "/tmp/credo-sim-state.json"
+      # 64 simulated modules; every 4th logs revision-2 events.
+      CREDO_SIM_MODULES: '0:CFZ8D8S2M12BA1HW,1:CFZ4D4S1M12EA1OR,2:CFZ4D4S1M12EA1OR,3:CFZ8D8S2M12BA1HW@elog2,4:CFZ8D8S2M12BA1HW,5:CFZ4D4S1M12EA1OR,6:CFZ4D4S1M12EA1OR,7:CFZ8D8S2M12BA1HW@elog2,8:CFZ8D8S2M12BA1HW,9:CFZ4D4S1M12EA1OR,10:CFZ4D4S1M12EA1OR,11:CFZ8D8S2M12BA1HW@elog2,12:CFZ8D8S2M12BA1HW,13:CFZ4D4S1M12EA1OR,14:CFZ4D4S1M12EA1OR,15:CFZ8D8S2M12BA1HW@elog2,16:CFZ8D8S2M12BA1HW,17:CFZ4D4S1M12EA1OR,18:CFZ4D4S1M12EA1OR,19:CFZ8D8S2M12BA1HW@elog2,20:CFZ8D8S2M12BA1HW,21:CFZ4D4S1M12EA1OR,22:CFZ4D4S1M12EA1OR,23:CFZ8D8S2M12BA1HW@elog2,24:CFZ8D8S2M12BA1HW,25:CFZ4D4S1M12EA1OR,26:CFZ4D4S1M12EA1OR,27:CFZ8D8S2M12BA1HW@elog2,28:CFZ8D8S2M12BA1HW,29:CFZ4D4S1M12EA1OR,30:CFZ4D4S1M12EA1OR,31:CFZ8D8S2M12BA1HW@elog2,32:CFZ8D8S2M12BA1HW,33:CFZ4D4S1M12EA1OR,34:CFZ4D4S1M12EA1OR,35:CFZ8D8S2M12BA1HW@elog2,36:CFZ8D8S2M12BA1HW,37:CFZ4D4S1M12EA1OR,38:CFZ4D4S1M12EA1OR,39:CFZ8D8S2M12BA1HW@elog2,40:CFZ8D8S2M12BA1HW,41:CFZ4D4S1M12EA1OR,42:CFZ4D4S1M12EA1OR,43:CFZ8D8S2M12BA1HW@elog2,44:CFZ8D8S2M12BA1HW,45:CFZ4D4S1M12EA1OR,46:CFZ4D4S1M12EA1OR,47:CFZ8D8S2M12BA1HW@elog2,48:CFZ8D8S2M12BA1HW,49:CFZ4D4S1M12EA1OR,50:CFZ4D4S1M12EA1OR,51:CFZ8D8S2M12BA1HW@elog2,52:CFZ8D8S2M12BA1HW,53:CFZ4D4S1M12EA1OR,54:CFZ4D4S1M12EA1OR,55:CFZ8D8S2M12BA1HW@elog2,56:CFZ8D8S2M12BA1HW,57:CFZ4D4S1M12EA1OR,58:CFZ4D4S1M12EA1OR,59:CFZ8D8S2M12BA1HW@elog2,60:CFZ8D8S2M12BA1HW,61:CFZ4D4S1M12EA1OR,62:CFZ4D4S1M12EA1OR,63:CFZ8D8S2M12BA1HW@elog2'
+      CREDO_SIM_STATE: '/tmp/credo-sim-state.json'
     ports:
-      - "${GNMI_BIND:-127.0.0.1}:${GNMI_PORT:-9339}:9339"
+      - '${GNMI_BIND:-127.0.0.1}:${GNMI_PORT:-9339}:9339'
     restart: unless-stopped
 
-  # One-shot: interfaces start in provisioning (no collection), so promote them
-  # all to staging once the simulated server is listening. Retries until the
-  # server accepts the request, then exits. zf-gnmi keeps the modes across
-  # `docker compose restart`, but a new container (after `down`, or `up` with a
-  # rebuilt image) starts in provisioning again; re-run with
-  #   docker compose --profile sim up credo-promote   (or ./run.sh up)
+  # One-shot: move the simulator's interfaces to staging so they collect.
   credo-promote:
     build:
       context: ../..
       dockerfile: deploy/monitoring/Dockerfile
-    profiles: ["sim"]
+    profiles: ['sim']
     depends_on:
       - zf-gnmi
-    entrypoint: ["/usr/local/bin/zfctl"]
+    entrypoint: ['/usr/local/bin/zfctl']
     command:
       [
-        "state",
-        "set-mode",
-        "all",
-        "staging",
-        "--addr",
-        "zf-gnmi:9339",
-        "--timeout",
-        "3s",
+        'state',
+        'set-mode',
+        'all',
+        'staging',
+        '--addr',
+        'zf-gnmi:9339',
+        '--timeout',
+        '3s',
       ]
     restart: on-failure
 
-  # zfctl, for running it without a local build: `./run.sh zfctl <args>`.
-  # Never started by `up`. It talks to the simulator unless given --addr (or
-  # CREDO_ADDR). It runs in the directory run.sh was called from, mounted
-  # read-only, so file arguments (--tls-ca, firmware images) must be under it.
+  # `./run.sh zfctl <args>`, run in the caller's directory (mounted read-only).
   zfctl:
     build:
       context: ../..
       dockerfile: deploy/monitoring/Dockerfile
-    profiles: ["zfctl"]
-    entrypoint: ["/usr/local/bin/zfctl"]
+    profiles: ['zfctl']
+    entrypoint: ['/usr/local/bin/zfctl']
     working_dir: /work
     environment:
-      CREDO_ADDR: "${CREDO_ADDR:-zf-gnmi:9339}"
+      CREDO_ADDR: '${CREDO_ADDR:-zf-gnmi:9339}'
     volumes:
-      - "${ZFCTL_WORKDIR:-.}:/work:ro"
+      - '${ZFCTL_WORKDIR:-.}:/work:ro'
 
   telegraf:
     image: telegraf:1.31-alpine
     depends_on:
       - prometheus
-    # Generates one gNMI input per switch in switches.conf, or one for the
-    # in-stack simulator when there is none, then starts Telegraf.
-    entrypoint: ["/bin/sh", "/etc/credo-monitoring/telegraf/entrypoint.sh"]
-    command: ["telegraf"]
+    # Generates one gNMI input per switch in switches.conf (or the simulator), then starts Telegraf.
+    entrypoint: ['/bin/sh', '/etc/credo-monitoring/telegraf/entrypoint.sh']
+    command: ['telegraf']
     environment:
-      # true subscribes to the simulator even when switches.conf lists
-      # switches (run.sh up --sim).
-      ZF_GNMI_SIM: "${ZF_GNMI_SIM:-}"
+      ZF_GNMI_SIM: '${ZF_GNMI_SIM:-}' # true: subscribe to the simulator (run.sh up --sim)
     volumes:
       - ./telegraf/telegraf.conf:/etc/telegraf/telegraf.conf:ro
-      # For telegraf/entrypoint.sh, its template, switches.conf and any CA
-      # files switches.conf names.
       - .:/etc/credo-monitoring:ro
     ports:
-      - "${TELEGRAF_BIND:-127.0.0.1}:${TELEGRAF_PORT:-9273}:9273"
+      - '${TELEGRAF_BIND:-127.0.0.1}:${TELEGRAF_PORT:-9273}:9273'
     restart: unless-stopped
 
   prometheus:
     image: prom/prometheus:v2.54.1
     command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.path=/prometheus"
-      # 35 days by default, so the Datacenter trends can show a full month.
-      - "--storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-35d}"
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-35d}'
+      # Dashboards use instant queries. Some EOS links report only every ~3.5 min, so look back 15m
+      # (the Data Age band's stale threshold) rather than the default 5m.
+      - '--query.lookback-delta=15m'
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./prometheus/rules.yml:/etc/prometheus/rules.yml:ro
       - prometheus-data:/prometheus
     ports:
-      - "${PROMETHEUS_BIND:-127.0.0.1}:${PROMETHEUS_PORT:-9090}:9090"
+      - '${PROMETHEUS_BIND:-127.0.0.1}:${PROMETHEUS_PORT:-9090}:9090'
     restart: unless-stopped
 
   grafana:
@@ -116,38 +96,33 @@ services:
     depends_on:
       - prometheus
     environment:
-      # Grafana stores the admin password in grafana-data on its first start and
-      # ignores this setting afterwards, so set GRAFANA_ADMIN_PASSWORD (in .env)
-      # before then. grafana-folders below logs in with the same value.
-      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
-      # Anonymous visitors can view dashboards without logging in;
-      # GRAFANA_ANONYMOUS=false makes everyone log in. Grafana 12 allows
-      # anonymous users only the Viewer role.
-      GF_AUTH_ANONYMOUS_ENABLED: "${GRAFANA_ANONYMOUS:-true}"
+      # Read only on Grafana's first start (then kept in grafana-data).
+      GF_SECURITY_ADMIN_PASSWORD: '${GRAFANA_ADMIN_PASSWORD:-admin}'
+      GF_AUTH_ANONYMOUS_ENABLED: '${GRAFANA_ANONYMOUS:-true}'
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_USERS_DEFAULT_THEME: dark
+      GF_SERVER_ROOT_URL: '${GRAFANA_ROOT_URL:-}'
+      GF_SERVER_SERVE_FROM_SUB_PATH: '${GRAFANA_SERVE_FROM_SUB_PATH:-false}'
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       # Generated by grafana/gen/generate.py.
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - ./grafana/dashboards-misc:/var/lib/grafana/dashboards-misc:ro
       - ./grafana/dashboards-eventlogs:/var/lib/grafana/dashboards-eventlogs:ro
       - ./grafana/dashboards-analytics:/var/lib/grafana/dashboards-analytics:ro
       - grafana-data:/var/lib/grafana
     ports:
-      - "${GRAFANA_BIND:-127.0.0.1}:${GRAFANA_PORT:-3009}:3000"
+      - '${GRAFANA_BIND:-127.0.0.1}:${GRAFANA_PORT:-3009}:3000'
     restart: unless-stopped
 
-  # One-shot: move the provisioned "." folder under the main dashboard folder
-  # (provisioning can only create top-level folders). Retries until Grafana has provisioned
-  # both folders, then exits; the move persists in grafana-data.
+  # One-shot: move the provisioned "." folder under the main dashboard folder.
   grafana-folders:
     image: curlimages/curl:8.17.0
     depends_on:
       - grafana
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-admin}"
-    entrypoint: ["/bin/sh", "/init/folders.sh"]
+      GF_SECURITY_ADMIN_PASSWORD: '${GRAFANA_ADMIN_PASSWORD:-admin}'
+    entrypoint: ['/bin/sh', '/init/folders.sh']
     volumes:
       - ./grafana/init:/init:ro
     restart: on-failure

@@ -25,11 +25,17 @@ const (
 	cmdResetV2        = 0x8002
 	cmdSetTimeV2      = 0x0006 // SET_MODULE_TIME
 	cmdRemoteFwInfoV2 = 0x8030
+	cmdAutoShutdownV2 = 0x8005 // auto-shutdown: op 0 retrieve / 1 configure, control 0/1
 
 	cmdLocalFwInfo = 0x0100 // both versions
 
+	// asdControlReg is the 1.x auto-shutdown control: lower page byte 65 bit 0.
+	asdControlReg = 65
+
 	statusSuccess = 0x01
 	statusFailed  = 0x40 // command failed / not supported by this firmware
+	// statusCmdUnknown is CMIS "failed, CMDID unknown".
+	statusCmdUnknown = 0x41
 
 	// Version registers: telemetry version (page 1 byte 191) and event-log
 	// revision (page 0xF9 byte 240).
@@ -86,6 +92,11 @@ func (e Engine) RunCDB(m *Module, index int) {
 	}
 	status := byte(statusSuccess)
 	switch {
+	case !ok && cmdid == cmdAutoShutdownV2:
+		// A module without the feature: "CMDID unknown", as the spec has it,
+		// which the collector reads as unsupported.
+		m.postEmpty()
+		status = statusCmdUnknown
 	case !ok:
 		m.postEmpty()
 		status = statusFailed
@@ -113,6 +124,11 @@ func (e Engine) runV1(m *Module, index, cmdid int, cmd []byte) bool {
 		m.eventLog(cmd)
 	case cmdid == cmdSyncTime:
 		m.SyncTimeCount++
+		m.postEmpty()
+	case cmdid == cmdEnterPassword:
+		// Unlocks the auto-shutdown control (byte 65) on a 1.x module. A module
+		// with firmware state takes it in runFirmware instead.
+		m.PasswordCount++
 		m.postEmpty()
 	case cmdid&0x0FFF == cmdLocalFwInfo: // the remote datapath rides in the CMDID
 		m.postReply(e.firmwareInfo(m, cmdid&0x8000 != 0, (cmdid>>12)&0x7))
@@ -146,6 +162,19 @@ func (e Engine) runV2(m *Module, index, cmdid int, cmd []byte) bool {
 		m.postReply(e.firmwareInfo(m, false, 0))
 	case cmdRemoteFwInfoV2:
 		m.postReply(e.firmwareInfo(m, true, int(cmd[8])))
+	case cmdAutoShutdownV2:
+		if m.NoAutoShutdown {
+			return false
+		}
+		if cmd[8] == 0x01 {
+			m.AutoShutdown = cmd[9] == 0x01
+			m.ASDConfigCount++
+		}
+		var st byte
+		if m.AutoShutdown {
+			st = 1
+		}
+		m.postReply([]byte{st})
 	default:
 		return false
 	}

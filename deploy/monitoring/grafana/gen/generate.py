@@ -9,7 +9,7 @@ The port grids and the cable diagram are Canvas panels with hundreds of
 positioned elements, which is why the JSON is generated rather than written by
 hand.
 
-    python zf-gnmi/deploy/monitoring/grafana/gen/generate.py [page ...]
+    python deploy/monitoring/grafana/gen/generate.py [page ...]
 
 writes every page, or only the named modules' (generate.py telemetry port);
 running a page's module on its own writes just that one. Commit the JSON and

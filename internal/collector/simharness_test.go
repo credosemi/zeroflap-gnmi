@@ -68,6 +68,38 @@ func simEnv(t *testing.T, modules string) {
 	t.Setenv("CREDO_SIM_MODULES", modules)
 }
 
+// stopWorkersAtCleanup gives c's workers a run context that ends with the
+// test: at cleanup it cancels the context and waits for every worker to exit.
+// Without it the workers outlive the test and keep running register ops (on
+// the mlxreg backend, mlxreg-sim processes writing CREDO_SIM_STATE) while the
+// test's temp dirs are being removed, which fails the test with "TempDir
+// RemoveAll cleanup: directory not empty". Call it after the temp dirs the
+// workers use are created, so this cleanup runs before theirs, and before any
+// worker starts.
+func stopWorkersAtCleanup(t *testing.T, c *Collector) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(context.Background())
+	c.baseCtx = ctx
+	t.Cleanup(func() {
+		cancel()
+		c.mu.Lock()
+		workers := make([]*moduleWorker, 0, len(c.workers))
+		for _, w := range c.workers {
+			workers = append(workers, w)
+		}
+		c.mu.Unlock()
+		deadline := time.After(30 * time.Second)
+		for _, w := range workers {
+			select {
+			case <-w.stopped:
+			case <-deadline:
+				t.Errorf("module %d worker still running 30s after cancel", w.module)
+				return
+			}
+		}
+	})
+}
+
 // simCollector builds a Collector from cfg whose transport is the named
 // simulated backend. Any before hooks run after the collector is built but
 // before its workers start (e.g. to record modes the workers should start in).
@@ -87,6 +119,7 @@ func simCollector(t *testing.T, backend, modules string, cfg *config.Config, st 
 	default:
 		t.Fatalf("unknown sim backend %q", backend)
 	}
+	stopWorkersAtCleanup(t, c)
 	// Install the transport and start the workers as Run would, so the
 	// workers characterize their modules and jobs can run without Run.
 	if _, err := c.newTransport(); err != nil {

@@ -377,6 +377,10 @@ func (m *Module) HardReset() {
 	}
 	m.ResetReads = 0
 	m.Lower[3] = moduleStateReady
+	// Auto-shutdown is not kept across a reset, in either dialect.
+	m.AutoShutdown = false
+	m.Lower[asdControlReg] &^= 0x01
+	m.Lower[41] = 0 // fault cause
 }
 
 // parseFirmwareOptions reads a cable spec's firmware suffixes: "@fw<a.b.c>"

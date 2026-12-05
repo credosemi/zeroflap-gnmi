@@ -51,6 +51,16 @@ type Module struct {
 	SetTimeTarget int   `json:"set_time_target"`
 	SetTimeNs     int64 `json:"set_time_ns"`
 
+	// Auto-shutdown. A 2.x module keeps the setting in AutoShutdown (CMD
+	// 0x8005; ASDConfigCount counts configure commands, NoAutoShutdown makes
+	// the module reject 0x8005 as unknown); a 1.x module in Lower[65] bit 0,
+	// behind Enter Password (PasswordCount, when the module has no firmware
+	// state). A hard reset clears both.
+	AutoShutdown   bool `json:"auto_shutdown,omitempty"`
+	ASDConfigCount int  `json:"asd_config_count,omitempty"`
+	NoAutoShutdown bool `json:"no_auto_shutdown,omitempty"`
+	PasswordCount  int  `json:"password_count,omitempty"`
+
 	// Firmware is the CMIS firmware-management state (firmware.go); nil keeps
 	// the fixed Get FW Info reply and answers no firmware-management command.
 	// RemoteFirmware is the far end's, keyed like RemoteEventLogs. ProductID is

@@ -110,7 +110,7 @@ func newRootCmd() *cobra.Command {
 	pf.StringVar(&common.logLevel, "log-level", envOr("CREDO_LOG_LEVEL", "warn"), "log verbosity: debug, info, warn, error")
 	pf.StringVarP(&common.portIDs, "port-id", "p", "", "select interfaces by port_id (0-based cage index), e.g. 3, 0-7 or 0,4,8; "+
 		"replaces the interface argument, or must name the same interfaces when both are given")
-	root.AddCommand(newTelemetryCmd(), newEventlogsCmd(), newTimeCmd(), newStateCmd(), newInventoryCmd(), newFirmwareCmd(), newJobsCmd(), newSchedulesCmd())
+	root.AddCommand(newTelemetryCmd(), newEventlogsCmd(), newTimeCmd(), newStateCmd(), newInventoryCmd(), newFirmwareCmd(), newJobsCmd(), newSchedulesCmd(), newASDCmd())
 	return root
 }
 
@@ -1179,13 +1179,20 @@ type linkState struct {
 	DportsPerModule int    `json:"dports_per_module,omitempty"`  // datapaths mapped to each far-end module
 	TelemetryVer    *int   `json:"telemetry_version,omitempty"`  // Credo telemetry version (0/1 = 1.x, 2 = 2.x)
 	EventLogRev     *int   `json:"event_log_revision,omitempty"` // event-log entry format revision
-	Dport           int    `json:"dport"`
+	FaultCause      *int   `json:"fault_cause,omitempty"`        // CMIS fault cause while in fault; 0x26 = auto-shutdown
+	// ASDDesired is the interface's desired auto-shutdown setting, ASDActual
+	// what its module last reported (enabled|disabled|unsupported; "" unknown).
+	ASDDesired string `json:"auto_shutdown_desired,omitempty"`
+	ASDActual  string `json:"auto_shutdown_actual,omitempty"`
+	Dport      int    `json:"dport"`
 	Target          string `json:"target,omitempty"`
 	Side            string `json:"side,omitempty"`
 	// Last periodic routine of each kind on this interface, run by its worker.
 	Telemetry *routineResult `json:"telemetry,omitempty"`
 	EventLog  *routineResult `json:"event_log,omitempty"`
 	TimeSync  *routineResult `json:"time_sync,omitempty"`
+	// AutoShutdown is the last auto-shutdown check (read, and rewrite if needed).
+	AutoShutdown *routineResult `json:"auto_shutdown,omitempty"`
 }
 
 // routineResult is how an interface's last periodic routine of one kind went.
@@ -1206,6 +1213,8 @@ func (l *linkState) routine(name string) *routineResult {
 		p = &l.EventLog
 	case "time-sync":
 		p = &l.TimeSync
+	case "auto-shutdown":
+		p = &l.AutoShutdown
 	default:
 		return nil
 	}
@@ -1331,16 +1340,23 @@ func parseLinkStates(notifs []*gpb.Notification) []linkState {
 				ls.State = v.GetStringVal()
 			case "operation":
 				ls.Operation = v.GetStringVal()
-			case "telemetry-last-at", "event-log-last-at", "time-sync-last-at":
+			case "telemetry-last-at", "event-log-last-at", "time-sync-last-at", "auto-shutdown-last-at":
 				ls.routine(strings.TrimSuffix(leafName(u.GetPath()), "-last-at")).LastAt = v.GetStringVal()
-			case "telemetry-ok", "event-log-ok", "time-sync-ok":
+			case "telemetry-ok", "event-log-ok", "time-sync-ok", "auto-shutdown-ok":
 				ls.routine(strings.TrimSuffix(leafName(u.GetPath()), "-ok")).OK = v.GetBoolVal()
-			case "telemetry-links", "event-log-links", "time-sync-links":
+			case "telemetry-links", "event-log-links", "time-sync-links", "auto-shutdown-links":
 				ls.routine(strings.TrimSuffix(leafName(u.GetPath()), "-links")).Links, _ = strconv.Atoi(v.GetStringVal())
-			case "telemetry-failed", "event-log-failed", "time-sync-failed":
+			case "telemetry-failed", "event-log-failed", "time-sync-failed", "auto-shutdown-failed":
 				ls.routine(strings.TrimSuffix(leafName(u.GetPath()), "-failed")).Failed, _ = strconv.Atoi(v.GetStringVal())
-			case "telemetry-reason", "event-log-reason", "time-sync-reason":
+			case "telemetry-reason", "event-log-reason", "time-sync-reason", "auto-shutdown-reason":
 				ls.routine(strings.TrimSuffix(leafName(u.GetPath()), "-reason")).Reason = v.GetStringVal()
+			case "auto-shutdown-desired":
+				ls.ASDDesired = v.GetStringVal()
+			case "auto-shutdown-actual":
+				ls.ASDActual = v.GetStringVal()
+			case "fault-cause":
+				n := int(v.GetIntVal())
+				ls.FaultCause = &n
 			case "mode":
 				ls.Mode = v.GetStringVal()
 			case "present":
@@ -3079,6 +3095,12 @@ func moduleColumn(l linkState) string {
 	state := l.Module
 	if state == "" {
 		state = "present"
+	}
+	if l.FaultCause != nil {
+		if *l.FaultCause == faultCauseAutoShutdown {
+			return state + " (auto-shutdown)"
+		}
+		return fmt.Sprintf("%s (cause 0x%02x)", state, *l.FaultCause)
 	}
 	return state
 }
