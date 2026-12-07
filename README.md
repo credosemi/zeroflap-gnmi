@@ -102,6 +102,7 @@ You need Go 1.25+. `make build` cross-compiles Linux binaries for the switch fro
 ```bash
 make build                   # dist/zf-gnmi-linux-amd64, dist/zfctl-linux-amd64
 make build GOARCH=arm64      # ARM switches
+make zfctl-windows           # dist/zfctl-windows-amd64.exe, for an operator's Windows machine
 make dist                    # dist/zf-gnmi-<version>-linux-amd64.tar.gz: binaries, unit, EOS run.sh, config.yaml
 ```
 

@@ -17,6 +17,13 @@ build:
 	CGO_ENABLED=0 GOOS=linux GOARCH=$(GOARCH) \
 		go build -trimpath -ldflags="$(LDFLAGS)" -o dist/$(CTL)-linux-$(GOARCH) $(CTL_PKG)
 
+# Build zfctl for an operator's Windows machine: dist/zfctl-windows-<arch>.exe.
+# Only the client: zf-gnmi runs on the switch.
+.PHONY: zfctl-windows
+zfctl-windows:
+	CGO_ENABLED=0 GOOS=windows GOARCH=$(GOARCH) \
+		go build -trimpath -ldflags="$(LDFLAGS)" -o dist/$(CTL)-windows-$(GOARCH).exe $(CTL_PKG)
+
 # The release tarball, dist/zf-gnmi-<version>-linux-<arch>.tar.gz: both binaries
 # plus the systemd unit, the EOS run.sh and the commented config.yaml, in one
 # folder. Text files lose any CRLF a Windows checkout gave them, since they run

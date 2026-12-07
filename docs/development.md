@@ -7,6 +7,7 @@ You need Go 1.25+ (or Docker, see [Build](../README.md#build)).
 ```bash
 make build        # static dist/zf-gnmi-linux-amd64 and dist/zfctl-linux-amd64 (GOARCH=arm64 for ARM switches)
 make dist         # the release tarball: both binaries, the systemd unit, the EOS run.sh and config.yaml
+make zfctl-windows  # dist/zfctl-windows-amd64.exe, the client for an operator's Windows machine
 make sim          # native builds of zf-gnmi, zfctl and the simulators
 make test         # unit tests, then the end-to-end suite on both the mlxreg and sysfs transports
 make test-race    # the same under the race detector
