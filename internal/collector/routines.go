@@ -1,9 +1,10 @@
-// The worker's periodic routines over its module: telemetry, event-log capture
-// and time sync. Each is one function from (ctx, info) to a linkTally that the
-// loop runs on its own cadence (moduleWorker.loop) and an operator can run on
-// demand as a job (fanOut); the body is the same, only the trigger differs.
-// Firmware has a routine body too, but no cadence: the worker reads it with a
-// cable's static data, and an operator can re-run it on demand.
+// The worker's periodic routines over its module: telemetry, event-log capture,
+// time sync and auto-shutdown. Each is one function from (ctx, info) to a
+// linkTally that the loop runs on its own cadence (moduleWorker.loop) and an
+// operator can run on demand as a job (fanOut); the body is the same, only the
+// trigger differs. Firmware has a routine body too, but no cadence: the worker
+// reads it with a cable's static data, re-reads a far end the telemetry routine
+// sees come back (farend.go), and an operator can re-run it on demand.
 package collector
 
 import (
@@ -120,12 +121,15 @@ func (w *moduleWorker) firmwareRoutine(ctx context.Context, info cableInfo, reco
 }
 
 // telemetryRoutine reads every configured link's telemetry and replaces the
-// interface's rows in the store with what it read.
+// interface's rows in the store with what it read. What the remote reads say
+// of each far end then decides whether one came back and is due a firmware
+// re-read (settleFarEnds).
 func (w *moduleWorker) telemetryRoutine(ctx context.Context, info cableInfo, record func(bool, string)) linkTally {
 	c := w.c
 	m, iface := w.module, w.iface
 	tally := linkTally{w: w}
 	var samples []model.Sample
+	farPasses := map[int]*farPass{}
 	for _, side := range c.cfg.Sides {
 		for _, dport := range c.modulePorts(info) {
 			for _, target := range c.cfg.Targets {
@@ -142,6 +146,9 @@ func (w *moduleWorker) telemetryRoutine(ctx context.Context, info cableInfo, rec
 					}
 					return e
 				})
+				if remote {
+					w.observeFarEnd(farPasses, info, dport, side, tel, err)
+				}
 				if err != nil {
 					reason := fmt.Sprintf("dport%d %s/%s: %v", dport, side, target, err)
 					tally.fail(fmt.Errorf("%s", reason))
@@ -171,6 +178,10 @@ func (w *moduleWorker) telemetryRoutine(ctx context.Context, info cableInfo, rec
 	}
 	c.store.SetInterface(iface, samples)
 	c.log.Debug("telemetry routine", "interface", iface, "module", m, "samples", len(samples), "failed", tally.failed)
+	// A pass cut short says nothing about the far ends.
+	if len(farPasses) > 0 && ctx.Err() == nil {
+		w.settleFarEnds(ctx, info, farPasses)
+	}
 	return tally
 }
 

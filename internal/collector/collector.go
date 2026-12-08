@@ -89,6 +89,10 @@ type Collector struct {
 	// and the goroutines that drive operator jobs run under it so their work
 	// stops on shutdown even though the caller returned immediately.
 	baseCtx context.Context
+
+	// farEndGap is the least time between two firmware re-reads of one far-end
+	// module (farEndRereadGap; tests shorten it).
+	farEndGap time.Duration
 }
 
 // elogKey identifies a module's event log for resume tracking. Event logs are
@@ -125,6 +129,7 @@ func New(cfg *config.Config, s *store.Store) *Collector {
 		sysfsFS:        defaultSysfsFS,
 		routines:       newRoutineSwitch(cfg),
 		baseCtx:        context.Background(),
+		farEndGap:      farEndRereadGap,
 	}
 	c.cable.ident = newIdentitySource(cfg, c.sonicNames)
 	log.Info("module identity source", "source", c.cable.ident.name())
@@ -504,22 +509,32 @@ func firmwareTargetLabel(target string) string {
 // target is retried the next time the cache refreshes the module; successful
 // reads are still stored.
 func (c *Collector) captureFirmware(ctx context.Context, w *moduleWorker, target string, info cableInfo) error {
-	module, iface := w.module, w.iface
-	mode := w.currentMode()
 	if target == "" {
 		target = "Local"
 	}
+	return c.captureFirmwareLinks(ctx, w, target, info, c.moduleLinksAt(info, target))
+}
+
+// captureFirmwareLinks is captureFirmware for the listed modules of target's
+// end only (settleFarEnds re-reads just the far ends that came back). Each far
+// end's outcome is recorded on the worker (farFirmwareRead).
+func (c *Collector) captureFirmwareLinks(ctx context.Context, w *moduleWorker, target string, info cableInfo, links []moduleLink) error {
+	module, iface := w.module, w.iface
+	mode := w.currentMode()
 	var (
 		samples  []model.FirmwareSample
 		firstErr error
 	)
-	for _, l := range c.moduleLinksAt(info, target) {
+	for _, l := range links {
 		var fw *model.FirmwareInfo
 		err := w.tx(ctx, func() error {
 			var e error
 			fw, e = newModuleSession(w.transport(), module, info).firmwareInfo(ctx, l.remote, l.dport, c.cfg.Attempts)
 			return e
 		})
+		if l.remote && ctx.Err() == nil {
+			w.farFirmwareRead(l.module, err == nil, time.Now())
+		}
 		if err != nil {
 			if firstErr == nil {
 				firstErr = err

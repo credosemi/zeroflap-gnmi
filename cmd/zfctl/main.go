@@ -2161,43 +2161,73 @@ type firmwareRow struct {
 }
 
 // newFirmwareCmd builds "firmware": the per-module firmware image view (image
-// A/B and boot revisions plus which image is running/committed), captured by the
-// module's worker when it characterizes a new or changed module.
+// A/B and boot revisions plus which image is running/committed), read by the
+// module's worker when it first sees a module, when a far end comes back, and
+// on demand ("firmware read").
 func newFirmwareCmd() *cobra.Command {
-	var (
-		scope  linkScope
-		module moduleFlag
-	)
+	view := &firmwareView{}
 	cmd := &cobra.Command{
 		Use:   "firmware [interface|all]",
-		Short: "show captured module firmware image revisions",
+		Short: "show module firmware image revisions",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
-			target, _, err := scope.resolve()
-			if err != nil {
-				return err
-			}
 			iface, err := ifaceArg(args)
 			if err != nil {
 				return err
 			}
-			f := filter{iface: iface, module: module.ptr(), dport: -1, target: target, eventID: -1}
 			client, conn := dial()
 			defer conn.Close()
-			notifs, err := fetchKind(client, "firmware", f)
-			if err != nil {
-				return err
-			}
-			rows := filterFirmware(firmwareFromNotifications(notifs), f)
-			renderFirmware(rows, common.asJSON)
-			return nil
+			return view.show(client, iface, common.asJSON)
 		},
 	}
-	f := cmd.Flags()
-	module.bind(f, "filter")
-	scope.bindTarget(f, "filter")
+	view.bind(cmd.Flags())
+	cmd.AddCommand(newRoutineRunCmd("firmware", "read",
+		"re-read firmware on the selected interfaces now, local and far ends (nothing is changed on the module) and show the result",
+		&firmwareView{}))
 	addFirmwareActions(cmd)
 	return cmd
+}
+
+// firmwareView is the filter flag set of "firmware [interface]", shared with
+// "firmware read".
+type firmwareView struct {
+	scope  linkScope
+	module moduleFlag
+}
+
+func (v *firmwareView) bind(f *pflag.FlagSet) {
+	v.module.bind(f, "filter")
+	v.scope.bindTarget(f, "filter")
+}
+
+func (v *firmwareView) rows(client gpb.GNMIClient, iface string) ([]firmwareRow, error) {
+	target, _, err := v.scope.resolve()
+	if err != nil {
+		return nil, err
+	}
+	f := filter{iface: iface, module: v.module.ptr(), dport: -1, target: target, eventID: -1}
+	notifs, err := fetchKind(client, "firmware", f)
+	if err != nil {
+		return nil, err
+	}
+	return filterFirmware(firmwareFromNotifications(notifs), f), nil
+}
+
+func (v *firmwareView) fetch(client gpb.GNMIClient, iface string) (any, error) {
+	rows, err := v.rows(client, iface)
+	if rows == nil {
+		rows = []firmwareRow{}
+	}
+	return rows, err
+}
+
+func (v *firmwareView) show(client gpb.GNMIClient, iface string, asJSON bool) error {
+	rows, err := v.rows(client, iface)
+	if err != nil {
+		return err
+	}
+	renderFirmware(rows, asJSON)
+	return nil
 }
 
 // firmwareFromNotifications extracts firmware readings (notifications whose

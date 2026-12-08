@@ -675,9 +675,10 @@ module credo-telemetry {
 
   grouping firmware-state {
     description
-      "Firmware image status from CDB Get FW Info. Refreshed when the
-       module's identity changes, on firmware/run, and after each module
-       of a firmware job.";
+      "Firmware image status from CDB Get FW Info. Read when the
+       module's identity changes, when a far end comes back (its link
+       is up again, restarted, or reports another serial), on
+       firmware/run, and after each module of a firmware job.";
 
     leaf operation-mode {
       type operation-mode;

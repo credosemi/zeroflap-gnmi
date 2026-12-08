@@ -33,6 +33,9 @@ zfctl firmware images rm 8b7a2a41                       # delete one no job is u
 - **Far ends:** `--remote` updates the link's far-end module(s) instead (`--far-module N` for one), for far ends no
   zf-gnmi manages, such as a NIC. A far end that is another module on the same switch is refused: update it from
   its own interface.
+- **Checking afterwards:** a far end's firmware is re-read when its link comes back (up again, restarted, or another
+  serial), so a far end its host reset onto another image shows up within a telemetry pass (15 s). `zfctl firmware read
+  <ifs>` re-reads now.
 - **Results:** one line per module in the job output (`downloaded 0.5.19 (was running 0.5.17) in 9m51s; running
   0.5.19; committed`), progress every 10%, and `zfctl jobs --id N --interfaces` afterwards.
 - **Duration per module:** Cumulus about 13 s. SONiC about 6.5 min alone, about 17.5 min each with four at once

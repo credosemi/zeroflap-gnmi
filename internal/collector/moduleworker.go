@@ -59,7 +59,8 @@ func (u *task) wait() { <-u.done }
 // caches it until the identity changes. In a collecting mode it then runs the
 // periodic routines (telemetry, event-log capture, time sync) on their own
 // cadences, each module on its own phase, recording each routine's outcome in
-// the link-state view. There are no background jobs: a routine is not a job, it
+// the link-state view, and re-reads the firmware of a far end the telemetry
+// routine sees come back. There are no background jobs: a routine is not a job, it
 // is what owning a module means.
 //
 // Operator actions arrive as tasks on one queue and run ahead of any routine
@@ -93,6 +94,10 @@ type moduleWorker struct {
 	cable        cableEntry
 	elogCursors  map[elogKey]elogCursor
 	cursorLoaded map[elogKey]struct{}
+	// farEnds is what the telemetry routine has seen of each far-end module, by
+	// far-end module index, to re-read the firmware of one that comes back
+	// (farend.go).
+	farEnds map[int]*farEnd
 
 	// known is cable's last usable characterization, published for readers off
 	// the worker (a job tallying a module it skipped). nil until first known.
@@ -130,6 +135,7 @@ func newModuleWorker(c *Collector, module int) *moduleWorker {
 		nextRoutine:  map[model.OpKind]time.Time{},
 		elogCursors:  map[elogKey]elogCursor{},
 		cursorLoaded: map[elogKey]struct{}{},
+		farEnds:      map[int]*farEnd{},
 	}
 	// Start in the mode link state records for the interface (an operator may
 	// have set it before this worker was built); Mode defaults to ModeDefault.
@@ -403,10 +409,13 @@ func swapped(before, after cableEntry) bool {
 // captureStatic reads a freshly characterized ready module's static data --
 // firmware revisions for every configured target -- and publishes it. Static
 // data is captured once per cable; it is re-read only when the identity
-// changes or the operator forces a recheck.
+// changes or the operator forces a recheck (a far end's firmware also when it
+// comes back: farend.go). What was seen of the far ends is forgotten: they
+// may be other modules now.
 func (w *moduleWorker) captureStatic(ctx context.Context) {
 	c := w.c
 	info := w.cable.info
+	w.farEnds = map[int]*farEnd{}
 	for _, target := range c.firmwareTargets() {
 		if err := c.captureFirmware(ctx, w, target, info); err != nil {
 			c.log.Debug("firmware capture failed", "interface", w.iface, "module", w.module, "target", target, "err", err)

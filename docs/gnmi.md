@@ -94,7 +94,7 @@ leave a key out to widen it. The `name` key takes a comma-separated list.
 | `…/event-log/sync-time` | — | Set module clocks to the switch's UTC | interface, target, module |
 | `…/interface[name]/auto-shutdown/desired` | string `enabled` or `disabled` | Record the interfaces' desired [auto-shutdown](zfctl.md#auto-shutdown); zf-gnmi applies it to their local modules | interface |
 | `…/auto-shutdown/run` | — | Read and re-apply auto-shutdown now | interface |
-| `…/firmware/run` | — | Re-read firmware (for a module updated in place) | interface, target, module |
+| `…/firmware/run` | — | Re-read firmware now | interface, target, module |
 | `…/firmware/update` | JSON `{"image":"<sha256>","run":bool,"commit":bool,"force":bool}` | Download an uploaded image into the inactive bank, and optionally run and commit it | interface, target, module |
 | `…/firmware/run-image` | — | Run the image in the inactive bank (`debug` mode only) | interface, target, module |
 | `…/firmware/commit` | — | Make the running image the boot image (`debug` mode only) | interface, target, module |

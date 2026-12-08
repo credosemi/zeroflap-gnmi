@@ -26,8 +26,9 @@ type FirmwareInfo struct {
 // FirmwareSample is one firmware reading tagged with the module it was read from
 // (interface, target, module — firmware has no dport or side dimension) and the
 // local module fingerprint (part number + serial) it was captured for. It is
-// refreshed only when a module's identity changes, so it changes far less
-// often than telemetry.
+// read when a module is first seen, when a far end comes back, on demand, and
+// after each module of a firmware job, so it changes far less often than
+// telemetry.
 type FirmwareSample struct {
 	Interface  string        // native interface name (e.g. swp1)
 	Target     string        // "Local" or "Remote"

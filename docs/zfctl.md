@@ -66,6 +66,7 @@ and `--side host|media` (or `--host` / `--media`). Each defaults to all.
 | `zfctl time sync <ifs>` | Set the modules' event-log clocks to the switch's UTC |
 | `zfctl asd enable <ifs>` / `disable <ifs>` | Set the interfaces' desired [auto-shutdown](#auto-shutdown) and apply it (waits up to `--wait` 30 s; `--no-wait` to only record it) |
 | `zfctl asd check <ifs>` | Read and re-apply auto-shutdown now |
+| `zfctl firmware read <ifs>` | Re-read firmware now, local and far ends (changes nothing on the module) |
 | `zfctl schedules disable <name>` / `enable <name>` | Pause or resume a schedule (`telemetry`, `event-log`, `time-sync`, `auto-shutdown`) until restart |
 | `zfctl jobs cancel <id>` | Cancel a running job |
 
