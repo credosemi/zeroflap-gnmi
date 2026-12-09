@@ -55,7 +55,12 @@ def trends(y):
         valid whichever option is chosen, and costs about 50 ms for the ones
         that return nothing.
         """
-        inner = f"max by (source, interface, id, side, target) (credo_telemetry_{field}{{{sel}}})"
+        # rating_score's lowest_rating_category label churn can briefly fan a
+        # link into parallel series; read the pre-collapsed recording rule and
+        # keep the minimum so 0s are not masked by healthier copies.
+        series = "credo:dc:rating_score" if field == "rating_score" else f"credo_telemetry_{field}"
+        collapse = "min" if field == "rating_score" else "max"
+        inner = f"{collapse} by (source, interface, id, side, target) ({series}{{{sel}}})"
         out = []
         for i, name in enumerate(AGGREGATIONS):
             if name in ("Min", "Max"):
@@ -64,7 +69,7 @@ def trends(y):
                 # window this size costs a fraction of tiling the whole step,
                 # which at a month and 10-second samples is every sample there is.
                 fn = name.lower()
-                body = f"{fn} {group}({fn}_over_time(credo_telemetry_{field}{{{sel}}}[{TREND_WINDOW}]))"
+                body = f"{fn} {group}({fn}_over_time({series}{{{sel}}}[{TREND_WINDOW}]))"
             elif name == "Mean":
                 body = f"exp(avg {group}(ln({inner})))" if geomean else f"avg {group}({inner})"
             else:

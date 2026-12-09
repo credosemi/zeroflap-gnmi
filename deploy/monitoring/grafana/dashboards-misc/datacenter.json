@@ -1304,7 +1304,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "quantile by (side) (0.5, max by (source, interface, id, side, target) (credo_telemetry_rating_score{source=~\"$switch\", target=\"$trend_target\"})) and on() (vector($agg) == bool 0) == 1",
+          "expr": "quantile by (side) (0.5, min by (source, interface, id, side, target) (credo:dc:rating_score{source=~\"$switch\", target=\"$trend_target\"})) and on() (vector($agg) == bool 0) == 1",
           "legendFormat": "{{side}}",
           "instant": true,
           "range": false,
@@ -1316,7 +1316,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "avg by (side) (max by (source, interface, id, side, target) (credo_telemetry_rating_score{source=~\"$switch\", target=\"$trend_target\"})) and on() (vector($agg) == bool 1) == 1",
+          "expr": "avg by (side) (min by (source, interface, id, side, target) (credo:dc:rating_score{source=~\"$switch\", target=\"$trend_target\"})) and on() (vector($agg) == bool 1) == 1",
           "legendFormat": "{{side}}",
           "instant": true,
           "range": false,
@@ -1328,7 +1328,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "min by (side) (min_over_time(credo_telemetry_rating_score{source=~\"$switch\", target=\"$trend_target\"}[5m])) and on() (vector($agg) == bool 2) == 1",
+          "expr": "min by (side) (min_over_time(credo:dc:rating_score{source=~\"$switch\", target=\"$trend_target\"}[5m])) and on() (vector($agg) == bool 2) == 1",
           "legendFormat": "{{side}}",
           "instant": true,
           "range": false,
@@ -1340,7 +1340,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (side) (max_over_time(credo_telemetry_rating_score{source=~\"$switch\", target=\"$trend_target\"}[5m])) and on() (vector($agg) == bool 3) == 1",
+          "expr": "max by (side) (max_over_time(credo:dc:rating_score{source=~\"$switch\", target=\"$trend_target\"}[5m])) and on() (vector($agg) == bool 3) == 1",
           "legendFormat": "{{side}}",
           "instant": true,
           "range": false,
@@ -1439,7 +1439,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "quantile by (side) (0.5, max by (source, interface, id, side, target) (credo_telemetry_rating_score{source=~\"$switch\", target=\"$trend_target\"})) and on() (vector($agg) == bool 0) == 1",
+          "expr": "quantile by (side) (0.5, min by (source, interface, id, side, target) (credo:dc:rating_score{source=~\"$switch\", target=\"$trend_target\"})) and on() (vector($agg) == bool 0) == 1",
           "legendFormat": "{{side}}",
           "instant": false,
           "range": true,
@@ -1451,7 +1451,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "avg by (side) (max by (source, interface, id, side, target) (credo_telemetry_rating_score{source=~\"$switch\", target=\"$trend_target\"})) and on() (vector($agg) == bool 1) == 1",
+          "expr": "avg by (side) (min by (source, interface, id, side, target) (credo:dc:rating_score{source=~\"$switch\", target=\"$trend_target\"})) and on() (vector($agg) == bool 1) == 1",
           "legendFormat": "{{side}}",
           "instant": false,
           "range": true,
@@ -1463,7 +1463,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "min by (side) (min_over_time(credo_telemetry_rating_score{source=~\"$switch\", target=\"$trend_target\"}[5m])) and on() (vector($agg) == bool 2) == 1",
+          "expr": "min by (side) (min_over_time(credo:dc:rating_score{source=~\"$switch\", target=\"$trend_target\"}[5m])) and on() (vector($agg) == bool 2) == 1",
           "legendFormat": "{{side}}",
           "instant": false,
           "range": true,
@@ -1475,7 +1475,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (side) (max_over_time(credo_telemetry_rating_score{source=~\"$switch\", target=\"$trend_target\"}[5m])) and on() (vector($agg) == bool 3) == 1",
+          "expr": "max by (side) (max_over_time(credo:dc:rating_score{source=~\"$switch\", target=\"$trend_target\"}[5m])) and on() (vector($agg) == bool 3) == 1",
           "legendFormat": "{{side}}",
           "instant": false,
           "range": true,

@@ -54,8 +54,11 @@ groups:
   # Rules in a group run in order, so each band sees the value recorded above it.
   - name: credo-datacenter
     rules:
+      # rating_score carries lowest_rating_category in its label set. When that
+      # label churns, collapsing to the minimum keeps a true worst score (0)
+      # visible instead of letting a healthier copy mask it.
       - record: credo:dc:rating_score
-        expr: (max by (source, interface, port, id, side, target) (credo_telemetry_rating_score))
+        expr: (min by (source, interface, port, id, side, target) (credo_telemetry_rating_score))
       - record: credo:dc:snr
         expr: (max by (source, interface, port, id, side, target) (credo_telemetry_snr))
       - record: credo:dc:pre_fec_ber
