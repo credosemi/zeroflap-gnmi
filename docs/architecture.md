@@ -14,6 +14,7 @@ cmd/zf-gnmi  ── wires everything; signals; graceful stop
   internal/gnoiserver   gNOI File for firmware images      internal/fwimage, fwcache   image checks; image cache
   internal/jobs         operator jobs (in-memory ring)       internal/linkstate   per-interface view
   internal/persist      state.db (bbolt): modes + event-log cursors
+  internal/dialout      dial-out: gRPC tunnel clients whose sessions the gRPC server serves beside :9339
 cmd/zfctl    ── the CLI client          cmd/mlxreg-sim, internal/fakemodule ── the simulator
 ```
 

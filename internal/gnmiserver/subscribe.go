@@ -123,6 +123,9 @@ func (s *Server) Subscribe(stream gpb.GNMI_SubscribeServer) error {
 	if sub == nil {
 		return status.Error(codes.InvalidArgument, "first message must be a SubscriptionList")
 	}
+	if t := sub.GetPrefix().GetTarget(); t != "" {
+		stream = targetStream{GNMI_SubscribeServer: stream, target: t}
+	}
 	paths := make([]*gpb.Path, 0, len(sub.GetSubscription()))
 	for _, sc := range sub.GetSubscription() {
 		paths = append(paths, sc.GetPath())

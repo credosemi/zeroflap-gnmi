@@ -23,6 +23,7 @@ import (
 
 	"github.com/credosemi/zf-gnmi/internal/collector"
 	"github.com/credosemi/zf-gnmi/internal/config"
+	"github.com/credosemi/zf-gnmi/internal/dialout"
 	"github.com/credosemi/zf-gnmi/internal/fwcache"
 	"github.com/credosemi/zf-gnmi/internal/gnmiserver"
 	"github.com/credosemi/zf-gnmi/internal/gnoiserver"
@@ -47,7 +48,7 @@ func main() {
 		return
 	}
 	// -check-config loads and validates zf-gnmi-data/config.yaml from the
-	// working directory (and the TLS key pair it names) the way a start would,
+	// working directory (and the TLS and dial-out files it names) the way a start would,
 	// then exits: 0 if a start would accept it, 2 with the reason if not. It
 	// takes no lock and touches no hardware, so an installer can run a staged
 	// binary against the live config before stopping the running daemon.
@@ -138,10 +139,25 @@ func main() {
 		shutdowns = append(shutdowns, fileSrv.Shutdown)
 	}
 
-	lis, err := net.Listen("tcp", cfg.ListenAddr)
-	if err != nil {
-		logger.Error("listen failed", "listen", cfg.ListenAddr, "err", err)
-		os.Exit(1)
+	// Dial-in on listen, dial-out through the tunnel servers, or both: the same
+	// gRPC server (and its TLS) serves every connection.
+	var listeners []net.Listener
+	if cfg.ListenAddr != "" {
+		lis, err := net.Listen("tcp", cfg.ListenAddr)
+		if err != nil {
+			logger.Error("listen failed", "listen", cfg.ListenAddr, "err", err)
+			os.Exit(1)
+		}
+		listeners = append(listeners, lis)
+	}
+	var tunnels *dialout.Listener
+	if cfg.DialOutEnabled() {
+		tunnels, err = dialout.Start(dialOutOptions(cfg), logger)
+		if err != nil {
+			logger.Error("dial-out failed", "err", err)
+			os.Exit(1)
+		}
+		listeners = append(listeners, tunnels)
 	}
 
 	go func() {
@@ -150,7 +166,7 @@ func main() {
 		stopServing(logger, grpcServer, shutdowns, cfg.StopTimeout)
 	}()
 
-	logger.Info("zf-gnmi serving",
+	attrs := []any{
 		"version", version,
 		"listen", cfg.ListenAddr,
 		"sides", cfg.Sides,
@@ -158,8 +174,18 @@ func main() {
 		"targets", cfg.Targets,
 		"poll", cfg.PollInterval,
 		"logLevel", cfg.LogLevel,
-	)
-	if err := grpcServer.Serve(lis); err != nil {
+	}
+	if cfg.DialOutEnabled() {
+		attrs = append(attrs, "dialOut", cfg.DialOut, "dialOutTarget", cfg.DialOutTargetID)
+	}
+	logger.Info("zf-gnmi serving", attrs...)
+	err = serveAll(grpcServer, listeners)
+	// Serve returns once a graceful stop has drained the calls, so the tunnels
+	// those calls rode on can close now.
+	if tunnels != nil {
+		tunnels.Shutdown()
+	}
+	if err != nil {
 		logger.Error("serve failed", "err", err)
 		stop()
 		waitCollector(logger, collectorDone)
@@ -168,6 +194,34 @@ func main() {
 	// On graceful stop, wait for the collector to exit so its diagnostic-mode
 	// cleanup (EOS) completes before the process terminates.
 	waitCollector(logger, collectorDone)
+}
+
+// serveAll serves grpcServer on every listener and returns when all have
+// stopped (nil after a graceful stop) or at the first that fails.
+func serveAll(grpcServer *grpc.Server, listeners []net.Listener) error {
+	errc := make(chan error, len(listeners))
+	for _, l := range listeners {
+		go func() { errc <- grpcServer.Serve(l) }()
+	}
+	for range listeners {
+		if err := <-errc; err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// dialOutOptions are the tunnel client settings from the config.
+func dialOutOptions(cfg *config.Config) dialout.Options {
+	return dialout.Options{
+		Servers:   cfg.DialOut,
+		TargetID:  cfg.DialOutTargetID,
+		CA:        cfg.DialOutCA,
+		Cert:      cfg.DialOutCert,
+		Key:       cfg.DialOutKey,
+		Insecure:  cfg.DialOutInsecure,
+		Keepalive: cfg.DialOutKeepalive,
+	}
 }
 
 // checkConfig is -check-config: load the configuration as a start would and
@@ -182,6 +236,12 @@ func checkConfig() int {
 	if cfg.TLSEnabled() {
 		if _, err := tls.LoadX509KeyPair(cfg.CertFile, cfg.KeyFile); err != nil {
 			fmt.Fprintln(os.Stderr, "config: TLS key pair:", err)
+			return 2
+		}
+	}
+	if cfg.DialOutEnabled() {
+		if err := dialout.CheckFiles(dialOutOptions(cfg)); err != nil {
+			fmt.Fprintln(os.Stderr, "config:", err)
 			return 2
 		}
 	}
