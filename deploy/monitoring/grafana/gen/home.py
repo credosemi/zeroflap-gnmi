@@ -7,7 +7,7 @@ from common import (
     link, override, port_xy, query_var, target, write,
 )
 from canvas import Canvas, canvas_panel
-from metrics import METRIC_VAR, MODE_MAPPINGS, MODE_QUERY, SIDE_VAR, worst_dport_targets
+from metrics import METRIC_VAR, MODE_MAPPINGS, MODE_QUERY, SIDE_VAR, is_metric, worst_dport_targets
 
 
 def home():
@@ -39,11 +39,13 @@ def home():
     # On top of everything: the whole card opens the switch.
     c.rect(0, 0, 400, 316, links=[link("Open switch", SWITCH_URL)])
 
-    targets = [
-        target(
-            "B", 'max by (target, port) (credo:dc_band:${metric}{source=~"$switch", side="$side"})', "b {{target}} {{port}}"),
-        target("O", MODE_QUERY, "mode"),
-    ]
+    bands = (
+        'max by (target, port) ('
+        '(credo:dc_band:${metric}{source=~"$switch", side="$side"}) or '
+        f'((credo:dc_band:link_status{{source=~"$switch", side="$side"}}) and on() {is_metric("rating_score")})'
+        ')'
+    )
+    targets = [target("B", bands, "b {{target}} {{port}}"), target("O", MODE_QUERY, "mode")]
     overrides = [override("byName", "mode", mappings=MODE_MAPPINGS)]
     cells, cell_overrides = worst_dport_targets(
         "V", 'source=~"$switch", side="$side"', "v {{target}} {{port}}")

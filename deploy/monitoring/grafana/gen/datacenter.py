@@ -8,7 +8,7 @@ from common import (
 )
 from canvas import Canvas, canvas_panel
 from charts import timeseries, trend_header
-from metrics import METRIC_VAR, SIDE_VAR, SWITCH_VAR, metric_overrides, metric_targets, mode_stat
+from metrics import METRIC_VAR, SIDE_VAR, SWITCH_VAR, is_metric, metric_overrides, metric_targets, mode_stat
 
 # The Aggregation dropdown on the trends (no Total: the Link Flaps card is
 # always a total). The variable holds the index, which the trend queries gate on.
@@ -37,7 +37,9 @@ def port_grid(tgt, y):
         c.rect(bx - 5, by - 7, 16, 16, text=str(port), size=9, color="#000000", bg="#f0f0f0", radius=8, links=[link(f"Port {port}", port_url(port, 0, tgt))])
 
     sel = f'source=~"$switch", side="$side", target="{tgt}"'
-    targets = [target("B", f"credo:dc_band:${{metric}}{{{sel}}}", "b {{port}} {{id}}")] + metric_targets("V", sel, "v {{port}} {{id}}")
+    bands = (f'(credo:dc_band:${{metric}}{{{sel}}}) or '
+             f'((credo:dc_band:link_status{{{sel}}}) and on() {is_metric("rating_score")})')
+    targets = [target("B", bands, "b {{port}} {{id}}")] + metric_targets("V", sel, "v {{port}} {{id}}")
     return canvas_panel(tgt.title(), 0, y, 24, 10, c, targets, {"decimals": 0, "unit": "none"}, metric_overrides("V"))
 
 

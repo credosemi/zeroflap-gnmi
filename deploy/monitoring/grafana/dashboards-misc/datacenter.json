@@ -331,7 +331,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "credo:dc_band:${metric}{source=~\"$switch\", side=\"$side\", target=\"local\"}",
+          "expr": "(credo:dc_band:${metric}{source=~\"$switch\", side=\"$side\", target=\"local\"}) or ((credo:dc_band:link_status{source=~\"$switch\", side=\"$side\", target=\"local\"}) and on() (label_replace(vector(1), \"m\", \"$metric\", \"\", \"\") and on(m) label_replace(vector(1), \"m\", \"rating_score\", \"\", \"\")))",
           "legendFormat": "b {{port}} {{id}}",
           "instant": true,
           "range": false,
@@ -811,7 +811,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "credo:dc_band:${metric}{source=~\"$switch\", side=\"$side\", target=\"remote\"}",
+          "expr": "(credo:dc_band:${metric}{source=~\"$switch\", side=\"$side\", target=\"remote\"}) or ((credo:dc_band:link_status{source=~\"$switch\", side=\"$side\", target=\"remote\"}) and on() (label_replace(vector(1), \"m\", \"$metric\", \"\", \"\") and on(m) label_replace(vector(1), \"m\", \"rating_score\", \"\", \"\")))",
           "legendFormat": "b {{port}} {{id}}",
           "instant": true,
           "range": false,
