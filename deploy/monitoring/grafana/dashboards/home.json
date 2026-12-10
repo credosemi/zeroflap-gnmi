@@ -159,7 +159,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (target, port) (credo:dc_band:${metric}{source=~\"$switch\", side=\"$side\"})",
+          "expr": "max by (target, port) ((credo:dc_band:${metric}{source=~\"$switch\", side=\"$side\"}) or (credo:dc_band:link_status{source=~\"$switch\", side=\"$side\"}))",
           "legendFormat": "b {{target}} {{port}}",
           "instant": true,
           "range": false,

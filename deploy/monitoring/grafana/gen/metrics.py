@@ -50,6 +50,11 @@ MODE_MAPPINGS = [
 MODE_QUERY ='round(quantile(0.5, max by (interface) (credo:dc:operation_mode{source=~"$switch"})))'
 
 
+def is_metric(field):
+    """Data only while the Metric variable selects this field."""
+    return f'(label_replace(vector(1), "m", "$metric", "", "") and on(m) label_replace(vector(1), "m", "{field}", "", ""))'
+
+
 def metric_targets(ref, sel, legend, wrap="{}", select=False):
     """Targets for whichever $metric is selected; only one of them returns data.
 

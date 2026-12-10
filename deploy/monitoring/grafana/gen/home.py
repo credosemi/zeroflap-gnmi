@@ -39,11 +39,20 @@ def home():
     # On top of everything: the whole card opens the switch.
     c.rect(0, 0, 400, 316, links=[link("Open switch", SWITCH_URL)])
 
-    targets = [
-        target(
-            "B", 'max by (target, port) (credo:dc_band:${metric}{source=~"$switch", side="$side"})', "b {{target}} {{port}}"),
-        target("O", MODE_QUERY, "mode"),
-    ]
+    # A down link publishes only link_status -- no rating_score, no metric of any
+    # kind -- so max has no series to reduce for that dport and the port takes
+    # its healthy dport's band instead. Folding in the link_status band supplies
+    # a series exactly where the metric band has none; `or` leaves the metric
+    # band alone wherever it already matches. Ungated on purpose: a down link
+    # reads critical whichever metric is picked, the default Select Metric
+    # included, where a gate on rating_score would hide it.
+    bands = (
+        'max by (target, port) ('
+        '(credo:dc_band:${metric}{source=~"$switch", side="$side"}) or '
+        '(credo:dc_band:link_status{source=~"$switch", side="$side"})'
+        ')'
+    )
+    targets = [target("B", bands, "b {{target}} {{port}}"), target("O", MODE_QUERY, "mode")]
     overrides = [override("byName", "mode", mappings=MODE_MAPPINGS)]
     cells, cell_overrides = worst_dport_targets(
         "V", 'source=~"$switch", side="$side"', "v {{target}} {{port}}")

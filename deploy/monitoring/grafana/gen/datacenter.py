@@ -37,7 +37,16 @@ def port_grid(tgt, y):
         c.rect(bx - 5, by - 7, 16, 16, text=str(port), size=9, color="#000000", bg="#f0f0f0", radius=8, links=[link(f"Port {port}", port_url(port, 0, tgt))])
 
     sel = f'source=~"$switch", side="$side", target="{tgt}"'
-    targets = [target("B", f"credo:dc_band:${{metric}}{{{sel}}}", "b {{port}} {{id}}")] + metric_targets("V", sel, "v {{port}} {{id}}")
+    # A down dport publishes only link_status -- no rating_score, no metric of
+    # any kind -- so the metric band has no series for its cell and the cell
+    # stays blank gray, reading as "no data" rather than as a dead link.
+    # Folding in the link_status band supplies a series exactly where the metric
+    # band has none; `or` leaves the metric band alone wherever it matches.
+    # Ungated, to match home.py: a down dport reads critical whichever metric is
+    # picked, the default Select Metric included.
+    bands = (f'(credo:dc_band:${{metric}}{{{sel}}}) or '
+             f'(credo:dc_band:link_status{{{sel}}})')
+    targets = [target("B", bands, "b {{port}} {{id}}")] + metric_targets("V", sel, "v {{port}} {{id}}")
     return canvas_panel(tgt.title(), 0, y, 24, 10, c, targets, {"decimals": 0, "unit": "none"}, metric_overrides("V"))
 
 
@@ -55,7 +64,12 @@ def trends(y):
         valid whichever option is chosen, and costs about 50 ms for the ones
         that return nothing.
         """
-        inner = f"max by (source, interface, id, side, target) (credo_telemetry_{field}{{{sel}}})"
+        # rating_score's lowest_rating_category label churn can briefly fan a
+        # link into parallel series; read the pre-collapsed recording rule and
+        # keep the minimum so 0s are not masked by healthier copies.
+        series = "credo:dc:rating_score" if field == "rating_score" else f"credo_telemetry_{field}"
+        collapse = "min" if field == "rating_score" else "max"
+        inner = f"{collapse} by (source, interface, id, side, target) ({series}{{{sel}}})"
         out = []
         for i, name in enumerate(AGGREGATIONS):
             if name in ("Min", "Max"):
@@ -64,7 +78,7 @@ def trends(y):
                 # window this size costs a fraction of tiling the whole step,
                 # which at a month and 10-second samples is every sample there is.
                 fn = name.lower()
-                body = f"{fn} {group}({fn}_over_time(credo_telemetry_{field}{{{sel}}}[{TREND_WINDOW}]))"
+                body = f"{fn} {group}({fn}_over_time({series}{{{sel}}}[{TREND_WINDOW}]))"
             elif name == "Mean":
                 body = f"exp(avg {group}(ln({inner})))" if geomean else f"avg {group}({inner})"
             else:
