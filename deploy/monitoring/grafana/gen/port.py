@@ -130,14 +130,16 @@ def flag_chip_code(register, sel, high, low):
 
 
 def status_panel(x, y, L, side, height=9):
-    """The Status card: link status, uptime, flaps, flag chips, serial and firmware."""
+    """The Status card: link status, uptime, flaps, flag chips, serial, part
+    number, telemetry version and firmware."""
     # A design space of the panel's own shape (6 columns are about 410 px wide; a
     # panel is 38 px per row less one gap), so the chips keep their proportions
     # in a taller card instead of stretching; the rows share out the height.
     c = Canvas(400, round(400 * (38 * height - 8) / 410))
     flags = 96
-    each = (c.h - 4 - flags) / 5
-    rows = [("Link Status", each), ("Link Uptime", each), ("Link Flaps", each), ("Flags", flags), ("Serial Number", each), ("Firmware Version", each)]
+    each = (c.h - 4 - flags) / 7
+    rows = [("Link Status", each), ("Link Uptime", each), ("Link Flaps", each), ("Flags", flags), ("Serial Number", each),
+            ("Part Number", each), ("Telemetry Version", each), ("Firmware Version", each)]
     yy = 2
     for i, (label, row) in enumerate(rows):
         c.rect(12, yy, 150, row, text=label, size=14, color="#dddddd", align="left")
@@ -154,7 +156,8 @@ def status_panel(x, y, L, side, height=9):
                 c.rect(cx, cy, 78, 26, field=f"chip {chip}", text=chip, size=11, color=GRAY, color_field=f"chip {chip}",
                        border="#555555", border_field=f"chip {chip}", border_width=1, radius=13)
         else:
-            field = {"Link Uptime": "uptime", "Link Flaps": "flaps", "Serial Number": "sn", "Firmware Version": "fw"}[label]
+            field = {"Link Uptime": "uptime", "Link Flaps": "flaps", "Serial Number": "sn", "Part Number": "pn",
+                     "Telemetry Version": "tv", "Firmware Version": "fw"}[label]
             c.rect(180, yy, 208, row, field=field, text="-", size=14, align="right")
         yy += row
 
@@ -163,6 +166,10 @@ def status_panel(x, y, L, side, height=9):
         target("UP", f"max(credo_telemetry_link_up_time{{{L}}})", "uptime"),
         target("FL", f"max(credo_telemetry_link_down_counter{{{L}}})", "flaps"),
         target("SN", f'max by (sn) (label_replace(credo_telemetry_link_status{{{L}}}, "sn", "$1", "serial_number", " *(.*?) *"))', fmt="table"),
+        # The part number rides on the firmware reading, as for the cable diagram.
+        target("PN", (f'max by (pn) (label_replace(credo_firmware_status_flags{{source=~"$switch", interface="$interface", target="$target"}}, '
+                      f'"pn", "$1", "part_number", " *(.*?) *"))'), fmt="table"),
+        target("TV", f"max(credo_telemetry_telemetry_version{{{L}}})", "tv"),
         target("FW", (f'max by (fw) (label_replace(credo_firmware_status_flags{{source=~"$switch", interface="$interface", target="$target", operational="a"}}, "fw", "$1", "image_a", "(.*)")'
                       f' or label_replace(credo_firmware_status_flags{{source=~"$switch", interface="$interface", target="$target", operational="b"}}, "fw", "$1", "image_b", "(.*)"))'), fmt="table"),
     ]
@@ -170,7 +177,9 @@ def status_panel(x, y, L, side, height=9):
         override("byName", "status", mappings=[{"type": "value", "options": {"1": {"text": "Connected", "color": GREEN, "index": 0}, "0": {"text": "Down", "color": RED, "index": 1}}}]),
         override("byName", "uptime", unit="dtdhms"),
         override("byName", "flaps", decimals=0),
-    ]
+        # The Credo telemetry spec major version the link is read with.
+        override("byName", "tv", mappings=[{"type": "value", "options": {
+            "1": {"text": "1.x", "index": 0}, "2": {"text": "2.x", "index": 1}}}]),    ]
     quiet = "#6f6f6f"
     for i, (category, chip, optical) in enumerate(RATING_CHIPS):
         if optical > (side == "media"):
