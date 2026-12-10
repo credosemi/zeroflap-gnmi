@@ -45,7 +45,8 @@ journalctl -u zf-gnmi -f
 
 - **Port.** Cumulus and SONiC can run their own native gNMI server on `:9339` (on SONiC it usually is). If it's
   in use, set `listen: :9340` (or any free port) before enabling the service; see
-  [Changing settings](#changing-settings).
+  [Changing settings](#changing-settings). On Cumulus, if NVIDIA's gNMI server is enabled
+  (`nv show system gnmi-server`), use another port even when 9339 looks free: whichever starts first at boot gets it.
 - **Management VRF (Cumulus).** If the switch is managed through `mgmt`, run the daemon inside it so clients can reach
   it (and, with [dial-out](dialout.md), so it can reach the tunnel server): set
   `ExecStart=/usr/bin/ip vrf exec mgmt /opt/zf-gnmi/zf-gnmi` in `/etc/systemd/system/zf-gnmi.service`. Run `zfctl` on
@@ -143,8 +144,8 @@ zfctl --addr 10.0.0.11:9339 --tls-ca server.crt state
 
 ### Dial-out client certificates
 
-With [dial-out](dialout.md) in mutual TLS, the switch also presents a client certificate to the tunnel server. Sign
-one per switch with a CA the tunnel server trusts, with the `clientAuth` extended key usage:
+For [dial-out](dialout.md) in mutual TLS, sign a client certificate per switch with a CA the tunnel server trusts,
+with the `clientAuth` extended key usage:
 
 ```bash
 openssl req -new -newkey rsa:2048 -nodes -subj "/CN=leaf1" -keyout tunnel-client.key -out tunnel-client.csr
@@ -153,8 +154,7 @@ openssl x509 -req -in tunnel-client.csr -CA tunnel-ca.crt -CAkey tunnel-ca.key -
 ```
 
 Put `tunnel-client.crt`, `tunnel-client.key` and `tunnel-ca.crt` (the CA that signed the tunnel server's certificate)
-in `zf-gnmi-data/` and name them in `dial-out-cert`, `dial-out-key` and `dial-out-ca`. These are separate from
-`tls-cert` and `tls-key`, which secure gNMI itself.
+in `zf-gnmi-data/` and name them in `dial-out-cert`, `dial-out-key` and `dial-out-ca`.
 
 ## Check it's working
 

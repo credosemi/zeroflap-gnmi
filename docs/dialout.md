@@ -1,50 +1,34 @@
 # Dial-out
 
-By default collectors dial in to zf-gnmi on `:9339`. With dial-out, zf-gnmi connects out instead, to a **tunnel
-server**, and collectors reach the switch through it. Use it when a collector can't reach the switch directly: the
-switch is behind NAT or a one-way firewall, or no listening port is allowed on it. It also means switches announce
-themselves, so a collector needs no list of switch addresses.
-
-zf-gnmi follows the OpenConfig standard for this, the
-[gRPC tunnel](https://github.com/openconfig/reference/blob/master/rpc/gnmi/gnmignoissh-dialout-grpctunnel.md)
-([`openconfig/grpctunnel`](https://github.com/openconfig/grpctunnel)), which switch vendors and collectors such as
-gnmic also support.
+By default collectors dial in to zf-gnmi on `:9339`. With dial-out, zf-gnmi connects out to a **tunnel server**, and
+collectors reach the switch through it. Use it when a collector can't reach the switch directly (NAT, a one-way
+firewall, no listening ports allowed). zf-gnmi implements the OpenConfig
+[gRPC tunnel](https://github.com/openconfig/reference/blob/master/rpc/gnmi/gnmignoissh-dialout-grpctunnel.md), which
+switch vendors and collectors such as gnmic also support.
 
 ```
 zf-gnmi ──dials out──▶ tunnel server ◀── collector (the tunnel server is often built into it)
    └── :9339 dial-in, still available ◀── collector
 ```
 
-## How it works
+zf-gnmi registers one **target ID** (the hostname by default) with each tunnel server, as type `GNMI_GNOI`. A collector
+opens sessions to that ID through the server, and each session is an ordinary gNMI connection: `Get`, `Set`,
+`Subscribe` and gNOI `File` all work. zf-gnmi echoes the request's prefix `target` in responses
+([gNMI reference](gnmi.md)), so a collector can tell switches apart.
 
-1. zf-gnmi connects to each configured tunnel server and registers one target: its **target ID** (the hostname by
-   default) with type `GNMI_GNOI`.
-2. A collector asks the tunnel server for a session to that target ID.
-3. The tunnel server asks zf-gnmi over its connection, and zf-gnmi opens a stream back. From there it is an ordinary
-   gNMI connection.
-
-Everything works over it: `Get`, `Set`, `Subscribe` and gNOI `File` (firmware images). Subscriptions are still chosen
-by the collector. zf-gnmi echoes the gNMI prefix `target` in every response ([gNMI reference](gnmi.md)), so a collector
-can tell switches apart.
-
-If a tunnel server is unreachable or goes away, zf-gnmi keeps retrying (every 1 s, backing off to 1 min). Dial-in keeps
-working alongside dial-out unless you turn it off.
+If a tunnel server is unreachable or refuses the switch, zf-gnmi retries, backing off to about a minute (30 to 90 s
+with jitter). The backoff resets only after a minute connected, so a collector that starts a tunnel server per request
+(gnmic's one-shot `get`) should wait at least 90 s for the switch to register.
 
 ## What you run
 
-A tunnel server. zf-gnmi doesn't ship one. Use one that implements `openconfig/grpctunnel`:
-
-- **gnmic**, which has one built in ([tunnel server](https://gnmic.openconfig.net/user_guide/tunnel_server/));
-- `openconfig/grpctunnel`'s own `server` binary, if your collector connects through it as a tunnel client;
-- or your collector's own, built with the `openconfig/grpctunnel` Go packages.
-
-The server must accept target type `GNMI_GNOI`. Target IDs must be unique per tunnel server: a second switch
-registering an ID already in use is refused and keeps retrying.
+A tunnel server that implements [`openconfig/grpctunnel`](https://github.com/openconfig/grpctunnel), such as gnmic's
+built-in [tunnel server](https://gnmic.openconfig.net/user_guide/tunnel_server/). It must accept target type
+`GNMI_GNOI`. Target IDs must be unique per tunnel server: a switch registering an ID already in use is refused.
 
 ### Example: gnmic to Prometheus
 
-A sketch of a gnmic config that collects what the bundled Telegraf stack does, from every zf-gnmi switch that
-registers:
+Collects what the bundled Telegraf stack does, from every switch that registers:
 
 ```yaml
 insecure: true          # zf-gnmi's own gNMI TLS is off; see "Two layers of TLS"
@@ -65,7 +49,7 @@ subscriptions:
 
 tunnel-server:
   address: ":57401"
-  tls:                  # mutual TLS: with a ca-file, client certificates are required and verified
+  tls:                  # with a ca-file, client certificates are required (mutual TLS)
     ca-file: tunnel-ca.crt
     cert-file: tunnel-server.crt
     key-file: tunnel-server.key
@@ -85,8 +69,7 @@ outputs:
 gnmic --config gnmic.yaml --use-tunnel-server subscribe
 ```
 
-The bundled monitoring stack ([Monitoring stack](monitoring.md)) stays on dial-in: Telegraf's gNMI input can't use a
-tunnel server. Its dashboards expect Telegraf's metric names, so a gnmic pipeline needs its own.
+The bundled [monitoring stack](monitoring.md) stays on dial-in: Telegraf's gNMI input can't use a tunnel server.
 
 ## Configuring zf-gnmi
 
@@ -100,42 +83,31 @@ dial-out-cert: tunnel-client.crt         # this switch's client certificate (mut
 dial-out-key: tunnel-client.key
 ```
 
-Relative paths are in `zf-gnmi-data/`. Each server in the list gets its own connection, and one being down doesn't
-affect the others. `zf-gnmi -check-config` loads the certificate files without connecting.
-
-To turn dial-in off, so the switch listens on no port at all, add `listen: ""`. This is only allowed with dial-out on.
+- The port is the tunnel server's choice (57401 is only gnmic's example). It must be open on the server's host,
+  including its firewall or, on a switch, its control-plane ACL.
+- If the switch is managed through a management VRF, run zf-gnmi inside it ([Installing](install.md)), or it can't
+  reach the tunnel server.
+- `listen: ""` turns dial-in off; it is only allowed with dial-out on.
 
 ### Security modes
 
-The mode follows from which files are set:
-
 | Set | Mode | |
 | --- | --- | --- |
-| `dial-out-ca`, `dial-out-cert`, `dial-out-key` | Mutual TLS | **Recommended.** zf-gnmi verifies the tunnel server, and the server verifies the switch |
+| `dial-out-ca`, `dial-out-cert`, `dial-out-key` | Mutual TLS | **Recommended.** Each side verifies the other |
 | `dial-out-ca` | TLS | zf-gnmi verifies the server, but any client that can reach the server can register |
-| `dial-out-insecure: true` | Plaintext | For labs. Must be set explicitly; a dial-out with no CA is otherwise a config error |
+| `dial-out-insecure: true` | Plaintext | For labs. Must be set explicitly |
 
-- **Certificates per switch.** Give every switch its own client certificate, signed by one private CA that the tunnel
-  server trusts. A shared key copied to every switch can't be revoked for one switch.
-- **Usage flags.** A client certificate needs the `clientAuth` extended key usage (see [TLS](install.md#tls)). The
-  tunnel server's certificate must name the address zf-gnmi dials.
-- **Target IDs aren't tied to certificates.** The tunnel protocol doesn't check that a switch's certificate matches
-  the target ID it registers, so any switch with a valid certificate could claim another's ID. Where that matters,
-  check it in your tunnel server.
-- `dial-out-keepalive` (default `5m`) is how often zf-gnmi pings over an idle connection, so it notices a NAT or
-  firewall dropping the connection. Pinging more often than the tunnel server allows gets the connection closed (gRPC
-  servers allow once every 5 min by default).
+- **The server's certificate must name the address in `dial-out`:** a DNS name, or an IP for an IP address.
+- **One client certificate per switch,** with the `clientAuth` extended key usage, signed by a CA the tunnel server
+  trusts ([Dial-out client certificates](install.md#dial-out-client-certificates)). A key shared by every switch
+  can't be revoked for one.
+- **Target IDs aren't tied to certificates.** Any switch with a valid certificate can claim another's ID; where that
+  matters, check it in your tunnel server.
+- **`dial-out-keepalive`** (default `5m`) detects a connection a NAT or firewall dropped. A tunnel server closes
+  connections that ping more often than it allows (gRPC's default: every 5 min).
 
 ### Two layers of TLS
 
-The tunnel carries zf-gnmi's gNMI connection unchanged, so there are two independent layers:
-
-- **The tunnel:** switch to tunnel server, set by the `dial-out-*` settings above.
-- **gNMI itself:** collector to zf-gnmi, end to end through the tunnel, set by `tls-cert` and `tls-key` exactly as for
-  dial-in ([TLS](install.md#tls)). With it on, the collector verifies zf-gnmi's certificate as usual; the tunnel
-  server sees only encrypted bytes.
-
-## Management VRF
-
-The connection to the tunnel server leaves from wherever zf-gnmi runs. If the switch is managed through a management
-VRF, run zf-gnmi inside it as for dial-in ([Installing](install.md)), or it won't reach the tunnel server.
+The `dial-out-*` settings secure the tunnel, switch to tunnel server. gNMI itself is secured end to end through the
+tunnel by `tls-cert` and `tls-key`, as for dial-in ([TLS](install.md#tls)), and the tunnel server sees only encrypted
+bytes.

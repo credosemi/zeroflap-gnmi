@@ -242,7 +242,9 @@ func (l *Listener) tunnel(server string, dialOpts []grpc.DialOption) error {
 	if err := c.Register(l.ctx); err != nil {
 		return err
 	}
-	l.log.Info("dial-out tunnel connected", "server", server, "target", self.ID, "type", self.Type)
+	// The server accepts or refuses the target only after this, on the
+	// Register stream; a refusal comes back from Start as the error.
+	l.log.Info("dial-out tunnel opened; registering", "server", server, "target", self.ID, "type", self.Type)
 	c.Start(l.ctx) // returns when the Register stream fails
 	return c.Error()
 }

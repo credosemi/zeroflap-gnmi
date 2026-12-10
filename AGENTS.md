@@ -20,7 +20,7 @@ configuration, architecture, development). Keep them in step with behavior chang
 | `cmd/mlxreg-sim` | Stand-in for mstflint's `mlxreg`, backed by fake modules |
 | `internal/collector` | Per-module workers and schedules (telemetry `poll-interval` 15 s, event logs 10 min, time sync 1 h, auto-shutdown check 5 min), transports, CDB decode, operator jobs |
 | `internal/gnmiserver` | The gNMI service (see its `AGENTS.md`) |
-| `internal/dialout` | Dial-out over the OpenConfig gRPC tunnel: one tunnel client per `dial-out` server, registering the target ID as `GNMI_GNOI`; a `net.Listener` of tunnel sessions the gRPC server serves beside `:9339`. `Close` only stops accepting; `Shutdown` (after the gRPC server stops) closes the tunnels. A handler error kills a whole tunnel client, so neither handler returns one |
+| `internal/dialout` | Dial-out over the OpenConfig gRPC tunnel: one tunnel client per `dial-out` server, and a `net.Listener` of tunnel sessions the gRPC server serves beside `:9339` |
 | `internal/gnoiserver` | gNOI File on `firmware/` paths only: image upload, list and delete over the cache |
 | `internal/fwimage`, `internal/fwcache` | Firmware image parsing and checks; the uploaded-image cache in `zf-gnmi-data/firmware/` |
 | `internal/store` | Latest sample per link, event-log ring, firmware: in memory only |

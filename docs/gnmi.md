@@ -4,10 +4,9 @@ The full schema is [`yang/credo-telemetry.yang`](../yang/credo-telemetry.yang). 
 advertises `credo-telemetry 0.2.0`. Encodings: `PROTO` (typed values) and `JSON`. The server listens on `:9339` by
 default and also serves gNOI `File` there, for firmware images.
 
-**Prefix target:** when a request's prefix sets the gNMI `target` field, every response carries the same value in its
-prefix: each `Get` and `Subscribe` notification, and the `SetResponse`. When the request leaves it unset, responses do
-too. A collector that reaches many switches through one tunnel server (see [dial-out](dialout.md)) uses it to tell
-their data apart. It is unrelated to the `target[target]` key below.
+**Prefix target:** a request's prefix `target` is echoed in every response prefix (each notification, and the
+`SetResponse`), and left unset when the request has none. A collector reaching many switches through one
+[tunnel server](dialout.md) uses it to tell them apart. It is unrelated to the `target[target]` key below.
 
 ## Path tree
 
