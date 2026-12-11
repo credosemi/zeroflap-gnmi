@@ -228,6 +228,15 @@ beyond your machine. [docs/monitoring.md](docs/monitoring.md) covers
 
 ---
 
+## Dial-out
+
+When a collector can't reach the switch (NAT, a one-way firewall, no listening ports allowed), zf-gnmi can connect out
+instead, to a tunnel server such as gnmic's, over the OpenConfig gRPC tunnel. Collectors then reach every switch
+through it, with all of gNMI and gNOI available. Dial-in keeps working beside it, or can be turned off.
+[docs/dialout.md](docs/dialout.md) covers the setup and its TLS options.
+
+---
+
 ## Documentation
 
 | Guide | Covers |
@@ -237,6 +246,7 @@ beyond your machine. [docs/monitoring.md](docs/monitoring.md) covers
 | [Updating firmware](docs/firmware.md) | Download, run and commit; far ends; per-platform behavior |
 | [Monitoring stack](docs/monitoring.md) | `switches.conf`, settings, dashboards, Telegraf, bringing your own pipeline |
 | [How the dashboards are built](docs/dashboards.md) | Telegraf, recording rules and the dashboard generator; changing a dashboard |
+| [Dial-out](docs/dialout.md) | Connecting out to a tunnel server; certificates; a gnmic example |
 | [gNMI reference](docs/gnmi.md) | Path tree, subscriptions, `Set` actions, register access |
 | [Configuration](docs/configuration.md) | Every `config.yaml` setting, logging |
 | [Architecture](docs/architecture.md) | Workers, schedules, delivery and how the daemon stays out of the switch's way |
@@ -261,5 +271,4 @@ beyond your machine. [docs/monitoring.md](docs/monitoring.md) covers
   today's cmisReg worker.
 - **Native SONiC integration:** CDB access that goes through or coordinates with SONiC's own transceiver
   management (`xcvrd`), so the two no longer contend for the same modules.
-- **Dial-out mode:** zf-gnmi connects out to a collector, instead of clients connecting in to the switch.
 - **Managed mode:** zf-gnmi performs operations by itself in response to module and switch events.

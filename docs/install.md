@@ -45,10 +45,12 @@ journalctl -u zf-gnmi -f
 
 - **Port.** Cumulus and SONiC can run their own native gNMI server on `:9339` (on SONiC it usually is). If it's
   in use, set `listen: :9340` (or any free port) before enabling the service; see
-  [Changing settings](#changing-settings).
+  [Changing settings](#changing-settings). On Cumulus, if NVIDIA's gNMI server is enabled
+  (`nv show system gnmi-server`), use another port even when 9339 looks free: whichever starts first at boot gets it.
 - **Management VRF (Cumulus).** If the switch is managed through `mgmt`, run the daemon inside it so clients can reach
-  it: set `ExecStart=/usr/bin/ip vrf exec mgmt /opt/zf-gnmi/zf-gnmi` in `/etc/systemd/system/zf-gnmi.service`. Run
-  `zfctl` on the switch the same way (`sudo ip vrf exec mgmt zfctl ...`).
+  it (and, with [dial-out](dialout.md), so it can reach the tunnel server): set
+  `ExecStart=/usr/bin/ip vrf exec mgmt /opt/zf-gnmi/zf-gnmi` in `/etc/systemd/system/zf-gnmi.service`. Run `zfctl` on
+  the switch the same way (`sudo ip vrf exec mgmt zfctl ...`).
 - **Another directory.** The unit runs zf-gnmi from `/opt/zf-gnmi`. To install elsewhere, replace every
   `/opt/zf-gnmi` in the unit.
 - **Root.** The service runs as root so it can reach the module registers.
@@ -139,6 +141,20 @@ that address, so it doesn't protect against a server being impersonated.
 ```bash
 zfctl --addr 10.0.0.11:9339 --tls-ca server.crt state
 ```
+
+### Dial-out client certificates
+
+For [dial-out](dialout.md) in mutual TLS, sign a client certificate per switch with a CA the tunnel server trusts,
+with the `clientAuth` extended key usage:
+
+```bash
+openssl req -new -newkey rsa:2048 -nodes -subj "/CN=leaf1" -keyout tunnel-client.key -out tunnel-client.csr
+openssl x509 -req -in tunnel-client.csr -CA tunnel-ca.crt -CAkey tunnel-ca.key -CAcreateserial -days 825 \
+  -extfile <(printf "extendedKeyUsage=clientAuth") -out tunnel-client.crt
+```
+
+Put `tunnel-client.crt`, `tunnel-client.key` and `tunnel-ca.crt` (the CA that signed the tunnel server's certificate)
+in `zf-gnmi-data/` and name them in `dial-out-cert`, `dial-out-key` and `dial-out-ca`.
 
 ## Check it's working
 
