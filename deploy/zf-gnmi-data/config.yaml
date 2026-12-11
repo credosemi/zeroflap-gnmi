@@ -29,6 +29,20 @@
 # tls-cert: server.crt
 # tls-key: server.key
 
+# Dial-out (docs/dialout.md): connect out to tunnel servers over the OpenConfig
+# gRPC tunnel, so collectors reach this switch through them. The target ID
+# defaults to the hostname and must be unique per tunnel server. dial-out-ca
+# alone verifies the server (TLS); with dial-out-cert and dial-out-key the switch
+# also presents a client certificate (mutual TLS, recommended). For plaintext,
+# set dial-out-insecure to true instead of the files. An empty listen ("") turns
+# dial-in off while dial-out is on.
+# dial-out: ["tunnel.example.net:57401"]
+# dial-out-target-id: leaf1
+# dial-out-ca: tunnel-ca.crt
+# dial-out-cert: tunnel-client.crt
+# dial-out-key: tunnel-client.key
+# dial-out-keepalive: 5m
+
 # Auto-shutdown: a module can shut itself down (CMIS fault, cause 0x26) when it
 # detects an unhealthy condition. It forgets the setting on every reset, so
 # zf-gnmi keeps each interface's desired value (zfctl asd enable|disable)

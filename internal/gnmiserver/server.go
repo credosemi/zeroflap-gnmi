@@ -137,8 +137,19 @@ func (s *Server) Capabilities(_ context.Context, _ *gpb.CapabilityRequest) (*gpb
 // the request's paths select (see selectionFor; no path returns everything).
 // A request whose path targets link-state returns per-link operation state
 // (optionally scoped by interface/dport/target/side keys) instead of telemetry.
-// A path below a kind returns only the leaves it names.
+// A path below a kind returns only the leaves it names. A prefix target is
+// echoed in every notification's prefix (target.go).
 func (s *Server) Get(ctx context.Context, req *gpb.GetRequest) (*gpb.GetResponse, error) {
+	resp, err := s.get(ctx, req)
+	if t := req.GetPrefix().GetTarget(); t != "" && resp != nil {
+		for i, n := range resp.Notification {
+			resp.Notification[i] = withTarget(n, t)
+		}
+	}
+	return resp, err
+}
+
+func (s *Server) get(ctx context.Context, req *gpb.GetRequest) (*gpb.GetResponse, error) {
 	prefix, paths, err := s.resolvePaths(req.GetPrefix(), req.GetPath())
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, err.Error())
@@ -243,8 +254,17 @@ func (s *Server) getSchedules() (*gpb.GetResponse, error) {
 // routine runs, operation-mode, schedules and job cancel. Earlier
 // interface/target/module/dport/side keys narrow the scope; omitted keys widen
 // it. Per-module actions (event log, CMIS) reject a dport key. All other Set
-// requests are rejected.
+// requests are rejected. A prefix target is echoed in the response prefix
+// (target.go).
 func (s *Server) Set(ctx context.Context, req *gpb.SetRequest) (*gpb.SetResponse, error) {
+	resp, err := s.set(ctx, req)
+	if t := req.GetPrefix().GetTarget(); t != "" && resp != nil {
+		resp.Prefix = &gpb.Path{Target: t}
+	}
+	return resp, err
+}
+
+func (s *Server) set(ctx context.Context, req *gpb.SetRequest) (*gpb.SetResponse, error) {
 	if s.act == nil {
 		s.log.Warn("rejected Set request (actions not available)")
 		return nil, status.Error(codes.Unimplemented, "Set is not supported")

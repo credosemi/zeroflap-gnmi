@@ -29,13 +29,14 @@ const ConfigFileName = "config.yaml"
 // loadDeps is what load needs from the host, so tests can point the working
 // directory at a temp dir, fake the effective uid and capture -h output.
 type loadDeps struct {
-	workDir func() (string, error)
-	euid    int
-	stderr  io.Writer
+	workDir  func() (string, error)
+	hostname func() (string, error) // the default dial-out target ID
+	euid     int
+	stderr   io.Writer
 }
 
 func defaultDeps() loadDeps {
-	return loadDeps{workDir: os.Getwd, euid: os.Geteuid(), stderr: os.Stderr}
+	return loadDeps{workDir: os.Getwd, hostname: os.Hostname, euid: os.Geteuid(), stderr: os.Stderr}
 }
 
 // resolveIn makes a relative path absolute against dir, so a path setting

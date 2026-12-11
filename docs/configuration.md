@@ -6,14 +6,20 @@ Settings are `key: value` lines in `zf-gnmi-data/config.yaml`, in the directory 
 tarball); with no file, the compiled defaults apply.
 
 - Settings are read at startup only: edit the file and restart.
-- A malformed file or an unknown key stops startup. `zf-gnmi -check-config` validates the file (and the TLS files it
-  names) without starting.
+- A malformed file or an unknown key stops startup. `zf-gnmi -check-config` validates the file (and the TLS and
+  dial-out files it names) without starting.
 - There are no command-line options for operators.
 
 | Key | Default | Description |
 | --- | --- | --- |
-| `listen` | `:9339` | gNMI bind address. Use another port (e.g. `:9340`) if the switch's own gNMI server holds `:9339` |
+| `listen` | `:9339` | gNMI bind address. Use another port (e.g. `:9340`) if the switch's own gNMI server holds `:9339`. `""` turns dial-in off (only with `dial-out` set) |
 | `tls-cert`, `tls-key` | — | Enable TLS (paths relative to `zf-gnmi-data/`); see [TLS](install.md#tls) |
+| `dial-out` | — | Tunnel servers to dial out to, `host:port` (a list); empty = dial-out off. See [Dial-out](dialout.md) |
+| `dial-out-target-id` | hostname | Target ID registered with the tunnel servers; must be unique per server |
+| `dial-out-ca` | — | CA verifying the tunnel servers (TLS) |
+| `dial-out-cert`, `dial-out-key` | — | Client certificate and key presented to the tunnel servers (mutual TLS; needs `dial-out-ca`) |
+| `dial-out-insecure` | `false` | Plaintext to the tunnel servers, instead of the files |
+| `dial-out-keepalive` | `5m` | Keepalive ping interval on the dial-out connections (at least `10s`) |
 | `platform` | `auto` | `auto`, `cumulus`, `eos`, `sonic` |
 | `access` | `auto` | Cumulus/SONiC register path: `auto`, `sysfs`, `mlxreg`, `sonic` |
 | `eos-linecard` | — | EOS modular chassis linecard number |

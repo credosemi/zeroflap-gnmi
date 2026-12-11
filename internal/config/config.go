@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"math"
+	"net"
 	"os"
 	"path/filepath"
 	"sort"
@@ -102,6 +103,25 @@ type Config struct {
 	// CertFile / KeyFile enable TLS when both are set.
 	CertFile string
 	KeyFile  string
+
+	// Dial-out (internal/dialout): zf-gnmi connects out to each tunnel server in
+	// DialOut (host:port) over the OpenConfig gRPC tunnel and registers
+	// DialOutTargetID as a GNMI_GNOI target; collectors reach it through the
+	// tunnel server. Empty DialOut turns dial-out off.
+	DialOut []string
+	// DialOutTargetID is the registered target ID; default the hostname.
+	DialOutTargetID string
+	// DialOutCA verifies the tunnel server (TLS). With DialOutCert and
+	// DialOutKey, zf-gnmi also presents a client certificate (mutual TLS).
+	DialOutCA   string
+	DialOutCert string
+	DialOutKey  string
+	// DialOutInsecure connects to the tunnel servers in plaintext. It must be
+	// set explicitly: a dial-out with no CA is otherwise an error.
+	DialOutInsecure bool
+	// DialOutKeepalive is the gRPC keepalive ping interval on the outbound
+	// connection, so a connection a NAT or firewall dropped is noticed.
+	DialOutKeepalive time.Duration
 
 	// MstDev overrides mst-device auto-detection.
 	MstDev string
@@ -229,7 +249,12 @@ var testFlags = []string{
 	"lock-file", "presence-interval", "stop-timeout", "firmware-concurrency",
 	"auto-shutdown-interval", "auto-shutdown-default",
 	"sonic-firmware-port-toggle", "sonic-firmware-pause-dom", "cumulus-firmware-commit-before-reset",
+	"dial-out", "dial-out-target-id", "dial-out-ca", "dial-out-cert", "dial-out-key", "dial-out-insecure",
 }
+
+// minDialOutKeepalive is the shortest dial-out keepalive accepted (gRPC's own
+// floor for client keepalive pings).
+const minDialOutKeepalive = 10 * time.Second
 
 // Load builds a Config from compiled defaults, then the config file
 // (zf-gnmi-data/config.yaml in the working directory; its keys are the
@@ -242,7 +267,7 @@ func Load() (*Config, error) {
 func load(args []string, d loadDeps) (*Config, error) {
 	c := &Config{}
 
-	var sides, dports, targets, memLimit, fwCache, fwPassword string
+	var sides, dports, targets, memLimit, fwCache, fwPassword, dialOut string
 	fs := flag.NewFlagSet("zf-gnmi", flag.ContinueOnError)
 	fs.StringVar(&c.ListenAddr, "listen", ":9339", "gRPC bind address")
 	fs.StringVar(&sides, "sides", "Media,Host", "comma-separated sides to poll")
@@ -264,6 +289,13 @@ func load(args []string, d loadDeps) (*Config, error) {
 	fs.DurationVar(&c.StopTimeout, "stop-timeout", 10*time.Second, "on SIGTERM, how long in-flight gNMI calls get to finish before they are cut off")
 	fs.StringVar(&c.CertFile, "tls-cert", "", "TLS certificate file (enables TLS with tls-key)")
 	fs.StringVar(&c.KeyFile, "tls-key", "", "TLS private key file")
+	fs.StringVar(&dialOut, "dial-out", "", "tunnel servers (host:port, comma-separated) to dial out to; empty = dial-out off")
+	fs.StringVar(&c.DialOutTargetID, "dial-out-target-id", "", "target ID registered with the tunnel servers; empty = the hostname")
+	fs.StringVar(&c.DialOutCA, "dial-out-ca", "", "CA file verifying the tunnel servers (TLS)")
+	fs.StringVar(&c.DialOutCert, "dial-out-cert", "", "client certificate presented to the tunnel servers (mutual TLS, with dial-out-key)")
+	fs.StringVar(&c.DialOutKey, "dial-out-key", "", "client private key for dial-out-cert")
+	fs.BoolVar(&c.DialOutInsecure, "dial-out-insecure", false, "connect to the tunnel servers in plaintext")
+	fs.DurationVar(&c.DialOutKeepalive, "dial-out-keepalive", 5*time.Minute, "keepalive ping interval on the dial-out connections")
 	fs.StringVar(&c.MstDev, "mst-dev", "", "mst device override, e.g. /dev/mst/mt53120_pciconf0")
 	fs.StringVar(&c.MlxregBin, "mlxreg-bin", "mlxreg", "mlxreg binary to invoke (point at a simulator to run without hardware)")
 	fs.StringVar(&c.Platform, "platform", "auto", "register backend: auto (eos if "+eosMarker+" exists, sonic if "+sonicMarker+" exists, cumulus if "+cumulusMarker+" exists, else cumulus), cumulus (mlxreg or sysfs), eos/arista (cmisReg worker) or sonic (optoe or sonic_platform)")
@@ -407,8 +439,65 @@ func load(args []string, d loadDeps) (*Config, error) {
 	if c.KeyFile != "" {
 		c.KeyFile = resolveIn(c.DataDir, c.KeyFile)
 	}
+	if err := c.loadDialOut(dialOut, invalid, d); err != nil {
+		return nil, err
+	}
+	if c.ListenAddr == "" && !c.DialOutEnabled() {
+		return nil, invalid("listen", fmt.Errorf("listen may be empty (no dial-in) only with dial-out set"))
+	}
 	return c, nil
 }
+
+// loadDialOut parses and checks the dial-out settings. They are only checked
+// when dial-out is on. The security mode follows from which files are set:
+// dial-out-ca alone is TLS, with dial-out-cert and dial-out-key it is mutual
+// TLS, and plaintext needs dial-out-insecure, so a forgotten setting never
+// downgrades the connection silently. The files are read by -check-config and
+// at startup, not here.
+func (c *Config) loadDialOut(servers string, invalid func(string, error) error, d loadDeps) error {
+	c.DialOut = splitCSV(servers)
+	if !c.DialOutEnabled() {
+		return nil
+	}
+	for _, s := range c.DialOut {
+		if _, _, err := net.SplitHostPort(s); err != nil {
+			return invalid("dial-out", fmt.Errorf("invalid dial-out server %q (want host:port): %w", s, err))
+		}
+	}
+	files := c.DialOutCA != "" || c.DialOutCert != "" || c.DialOutKey != ""
+	switch {
+	case c.DialOutInsecure && files:
+		return invalid("dial-out-insecure", fmt.Errorf("dial-out-insecure cannot be combined with dial-out-ca, dial-out-cert or dial-out-key"))
+	case (c.DialOutCert == "") != (c.DialOutKey == ""):
+		return invalid("dial-out-cert", fmt.Errorf("dial-out-cert and dial-out-key must be set together"))
+	case c.DialOutCert != "" && c.DialOutCA == "":
+		return invalid("dial-out-ca", fmt.Errorf("dial-out-cert needs dial-out-ca to verify the tunnel server"))
+	case !c.DialOutInsecure && c.DialOutCA == "":
+		return invalid("dial-out-ca", fmt.Errorf("dial-out needs dial-out-ca (TLS), or dial-out-insecure for plaintext"))
+	}
+	if c.DialOutKeepalive < minDialOutKeepalive {
+		return invalid("dial-out-keepalive", fmt.Errorf("invalid dial-out-keepalive %s (want at least %s)", c.DialOutKeepalive, minDialOutKeepalive))
+	}
+	if c.DialOutTargetID == "" {
+		h, err := d.hostname()
+		if err != nil || h == "" {
+			return invalid("dial-out-target-id", fmt.Errorf("dial-out-target-id is not set and the hostname is unavailable: %v", err))
+		}
+		c.DialOutTargetID = h
+	}
+	// Relative files are in the data folder, like tls-cert.
+	c.DialOutCA = resolveIn(c.DataDir, c.DialOutCA)
+	c.DialOutCert = resolveIn(c.DataDir, c.DialOutCert)
+	c.DialOutKey = resolveIn(c.DataDir, c.DialOutKey)
+	return nil
+}
+
+// DialOutEnabled reports whether any tunnel server is configured.
+func (c *Config) DialOutEnabled() bool { return len(c.DialOut) > 0 }
+
+// DialOutMutualTLS reports whether zf-gnmi presents a client certificate to the
+// tunnel servers.
+func (c *Config) DialOutMutualTLS() bool { return c.DialOutCert != "" && c.DialOutKey != "" }
 
 // applyConfigFile loads the config file in the data folder, if there is one,
 // and sets each of its values on fs, except for test flags given on the command

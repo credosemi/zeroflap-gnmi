@@ -57,6 +57,7 @@ The [monitoring stack](monitoring.md) runs the same simulator with 64 modules (`
 | `internal/collector` | Workers, routines, jobs' tasks, transports (`transport_*.go`), CDB (`cdb.go`), discovery |
 | `internal/gnmiserver` | The gNMI service |
 | `internal/gnoiserver`, `internal/fwimage`, `internal/fwcache` | gNOI File for firmware uploads; image parsing and checks; the uploaded-image cache |
+| `internal/dialout` | Dial-out: OpenConfig gRPC tunnel clients, served by the same gRPC server |
 | `internal/store`, `internal/persist` | In-memory data; `state.db` |
 | `internal/jobs`, `internal/linkstate`, `internal/model` | Job registry; per-interface view; shared types |
 | `internal/config`, `internal/runtimecfg`, `internal/lockfile`, `internal/logging` | Settings; Go runtime limits; single-instance lock; logging |

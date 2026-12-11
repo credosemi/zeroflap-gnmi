@@ -46,9 +46,10 @@ func TestAutoShutdownDefault(t *testing.T) {
 // testDeps makes workDir the working directory.
 func testDeps(workDir string) loadDeps {
 	return loadDeps{
-		workDir: func() (string, error) { return workDir, nil },
-		euid:    os.Geteuid(),
-		stderr:  io.Discard,
+		workDir:  func() (string, error) { return workDir, nil },
+		hostname: func() (string, error) { return "test-host", nil },
+		euid:     os.Geteuid(),
+		stderr:   io.Discard,
 	}
 }
 
@@ -136,7 +137,11 @@ func TestNonTestFlagRejected(t *testing.T) {
 		}
 	}
 	for _, name := range testFlags {
-		if _, err := loadWith(t, "-"+name+"="+testFlagValue(name)); err != nil {
+		args := []string{"-" + name + "=" + testFlagValue(name)}
+		if name == "dial-out" { // dial-out alone has no security mode
+			args = append(args, "-dial-out-insecure")
+		}
+		if _, err := loadWith(t, args...); err != nil {
 			t.Errorf("test flag -%s rejected: %v", name, err)
 		}
 	}
@@ -153,6 +158,10 @@ func testFlagValue(name string) string {
 		return "2"
 	case "sonic-firmware-port-toggle", "sonic-firmware-pause-dom", "cumulus-firmware-commit-before-reset":
 		return "false"
+	case "dial-out-insecure":
+		return "true"
+	case "dial-out":
+		return "127.0.0.1:57401"
 	case "mem-limit":
 		return "64MiB"
 	case "log-level":
@@ -393,5 +402,68 @@ func TestFirmwareSettings(t *testing.T) {
 		if _, err := loadWith(t, args...); err == nil {
 			t.Errorf("Load(%v) expected an error", args)
 		}
+	}
+}
+
+func TestDialOutDefaults(t *testing.T) {
+	c, err := loadWith(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.DialOutEnabled() || c.DialOutTargetID != "" || c.DialOutKeepalive != 5*time.Minute {
+		t.Fatalf("dial-out defaults: %+v", c)
+	}
+}
+
+func TestDialOutModes(t *testing.T) {
+	wd := t.TempDir()
+	writeDataConfig(t, wd, "dial-out: [tunnel1:57401, \"10.0.0.9:57401\"]\n"+
+		"dial-out-ca: ca.pem\ndial-out-cert: client.crt\ndial-out-key: /etc/zf-gnmi/client.key\n")
+	c, err := load(nil, testDeps(wd))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	data := filepath.Join(wd, DataDirName)
+	if !reflect.DeepEqual(c.DialOut, []string{"tunnel1:57401", "10.0.0.9:57401"}) {
+		t.Errorf("DialOut = %v", c.DialOut)
+	}
+	if c.DialOutCA != filepath.Join(data, "ca.pem") || c.DialOutCert != filepath.Join(data, "client.crt") ||
+		c.DialOutKey != "/etc/zf-gnmi/client.key" || !c.DialOutMutualTLS() {
+		t.Errorf("mTLS files: ca %q cert %q key %q", c.DialOutCA, c.DialOutCert, c.DialOutKey)
+	}
+	if c.DialOutTargetID != "test-host" {
+		t.Errorf("DialOutTargetID = %q, want the hostname", c.DialOutTargetID)
+	}
+
+	c, err = loadWith(t, "-dial-out", "t:1", "-dial-out-ca", "ca.pem", "-dial-out-target-id", "sw1")
+	if err != nil || c.DialOutMutualTLS() || c.DialOutTargetID != "sw1" {
+		t.Errorf("TLS only: %+v, %v", c, err)
+	}
+	c, err = loadWith(t, "-dial-out", "t:1", "-dial-out-insecure", "-listen", "")
+	if err != nil || c.ListenAddr != "" || !c.DialOutInsecure {
+		t.Errorf("plaintext, dial-in off: %+v, %v", c, err)
+	}
+}
+
+func TestDialOutInvalid(t *testing.T) {
+	for _, args := range [][]string{
+		{"-dial-out", "t:1"},                          // no security mode
+		{"-dial-out", "nohost", "-dial-out-insecure"}, // not host:port
+		{"-dial-out", "t:1", "-dial-out-insecure", "-dial-out-ca", "ca.pem"},
+		{"-dial-out", "t:1", "-dial-out-ca", "ca.pem", "-dial-out-cert", "c.crt"}, // cert without key
+		{"-dial-out", "t:1", "-dial-out-cert", "c.crt", "-dial-out-key", "c.key"}, // mTLS without CA
+		{"-listen", ""}, // no dial-in and no dial-out
+	} {
+		if _, err := loadWith(t, args...); err == nil {
+			t.Errorf("Load(%v) expected an error", args)
+		}
+	}
+	if _, err := loadWithFile(t, "dial-out: t:1\ndial-out-insecure: true\ndial-out-keepalive: 1s\n"); err == nil {
+		t.Error("a keepalive below 10s must be rejected")
+	}
+	d := testDeps(t.TempDir())
+	d.hostname = func() (string, error) { return "", nil }
+	if _, err := load([]string{"-dial-out", "t:1", "-dial-out-insecure"}, d); err == nil {
+		t.Error("no hostname and no dial-out-target-id must be rejected")
 	}
 }
