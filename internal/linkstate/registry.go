@@ -22,6 +22,9 @@ type Registry struct {
 	mu    sync.Mutex
 	links map[string]*model.LinkState
 	modes map[string]model.OperationMode // per-interface operation_mode
+	// modeDefault is the mode of an interface nobody has set: ModeDefault, or
+	// staging when the collector is managed.
+	modeDefault model.OperationMode
 	// asd holds operator-set desired auto-shutdown values; an interface absent
 	// from it gets asdDefault.
 	asd        map[string]model.AutoShutdown
@@ -32,11 +35,12 @@ type Registry struct {
 // New returns an empty registry.
 func New() *Registry {
 	return &Registry{
-		links:      make(map[string]*model.LinkState),
-		modes:      make(map[string]model.OperationMode),
-		asd:        make(map[string]model.AutoShutdown),
-		asdDefault: model.ASDDisabled,
-		now:        time.Now,
+		links:       make(map[string]*model.LinkState),
+		modes:       make(map[string]model.OperationMode),
+		modeDefault: model.ModeDefault,
+		asd:         make(map[string]model.AutoShutdown),
+		asdDefault:  model.ASDDisabled,
+		now:         time.Now,
 	}
 }
 
@@ -156,8 +160,17 @@ func (r *Registry) SetInventory(iface string, inv model.ModuleInventory) {
 	ls.Updated = r.now()
 }
 
-// Mode returns the operation_mode for an interface, defaulting to ModeDefault
-// when it has not been set.
+// SetOnboarding records iface's managed-mode onboarding status.
+func (r *Registry) SetOnboarding(iface string, o model.Onboarding) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	ls := r.linkLocked(iface)
+	ls.Onboarding = o
+	ls.Updated = r.now()
+}
+
+// Mode returns the operation_mode for an interface, defaulting to the
+// registry's default mode (SetModeDefault) when it has not been set.
 func (r *Registry) Mode(iface string) model.OperationMode {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -168,7 +181,15 @@ func (r *Registry) modeLocked(iface string) model.OperationMode {
 	if m, ok := r.modes[iface]; ok {
 		return m
 	}
-	return model.ModeDefault
+	return r.modeDefault
+}
+
+// SetModeDefault sets the mode of interfaces nobody has set: staging when the
+// collector is managed, ModeDefault otherwise.
+func (r *Registry) SetModeDefault(m model.OperationMode) {
+	r.mu.Lock()
+	r.modeDefault = m
+	r.mu.Unlock()
 }
 
 // SetAutoShutdownDefault sets the desired auto-shutdown value for interfaces

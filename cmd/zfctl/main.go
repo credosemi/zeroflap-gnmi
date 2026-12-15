@@ -1184,15 +1184,34 @@ type linkState struct {
 	// what its module last reported (enabled|disabled|unsupported; "" unknown).
 	ASDDesired string `json:"auto_shutdown_desired,omitempty"`
 	ASDActual  string `json:"auto_shutdown_actual,omitempty"`
-	Dport      int    `json:"dport"`
-	Target          string `json:"target,omitempty"`
-	Side            string `json:"side,omitempty"`
+	// Onboarding is managed-mode onboarding's status for the interface's
+	// module; nil from an unmanaged server or before a module is seen.
+	Onboarding *onboarding `json:"onboarding,omitempty"`
+	Dport      int         `json:"dport"`
+	Target     string      `json:"target,omitempty"`
+	Side       string      `json:"side,omitempty"`
 	// Last periodic routine of each kind on this interface, run by its worker.
 	Telemetry *routineResult `json:"telemetry,omitempty"`
 	EventLog  *routineResult `json:"event_log,omitempty"`
 	TimeSync  *routineResult `json:"time_sync,omitempty"`
 	// AutoShutdown is the last auto-shutdown check (read, and rewrite if needed).
 	AutoShutdown *routineResult `json:"auto_shutdown,omitempty"`
+}
+
+// onboarding is where an interface's module is in managed-mode onboarding.
+type onboarding struct {
+	State  string `json:"state"` // pending | running | done | failed | skipped
+	At     string `json:"at,omitempty"`
+	Serial string `json:"serial,omitempty"`
+	Reason string `json:"reason,omitempty"`
+	Job    int64  `json:"job,omitempty"`
+}
+
+func (l *linkState) onboard() *onboarding {
+	if l.Onboarding == nil {
+		l.Onboarding = &onboarding{}
+	}
+	return l.Onboarding
 }
 
 // routineResult is how an interface's last periodic routine of one kind went.
@@ -1354,6 +1373,16 @@ func parseLinkStates(notifs []*gpb.Notification) []linkState {
 				ls.ASDDesired = v.GetStringVal()
 			case "auto-shutdown-actual":
 				ls.ASDActual = v.GetStringVal()
+			case "onboarding-state":
+				ls.onboard().State = v.GetStringVal()
+			case "onboarding-at":
+				ls.onboard().At = v.GetStringVal()
+			case "onboarding-serial":
+				ls.onboard().Serial = v.GetStringVal()
+			case "onboarding-reason":
+				ls.onboard().Reason = v.GetStringVal()
+			case "onboarding-job":
+				ls.onboard().Job, _ = strconv.ParseInt(v.GetStringVal(), 10, 64)
 			case "fault-cause":
 				n := int(v.GetIntVal())
 				ls.FaultCause = &n
@@ -2406,16 +2435,19 @@ type jobRow struct {
 	Scope      string `json:"scope"`
 	State      string `json:"state"`
 	Disruptive bool   `json:"disruptive"` // may take links down or change how modules run
-	Total      int    `json:"total"`
-	Active     int    `json:"active"`
-	Succeeded  int    `json:"succeeded"`
-	Failed     int    `json:"failed"`
-	Blocked    int    `json:"blocked"`
-	Canceled   int    `json:"canceled"`
-	Detail     string `json:"detail,omitempty"`
-	Stdout     string `json:"stdout,omitempty"`
-	Started    string `json:"started,omitempty"`
-	Updated    string `json:"updated,omitempty"`
+	// Origin is who started the job: operator, or automatic (a managed
+	// server's onboarding). "" from servers that predate the leaf.
+	Origin    string `json:"origin,omitempty"`
+	Total     int    `json:"total"`
+	Active    int    `json:"active"`
+	Succeeded int    `json:"succeeded"`
+	Failed    int    `json:"failed"`
+	Blocked   int    `json:"blocked"`
+	Canceled  int    `json:"canceled"`
+	Detail    string `json:"detail,omitempty"`
+	Stdout    string `json:"stdout,omitempty"`
+	Started   string `json:"started,omitempty"`
+	Updated   string `json:"updated,omitempty"`
 	// Interfaces is the per-interface breakdown. The server sends it only for a
 	// single-job read (jobs --id), never for the job list.
 	Interfaces []jobIfaceRow `json:"interfaces,omitempty"`
@@ -2602,6 +2634,8 @@ func parseJobs(notifs []*gpb.Notification) []jobRow {
 				j.State = v.GetStringVal()
 			case "disruptive":
 				j.Disruptive = v.GetBoolVal()
+			case "origin":
+				j.Origin = v.GetStringVal()
 			case "total":
 				j.Total = int(v.GetIntVal())
 			case "active":
@@ -2679,11 +2713,11 @@ func renderJobs(jobs []jobRow, asJSON bool) {
 		return
 	}
 	if len(jobs) == 0 {
-		fmt.Println("(no jobs yet — operator actions are recorded here)")
+		fmt.Println("(no jobs yet — operator actions and the server's onboarding are recorded here)")
 		return
 	}
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, "ID\tKIND\tSCOPE\tSTATE\tPROGRESS\tRESULTS\tSTARTED\tDURATION\tDETAIL")
+	fmt.Fprintln(w, "ID\tKIND\tORIGIN\tSCOPE\tSTATE\tPROGRESS\tRESULTS\tSTARTED\tDURATION\tDETAIL")
 	for _, j := range jobs {
 		detail := j.Detail
 		if detail == "" {
@@ -2694,15 +2728,24 @@ func renderJobs(jobs []jobRow, asJSON bool) {
 		if j.Disruptive {
 			kind += " (disruptive)"
 		}
-		fmt.Fprintf(w, "%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
-			j.ID, kind, scope[0], j.State, jobProgress(j), jobResults(j),
+		fmt.Fprintf(w, "%d\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
+			j.ID, kind, jobOrigin(j), scope[0], j.State, jobProgress(j), jobResults(j),
 			shortTime(j.Started), jobDuration(j), detail)
 		// A long interface list continues on its own lines under SCOPE.
 		for _, more := range scope[1:] {
-			fmt.Fprintf(w, "\t\t%s\t\t\t\t\t\t\n", more)
+			fmt.Fprintf(w, "\t\t\t%s\t\t\t\t\t\t\n", more)
 		}
 	}
 	_ = w.Flush()
+}
+
+// jobOrigin is a job's ORIGIN cell: operator or automatic, "-" from a server
+// that predates the leaf.
+func jobOrigin(j jobRow) string {
+	if j.Origin == "" {
+		return "-"
+	}
+	return j.Origin
 }
 
 // scopeWidth is the widest a SCOPE cell grows before its interface list wraps.
@@ -2915,7 +2958,7 @@ func renderJob(j jobRow, asJSON, showIfaces bool) {
 		_ = enc.Encode(j)
 		return
 	}
-	fmt.Printf("job #%d  %s  scope=%s\n", j.ID, j.Kind, strings.Join(wrapScope(j.Scope, 80), "\n  "))
+	fmt.Printf("job #%d  %s  origin=%s  scope=%s\n", j.ID, j.Kind, jobOrigin(j), strings.Join(wrapScope(j.Scope, 80), "\n  "))
 	fmt.Printf("state=%s  progress=%s  links=%d (active %d, ok %d, failed %d, blocked %d, canceled %d)\n",
 		j.State, jobProgress(j), j.links(), j.Active, j.Succeeded, j.Failed, j.Blocked, j.Canceled)
 	if j.Detail != "" {
@@ -3004,7 +3047,7 @@ func renderLinks(states []linkState, asJSON bool) {
 		return
 	}
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-	fmt.Fprintln(w, "INTERFACE\tPORT\tMODE\tMODULE\tSTATE\tOPERATION\tAT")
+	fmt.Fprintln(w, "INTERFACE\tPORT\tMODE\tMODULE\tONBOARD\tSTATE\tOPERATION\tAT")
 	for _, l := range states {
 		op := l.Operation
 		if op == "" {
@@ -3014,10 +3057,24 @@ func renderLinks(states []linkState, asJSON bool) {
 		if mode == "" {
 			mode = "-"
 		}
-		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
-			l.Interface, portColumn(l), mode, moduleColumn(l), l.State, op, linkPosition(l))
+		fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
+			l.Interface, portColumn(l), mode, moduleColumn(l), onboardColumn(l), l.State, op, linkPosition(l))
 	}
 	_ = w.Flush()
+}
+
+// onboardColumn is an interface's ONBOARD cell: its onboarding state, with the
+// reason for a failed or skipped one; "-" when the server is not managed or
+// has not seen a ready module there.
+func onboardColumn(l linkState) string {
+	o := l.Onboarding
+	if o == nil || o.State == "" {
+		return "-"
+	}
+	if o.Reason != "" && (o.State == "failed" || o.State == "skipped") {
+		return o.State + " (" + o.Reason + ")"
+	}
+	return o.State
 }
 
 // renderInventory prints the per-interface physical module identity table (or

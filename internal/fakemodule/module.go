@@ -51,6 +51,13 @@ type Module struct {
 	SetTimeTarget int   `json:"set_time_target"`
 	SetTimeNs     int64 `json:"set_time_ns"`
 
+	// Counter-reset bookkeeping: ResetCount counts reset-counter commands
+	// addressed to this module's own end, RemoteResetCount those addressed to
+	// the far end (the remote byte set). Local and remote share one set of
+	// counters here, so this is how a test tells them apart.
+	ResetCount       int `json:"reset_count"`
+	RemoteResetCount int `json:"remote_reset_count"`
+
 	// Auto-shutdown. A 2.x module keeps the setting in AutoShutdown (CMD
 	// 0x8005; ASDConfigCount counts configure commands, NoAutoShutdown makes
 	// the module reject 0x8005 as unknown); a 1.x module in Lower[65] bit 0,

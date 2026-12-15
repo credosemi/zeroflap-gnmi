@@ -577,6 +577,21 @@ func linkStateNotifications(states []model.LinkState) []*gpb.Notification {
 		if ls.AutoShutdownActual != "" {
 			b.add(leaf("auto-shutdown-actual"), strVal(string(ls.AutoShutdownActual)))
 		}
+		if o := ls.Onboarding; o.State != "" {
+			b.add(leaf("onboarding-state"), strVal(string(o.State)))
+			if !o.At.IsZero() {
+				b.add(leaf("onboarding-at"), strVal(o.At.UTC().Format(time.RFC3339Nano)))
+			}
+			if o.Serial != "" {
+				b.add(leaf("onboarding-serial"), strVal(o.Serial))
+			}
+			if o.Reason != "" {
+				b.add(leaf("onboarding-reason"), strVal(o.Reason))
+			}
+			if o.Job != 0 {
+				b.add(leaf("onboarding-job"), strVal(strconv.FormatInt(o.Job, 10)))
+			}
+		}
 		if ls.Dport >= 0 {
 			b.add(leaf("dport"), strVal(strconv.Itoa(ls.Dport)))
 		}
@@ -756,6 +771,11 @@ func jobsNotifications(jobs []model.Job, withInterfaces bool) []*gpb.Notificatio
 		b.add(leaf("scope"), strVal(j.Scope))
 		b.add(leaf("state"), strVal(string(j.State)))
 		b.add(leaf("disruptive"), boolVal(j.Disruptive))
+		jobOrigin := j.Origin
+		if jobOrigin == "" {
+			jobOrigin = model.OriginOperator
+		}
+		b.add(leaf("origin"), strVal(string(jobOrigin)))
 		b.add(leaf("total"), intVal(int64(j.Counts.Total)))
 		b.add(leaf("active"), intVal(int64(j.Counts.Active)))
 		b.add(leaf("succeeded"), intVal(int64(j.Counts.Succeeded)))

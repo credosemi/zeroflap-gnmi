@@ -44,6 +44,7 @@ func (s *Server) getStateStore() (*gpb.GetResponse, error) {
 //	state-store/cursor[interface=…][target=…][module=…]/{uid,serial,remote-serial}
 //	state-store/mode[interface=…]/mode
 //	state-store/auto-shutdown[interface=…]/desired
+//	state-store/onboarded[serial=…]/{interface,part-number,at,last-seen,canceled,adopted,failed,reason}
 func stateStoreNotifications(d model.StateDump) []*gpb.Notification {
 	ts := time.Now().UnixNano()
 	root := []*gpb.PathElem{{Name: "state-store"}}
@@ -73,6 +74,22 @@ func stateStoreNotifications(d model.StateDump) []*gpb.Notification {
 			"interface": a.Interface}})
 		b := &updateBuilder{}
 		b.add(leaf("desired"), strVal(string(a.Desired)))
+		notifs = append(notifs, &gpb.Notification{Timestamp: ts, Prefix: &gpb.Path{Origin: origin, Elem: elem}, Update: b.updates})
+	}
+	for _, o := range d.Onboarded {
+		elem := append(append([]*gpb.PathElem{}, root...), &gpb.PathElem{Name: "onboarded", Key: map[string]string{
+			"serial": o.Serial}})
+		b := &updateBuilder{}
+		b.add(leaf("interface"), strVal(o.Interface))
+		b.add(leaf("part-number"), strVal(o.PartNumber))
+		b.add(leaf("at"), strVal(o.At.UTC().Format(time.RFC3339Nano)))
+		b.add(leaf("last-seen"), strVal(o.LastSeen.UTC().Format(time.RFC3339Nano)))
+		b.add(leaf("canceled"), boolVal(o.Canceled))
+		b.add(leaf("adopted"), boolVal(o.Adopted))
+		b.add(leaf("failed"), boolVal(o.Failed))
+		if o.Reason != "" {
+			b.add(leaf("reason"), strVal(o.Reason))
+		}
 		notifs = append(notifs, &gpb.Notification{Timestamp: ts, Prefix: &gpb.Path{Origin: origin, Elem: elem}, Update: b.updates})
 	}
 	return notifs

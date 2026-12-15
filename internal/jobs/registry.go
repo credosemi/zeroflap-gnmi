@@ -1,7 +1,7 @@
-// Package jobs tracks the collector's units of work — operator-initiated (user)
-// actions and periodic (background) routines — for the job view. Active jobs are
-// always retained; finished jobs are kept as a bounded per-type history so the
-// high-frequency background routines cannot grow the store without bound.
+// Package jobs tracks the collector's units of work for the job view: operator
+// actions, and the jobs a managed collector starts on its own (onboarding).
+// Periodic routines are not jobs. Active jobs are always retained; finished
+// jobs share one bounded history.
 package jobs
 
 import (
@@ -39,8 +39,19 @@ func New(max int) *Registry {
 	}
 }
 
-// Start records a new job in the given non-terminal state and returns its id.
+// Start records a new operator job in the given non-terminal state and returns
+// its id.
 func (r *Registry) Start(kind model.OpKind, scope string, state model.OpState) int64 {
+	return r.start(kind, scope, state, model.OriginOperator)
+}
+
+// StartAutomatic records a job the collector started on its own (onboarding),
+// already running, and returns its id.
+func (r *Registry) StartAutomatic(kind model.OpKind, scope string) int64 {
+	return r.start(kind, scope, model.OpRunning, model.OriginAutomatic)
+}
+
+func (r *Registry) start(kind model.OpKind, scope string, state model.OpState, origin model.JobOrigin) int64 {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.seq++
@@ -51,6 +62,7 @@ func (r *Registry) Start(kind model.OpKind, scope string, state model.OpState) i
 		Kind:    kind,
 		Scope:   scope,
 		State:   state,
+		Origin:  origin,
 		Started: now,
 		Updated: now,
 	}

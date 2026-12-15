@@ -34,7 +34,7 @@ make sim     # dist/{zf-gnmi,zfctl,mlxreg-sim,zf-gnmi-simsysfs}
 # or the sysfs transport (a separate build; production builds never contain the fake modules)
 ./dist/zf-gnmi-simsysfs -access sysfs -listen :9339 -module-range 0-3 &
 
-./dist/zfctl state set-mode all staging
+./dist/zfctl state                    # managed (the default): staging, each module onboarded
 ./dist/zfctl telemetry
 ```
 

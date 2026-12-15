@@ -174,16 +174,7 @@ func (c *Collector) runClearEventLogs(ctx context.Context, id int64, scope model
 						Reason: "canceled by operator", Stdout: label + ": canceled"})
 					continue
 				}
-				w.at(l.dport, l.target, "")
-				e := w.tx(ctx, func() error {
-					if err := sess.clearEventLog(ctx, l.remote, l.dport, c.cfg.Attempts); err != nil {
-						return err
-					}
-					w.resetEventCursor(elogKey{iface: iface, target: l.target, module: l.module})
-					c.store.DeleteEvents(iface, l.target, l.module)
-					return nil
-				})
-				if e != nil {
+				if e := w.clearEventLogLink(ctx, sess, l); e != nil {
 					tally.fail(e)
 					c.jobsReg.Record(id, jobs.Result{Iface: iface, Outcome: model.OutcomeFailed, FromActive: true,
 						Reason: label + ": " + e.Error(), Stdout: label + ": failed: " + e.Error()})
@@ -211,6 +202,23 @@ func (c *Collector) runClearEventLogs(ctx context.Context, id int64, scope model
 	}
 	c.log.Info("clear-eventlogs complete", "completed", completed, "failed", failed, "blocked", blocked)
 	return completed, failed, blocked
+}
+
+// clearEventLogLink clears one module's event log, all three ways clients rely
+// on: it wipes the device log, resets the collector's cursor so the next
+// capture reads from the oldest entry, and deletes the entries the store
+// serves. It runs on the worker, as one bus transaction.
+func (w *moduleWorker) clearEventLogLink(ctx context.Context, sess *cdbSession, l moduleLink) error {
+	c := w.c
+	w.at(l.dport, l.target, "")
+	return w.tx(ctx, func() error {
+		if err := sess.clearEventLog(ctx, l.remote, l.dport, c.cfg.Attempts); err != nil {
+			return err
+		}
+		w.resetEventCursor(elogKey{iface: w.iface, target: l.target, module: l.module})
+		c.store.DeleteEvents(w.iface, l.target, l.module)
+		return nil
+	})
 }
 
 // RunRoutine runs one periodic routine (telemetry, event-log capture, time sync

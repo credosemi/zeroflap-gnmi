@@ -63,7 +63,8 @@ There is no scheduler and no daemon-wide "sweep". Each worker runs four **routin
 - Intervals are **start-to-start** and never stack: a routine that overruns is followed by exactly one more, right
   away, never a catch-up burst.
 - Each module's first run is staggered across the first interval, so a switch's reads spread out instead of arriving
-  in a burst.
+  in a burst. The exception is time sync: a module seen becoming ready may have lost its clock (a switch reboot resets
+  every module), so it is synced at once.
 - `zfctl schedules enable/disable` flips a switch the workers read (in memory only; restarts restore the defaults).
   An interval of `0` disables a schedule.
 - The same routine bodies run on demand as jobs (`zfctl telemetry read`, `eventlogs capture`, `time sync`,
@@ -77,13 +78,36 @@ There is no scheduler and no daemon-wide "sweep". Each worker runs four **routin
 
 Routines are not jobs: their outcome is recorded per interface (`zfctl state`) and in the one-minute log summary.
 
+**Onboarding** ([behavior](zfctl.md#onboarding)) is the one job the server starts itself, with origin `automatic`. It
+runs inline on the module's worker, which can't queue work onto its own queue:
+
+- **Trigger:** a module becomes ready with a serial that isn't in the onboarded ledger, on a collecting interface.
+- **Gating:** until it finishes, the worker holds telemetry and event capture for that module and publishes an
+  `onboarding` placeholder.
+- **Steps:** a time sync (counted as that routine's run), then a counter reset on both sides of the local end, then
+  of each far end (`onboard-far-end`, when `targets` has `Remote`), whatever `sides` says. Only the local end decides
+  the outcome: a far end that misses the sync or a clear is a failed link in a completed job. A 2.x module has no
+  remote-only command, so if local + all remotes fails it syncs the local end alone.
+- **Owed far ends:** a far end not cleared is recorded on the serial's ledger entry. The telemetry pass that first
+  sees it up clears it (with a best-effort time sync), retried at most once a minute until it takes.
+- **Failures:** retried with doubling backoff, capped at `time-sync-interval`. A job still pending 10 minutes after
+  its first attempt (failing, or blocked by mode or readiness) ends failed and is recorded in the ledger as `failed`.
+- **Upgrades adopt:** a `state.db` with a schema version but no ledger was written before managed mode. On that
+  start, each worker records the module it first finds ready as `adopted`, with no job, even with `managed` off. A
+  worker stops adopting once its cage's cable changes or the cage is empty.
+
 ## Delivery and state
 
 - **The store** holds the latest sample per link (history belongs in Prometheus), a bounded buffer of recent event-log
   entries per module, and firmware readings. When a worker stores a new entry or a changed reading, the store signals
   every open ON_CHANGE stream, and each stream sends what it has not sent yet.
-- **Persistence** is deliberately minimal: `state.db` holds only operation modes and event-log cursors, so a restart
-  resumes collection without re-reading every module's log backlog. Everything else rebuilds from the hardware.
+- **Persistence** is deliberately minimal: `state.db` holds only what can't be rebuilt from the hardware:
+  - operation modes and desired auto-shutdown values;
+  - event-log cursors, so a restart resumes collection without re-reading every module's log backlog;
+  - the onboarded-module ledger, keyed by serial. An entry not seen for 30 days is pruned unless its interface still
+    holds that serial; pruning starts a day after startup, so downtime doesn't age entries out.
+
+  Everything else rebuilds from the hardware.
 
 ## Being a quiet tenant
 

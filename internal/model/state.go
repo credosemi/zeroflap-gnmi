@@ -1,5 +1,7 @@
 package model
 
+import "time"
+
 // StateDump is the contents of the on-disk state store
 // (zf-gnmi-data/state.db): the event-log cursors and operator-set interface
 // modes that survive a restart. Path is empty when the daemon runs without a
@@ -9,6 +11,20 @@ type StateDump struct {
 	Cursors      []CursorEntry       `json:"cursors"`
 	Modes        []ModeEntry         `json:"modes"`
 	AutoShutdown []AutoShutdownEntry `json:"auto_shutdown"`
+	Onboarded    []OnboardedEntry    `json:"onboarded"`
+}
+
+// OnboardedEntry is one module serial in the managed-mode onboarding ledger.
+type OnboardedEntry struct {
+	Serial     string    `json:"serial"`
+	Interface  string    `json:"interface"`
+	PartNumber string    `json:"part_number"`
+	At         time.Time `json:"at"`
+	LastSeen   time.Time `json:"last_seen"`
+	Canceled   bool      `json:"canceled,omitempty"`
+	Adopted    bool      `json:"adopted,omitempty"`
+	Failed     bool      `json:"failed,omitempty"`
+	Reason     string    `json:"reason,omitempty"`
 }
 
 // AutoShutdownEntry is one persisted operator-set desired auto-shutdown

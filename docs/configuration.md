@@ -27,6 +27,8 @@ tarball); with no file, the compiled defaults apply.
 | `target` | `Local,Remote` | Link ends to collect |
 | `sides` | `Media,Host` | SerDes sides to collect |
 | `dports` | per module | Force a datapath list instead of deriving it from the module |
+| `managed` | `true` | [Onboard](zfctl.md#onboarding) each new module and start interfaces nobody has set in `staging`. `false` starts them in `provisioning` and onboards nothing |
+| `onboard-far-end` | `true` | Onboarding also clears the far ends (when `targets` has `Remote`). Set `false` on one switch of a switch-to-switch link, so only the other clears it |
 | `poll-interval` | `15s` | Telemetry schedule |
 | `event-log-interval` | `10m` | Event-log capture schedule; `0` disables |
 | `time-sync-interval` | `1h` | Module clock sync schedule; `0` disables |

@@ -43,6 +43,14 @@
 # dial-out-key: tunnel-client.key
 # dial-out-keepalive: 5m
 
+# Managed mode: onboard new modules and start interfaces in staging. false
+# starts them in provisioning and onboards nothing. See docs/zfctl.md.
+# managed: true
+
+# Onboarding also clears the far ends. Set false on one switch of a
+# switch-to-switch link, so only the other clears it.
+# onboard-far-end: true
+
 # Auto-shutdown: a module can shut itself down (CMIS fault, cause 0x26) when it
 # detects an unhealthy condition. It forgets the setting on every reset, so
 # zf-gnmi keeps each interface's desired value (zfctl asd enable|disable)

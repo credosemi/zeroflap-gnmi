@@ -7,8 +7,9 @@ import (
 	"github.com/credosemi/zf-gnmi/internal/persist"
 )
 
-// SetPersist attaches the on-disk state store (event-log cursors and interface
-// modes). Call it before Run; a nil store (the default) runs memory-only.
+// SetPersist attaches the on-disk state store (event-log cursors, interface
+// modes, desired auto-shutdown and the onboarding ledger). Call it before Run;
+// a nil store (the default) runs memory-only.
 func (c *Collector) SetPersist(p *persist.Store) {
 	c.persist = p
 }
@@ -26,7 +27,15 @@ func (c *Collector) restoreState() {
 		c.persistCursors[elogKey{iface: k.Iface, target: k.Target, module: k.Module}] =
 			elogCursor{uid: v.UID, serial: v.Serial, remoteSerial: v.RemoteSerial}
 	}
+	onboarded := c.persist.Onboarded()
+	for sn, o := range onboarded {
+		c.onboarded[sn] = o
+	}
 	c.persistMu.Unlock()
+	c.adoptPresent = c.persist.AdoptPresent()
+	if c.adoptPresent {
+		c.log.Info("state store predates the onboarding ledger: modules in place are adopted, not onboarded")
+	}
 	modes := c.persist.Modes()
 	for iface, m := range modes {
 		c.state.SetMode(iface, m)
@@ -47,7 +56,7 @@ func (c *Collector) restoreState() {
 		}
 	}
 	c.log.Info("restored state", "path", c.persist.Path(), "cursors", len(cursors), "modes", len(modes),
-		"autoShutdown", len(asd))
+		"autoShutdown", len(asd), "onboarded", len(onboarded))
 }
 
 // persistAutoShutdown writes operator-set desired auto-shutdown values through

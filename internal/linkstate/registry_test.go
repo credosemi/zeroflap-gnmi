@@ -163,3 +163,34 @@ func TestSetBusyIdle(t *testing.T) {
 		t.Errorf("idle link = %+v, want idle with cleared operation/type", st)
 	}
 }
+
+// TestSetModeDefault: a managed server's default (staging) applies to every
+// interface the operator has not set; a set mode still wins.
+func TestSetModeDefault(t *testing.T) {
+	r := New()
+	r.SetModeDefault(model.ModeStaging)
+	if got := r.Mode("swp1"); got != model.ModeStaging {
+		t.Errorf("default mode = %q, want staging", got)
+	}
+	r.SetMode("swp1", model.ModeProduction)
+	if got := r.Mode("swp1"); got != model.ModeProduction {
+		t.Errorf("set mode = %q, want production", got)
+	}
+	r.Ensure("swp2")
+	if st, _ := r.Get("swp2"); st.Mode != model.ModeStaging {
+		t.Errorf("snapshot mode = %q, want staging", st.Mode)
+	}
+}
+
+func TestSetOnboarding(t *testing.T) {
+	r := New()
+	o := model.Onboarding{State: model.OnboardDone, Serial: "SN1", Job: 3}
+	r.SetOnboarding("swp1", o)
+	st, ok := r.Get("swp1")
+	if !ok || st.Onboarding != o {
+		t.Errorf("onboarding = %+v (ok %v), want %+v", st.Onboarding, ok, o)
+	}
+	if snap := r.Snapshot(model.OpScope{}); len(snap) != 1 || snap[0].Onboarding != o {
+		t.Errorf("snapshot onboarding = %+v", snap)
+	}
+}

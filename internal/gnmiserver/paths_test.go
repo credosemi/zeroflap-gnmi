@@ -526,3 +526,39 @@ func TestNotificationFlagBitLeaves(t *testing.T) {
 		}
 	}
 }
+
+// TestLinkStateOnboardingLeaves: an interface with onboarding status gets the
+// onboarding leaves (job as a string, like the other counts of link state);
+// an unmanaged one (empty state) gets none.
+func TestLinkStateOnboardingLeaves(t *testing.T) {
+	at := time.Date(2026, 12, 11, 8, 0, 0, 0, time.UTC)
+	n := linkStateNotifications([]model.LinkState{
+		{Interface: "swp1", Dport: -1, Onboarding: model.Onboarding{
+			State: model.OnboardFailed, At: at, Serial: "SN1", Reason: "gave up", Job: 4}},
+		{Interface: "swp2", Dport: -1},
+	})
+	if len(n) != 2 {
+		t.Fatalf("got %d notifications, want 2", len(n))
+	}
+	got := map[string]string{}
+	for _, u := range n[0].GetUpdate() {
+		got[u.GetPath().GetElem()[0].GetName()] = u.GetVal().GetStringVal()
+	}
+	want := map[string]string{
+		"onboarding-state":  "failed",
+		"onboarding-at":     "2026-12-11T08:00:00Z",
+		"onboarding-serial": "SN1",
+		"onboarding-reason": "gave up",
+		"onboarding-job":    "4",
+	}
+	for k, w := range want {
+		if got[k] != w {
+			t.Errorf("%s = %q, want %q", k, got[k], w)
+		}
+	}
+	for name := range leafCounts(n[1]) {
+		if strings.HasPrefix(name, "onboarding-") {
+			t.Errorf("unmanaged interface sent %s", name)
+		}
+	}
+}
