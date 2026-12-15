@@ -45,11 +45,14 @@ Every interface in `module-range` has at least one telemetry row. One with no te
 | `non-credo` | Not a Credo ZeroFlap module; not polled |
 | `low-power`, `powering-up`, `fault`, … | A ZeroFlap module that is not ready |
 | `provisioning`, `down` | Not collected because of its [operation mode](../README.md#bring-up-operation-modes) |
+| `onboarding` | A new module being [onboarded](zfctl.md#onboarding); collected once that finishes |
 
 ### Get-only trees
 
-`credo:/link-state` (each interface's mode, inventory, auto-shutdown setting and last results; what `zfctl state` and `inventory` show),
-`credo:/jobs`, `credo:/schedules`, `credo:/system` (version, daemon status).
+`credo:/link-state` (each interface's mode, inventory, auto-shutdown setting, onboarding (`onboarding-state`, `-at`,
+`-serial`, `-reason`, `-job`; sent only when `managed` is on) and last results; what `zfctl state` and `inventory` show),
+`credo:/jobs` (each job carries `origin`: `operator`, or `automatic` for onboarding), `credo:/schedules`,
+`credo:/system` (version, daemon status).
 
 ## Subscribing
 

@@ -29,7 +29,43 @@ const (
 	// OpSetAutoShutdown is the operator job that records an interface's desired
 	// auto-shutdown setting (bookkeeping; the reconcile routine applies it).
 	OpSetAutoShutdown OpKind = "set-auto-shutdown"
+	// OpOnboard is the automatic job a managed collector runs the first time it
+	// sees a module's serial: sync its time, then clear its local counters,
+	// before its first telemetry and event-log reads.
+	OpOnboard OpKind = "onboard"
 )
+
+// JobOrigin says who started a job: an operator (every job before managed
+// mode) or the collector itself (onboarding).
+type JobOrigin string
+
+const (
+	OriginOperator  JobOrigin = "operator"
+	OriginAutomatic JobOrigin = "automatic"
+)
+
+// OnboardState is where an interface's module is in onboarding. Empty means
+// the collector is not managed, or the module has not been seen ready yet.
+type OnboardState string
+
+const (
+	OnboardPending OnboardState = "pending" // new serial; waits for a collecting mode and a ready module
+	OnboardRunning OnboardState = "running" // the onboard job is working on it (or retrying)
+	OnboardDone    OnboardState = "done"    // onboarded, now or on an earlier run (the serial is in the ledger)
+	OnboardFailed  OnboardState = "failed"  // gave up after retrying; collected anyway, never retried
+	OnboardSkipped OnboardState = "skipped" // not onboarded: no serial, or the operator canceled the job
+)
+
+// Onboarding is an interface's onboarding status: its state, when it last
+// changed, the serial it is about, why it failed or was skipped, and the job
+// working on it (0 when none, or when known only from the ledger).
+type Onboarding struct {
+	State  OnboardState
+	At     time.Time
+	Serial string
+	Reason string
+	Job    int64
+}
 
 // AutoShutdown is a module's autonomous-shutdown (ASD) setting: whether it
 // takes itself to the CMIS fault state (Fault Cause 0x26) when it detects an
@@ -236,7 +272,9 @@ type LinkState struct {
 	AutoShutdown       AutoShutdown
 	AutoShutdownActual AutoShutdown
 	AutoShutdownCheck  RoutineResult
-	Updated            time.Time
+	// Onboarding is where the interface's module is in managed-mode onboarding.
+	Onboarding Onboarding
+	Updated    time.Time
 }
 
 // OpScope selects which interfaces an operation targets or a query returns, plus
@@ -287,6 +325,9 @@ type Job struct {
 	// the label and the gate cannot disagree. An installer reads it to avoid
 	// restarting the daemon in the middle of such work.
 	Disruptive bool
+	// Origin says whether an operator started the job or the collector did
+	// (onboarding).
+	Origin JobOrigin
 }
 
 // InterfaceResult is one interface's share of a job: how many of its links the

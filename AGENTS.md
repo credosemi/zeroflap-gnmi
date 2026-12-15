@@ -25,7 +25,7 @@ configuration, architecture, development). Keep them in step with behavior chang
 | `internal/fwimage`, `internal/fwcache` | Firmware image parsing and checks; the uploaded-image cache in `zf-gnmi-data/firmware/` |
 | `internal/store` | Latest sample per link, event-log ring, firmware: in memory only |
 | `internal/model` | Shared types (`Sample`, `EventLogEntry`, `FirmwareSample`, `Job`, operation modes) |
-| `internal/persist` | bbolt state store in `zf-gnmi-data/state.db`: interface modes, desired auto-shutdown and event-log cursors |
+| `internal/persist` | bbolt state store in `zf-gnmi-data/state.db`: interface modes, desired auto-shutdown, event-log cursors and the onboarded-module ledger |
 | `internal/jobs`, `internal/linkstate` | Job registry; the per-interface view (mode, inventory, routine results) |
 | `internal/config`, `internal/runtimecfg` | Flags, env and `config.yaml`; Go runtime limits |
 | `internal/fakemodule` | Simulated ZeroFlap modules, compiled only into `simsysfs` builds (`make check-prod-deps` enforces this) |
@@ -54,7 +54,8 @@ configuration, architecture, development). Keep them in step with behavior chang
   run it on a new binary before stopping the running one.
 - **Simulator:** `docker build -f deploy/monitoring/Dockerfile -t zf-gnmi-sim .`
   - Run it with `-mlxreg-bin=/usr/local/bin/mlxreg-sim -mst-dev=sim0 -module-range=0-3`.
-  - Then `zfctl state set-mode all staging`; interfaces start in `provisioning` and collect nothing.
+  - Managed (the default), interfaces start in `staging` and each module is onboarded, then collected. With
+    `-managed=false` they start in `provisioning` and collect nothing until `zfctl state set-mode all staging`.
 - **gofmt on a CRLF checkout:** with Windows line endings, `gofmt -l` lists every file. Check formatting on a
   CRLF-stripped copy.
 
@@ -77,7 +78,8 @@ configuration, architecture, development). Keep them in step with behavior chang
 - **Running on a switch:**
   - It finds `zf-gnmi-data/` (`config.yaml`, `state.db`) in its **working directory**, so start it from its install
     directory (`docs/install.md` covers the systemd unit, EOS ProcMgr and the management VRF).
-  - After a restart without `state.db`, run `zfctl state set-mode all staging`.
+  - A restart without `state.db` onboards every module again (clearing its counters) when managed. Unmanaged, run
+    `zfctl state set-mode all staging`.
   - `pkill` (SIGTERM) is a graceful stop: open gNMI streams end at once with `Unavailable` (clients reconnect),
     in-flight Gets and Sets get `stop-timeout` (10 s), and the collector up to 15 s for cleanup. Check `pgrep` before
     starting another copy.
@@ -91,5 +93,10 @@ configuration, architecture, development). Keep them in step with behavior chang
   newest first by Captured At. `credo_eventlog_entry_event_id` still passes through untouched too, for Device Events'
   and Telemetry Events' own Module variable. zf-gnmi streams only entries captured after Telegraf subscribes, so a
   restart doesn't re-send older ones.
+- **Managed mode (`managed`, default on):** onboarding is in `internal/collector/onboard.go`. It runs inline on the
+  module's worker, which can't `fanOut` onto its own queue (that deadlocks). It clears counters at both ends (the
+  switch owns its far ends; `onboard-far-end`), never event logs. A far end it can't reach is owed in the ledger and
+  cleared from the telemetry pass that first sees it up (`settleFarEnds`). The e2e launcher passes `-managed=false` unless a test opts in, so the older
+  tests keep their provisioning and seeded-counter assumptions.
 - **Clearing event logs:** the `event-log/clear` job wipes the device log, resets zf-gnmi's cursor, and deletes those
   entries from what it serves. Clients that keep their own copy rely on all three.

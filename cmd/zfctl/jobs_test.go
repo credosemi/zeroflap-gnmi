@@ -102,3 +102,54 @@ func TestWrapScope(t *testing.T) {
 		}
 	}
 }
+
+func TestParseJobsOrigin(t *testing.T) {
+	n := &gpb.Notification{
+		Prefix: &gpb.Path{Elem: []*gpb.PathElem{{Name: "jobs"}, {Name: "job", Key: map[string]string{"id": "2"}}}},
+		Update: []*gpb.Update{
+			{Path: jobLeaf("kind"), Val: strV("onboard")},
+			{Path: jobLeaf("origin"), Val: strV("automatic")},
+		},
+	}
+	j := parseJobs([]*gpb.Notification{n})[0]
+	if j.Origin != "automatic" || jobOrigin(j) != "automatic" {
+		t.Errorf("origin = %q (cell %q), want automatic", j.Origin, jobOrigin(j))
+	}
+	// A server that predates the leaf sends none: the cell shows "-".
+	if got := jobOrigin(jobRow{}); got != "-" {
+		t.Errorf("origin cell without the leaf = %q, want -", got)
+	}
+}
+
+func TestParseLinkStatesOnboarding(t *testing.T) {
+	n := &gpb.Notification{
+		Prefix: &gpb.Path{Elem: []*gpb.PathElem{
+			{Name: "link-state"}, {Name: "interface", Key: map[string]string{"name": "swp1"}},
+		}},
+		Update: []*gpb.Update{
+			{Path: jobLeaf("onboarding-state"), Val: strV("skipped")},
+			{Path: jobLeaf("onboarding-at"), Val: strV("2026-12-11T08:00:00Z")},
+			{Path: jobLeaf("onboarding-serial"), Val: strV("SN1")},
+			{Path: jobLeaf("onboarding-reason"), Val: strV("canceled")},
+			{Path: jobLeaf("onboarding-job"), Val: strV("4")},
+		},
+	}
+	ls := parseLinkStates([]*gpb.Notification{n})
+	if len(ls) != 1 || ls[0].Onboarding == nil {
+		t.Fatalf("link states = %+v, want one with onboarding", ls)
+	}
+	want := onboarding{State: "skipped", At: "2026-12-11T08:00:00Z", Serial: "SN1", Reason: "canceled", Job: 4}
+	if *ls[0].Onboarding != want {
+		t.Errorf("onboarding = %+v, want %+v", *ls[0].Onboarding, want)
+	}
+	if got := onboardColumn(ls[0]); got != "skipped (canceled)" {
+		t.Errorf("ONBOARD cell = %q, want %q", got, "skipped (canceled)")
+	}
+	// An unmanaged server sends no onboarding leaves.
+	if got := onboardColumn(linkState{}); got != "-" {
+		t.Errorf("ONBOARD cell without onboarding = %q, want -", got)
+	}
+	if got := onboardColumn(linkState{Onboarding: &onboarding{State: "done", Reason: "x"}}); got != "done" {
+		t.Errorf("ONBOARD cell for done = %q, want done", got)
+	}
+}

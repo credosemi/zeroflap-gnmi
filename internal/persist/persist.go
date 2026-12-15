@@ -58,7 +58,10 @@ var (
 	// bucketAutoShutdown holds operator-set desired auto-shutdown values per
 	// interface ("enabled"/"disabled"). A new bucket needs no schema bump.
 	bucketAutoShutdown = []byte("auto_shutdown")
-	keyVersion         = []byte("schema_version")
+	// bucketOnboarded is the managed-mode onboarding ledger: one record per
+	// module serial already onboarded. A new bucket needs no schema bump.
+	bucketOnboarded = []byte("onboarded")
+	keyVersion      = []byte("schema_version")
 )
 
 // openTimeout bounds the wait for bbolt's own file lock. The single-instance
@@ -89,6 +92,9 @@ type Cursor struct {
 type Store struct {
 	db  *bolt.DB
 	log *slog.Logger
+	// adoptPresent: the store predates the onboarding ledger (an install
+	// upgraded from a version without one). See AdoptPresent.
+	adoptPresent bool
 }
 
 // Open opens (creating if needed) <dir>/state.db. A file whose contents cannot
@@ -134,11 +140,13 @@ func open(path string, log *slog.Logger) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	var adopt bool
 	err = db.Update(func(tx *bolt.Tx) error {
 		meta, err := tx.CreateBucketIfNotExists(bucketMeta)
 		if err != nil {
 			return err
 		}
+		hadVersion := meta.Get(keyVersion) != nil
 		if v := meta.Get(keyVersion); v != nil {
 			n, err := strconv.Atoi(string(v))
 			if err != nil {
@@ -155,7 +163,10 @@ func open(path string, log *slog.Logger) (*Store, error) {
 		} else if err := meta.Put(keyVersion, []byte(strconv.Itoa(schemaVersion))); err != nil {
 			return err
 		}
-		for _, b := range [][]byte{bucketCursors, bucketModes, bucketPortRestores, bucketAutoShutdown} {
+		// A store that already has a schema version but no ledger was written by a
+		// version without managed mode: its modules are adopted, not onboarded.
+		adopt = hadVersion && tx.Bucket(bucketOnboarded) == nil
+		for _, b := range [][]byte{bucketCursors, bucketModes, bucketPortRestores, bucketAutoShutdown, bucketOnboarded} {
 			if _, err := tx.CreateBucketIfNotExists(b); err != nil {
 				return err
 			}
@@ -166,7 +177,7 @@ func open(path string, log *slog.Logger) (*Store, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Store{db: db, log: log}, nil
+	return &Store{db: db, log: log, adoptPresent: adopt}, nil
 }
 
 // migrateLocked upgrades a store at version from to schemaVersion inside tx.
@@ -442,10 +453,108 @@ func (s *Store) DeletePortRestores(ports ...string) error {
 	})
 }
 
+// Onboarded is one module serial in the onboarding ledger: the interface and
+// part number it was onboarded on, when, and when the collector last saw it
+// (refreshed while it is present, so a ledger prune drops only serials gone
+// for a long time). Canceled marks a serial the operator canceled the onboard
+// job for: recorded so it is not onboarded again, though nothing was cleared.
+// Adopted marks a serial that was already in place when the install was
+// upgraded to a version with the ledger (AdoptPresent): recorded without
+// onboarding, so its counters keep their history.
+// Failed marks a serial whose onboarding gave up (Reason says why): recorded so
+// it is not retried, by a reset or a restart, once the module is being
+// collected; an operator onboards it by hand if wanted.
+// FarEndsOwed lists the far-end modules onboarding could not reach: each is
+// cleared the first time it is seen up.
+type Onboarded struct {
+	Interface   string    `json:"interface"`
+	PartNumber  string    `json:"part_number"`
+	At          time.Time `json:"at"`
+	LastSeen    time.Time `json:"last_seen"`
+	Canceled    bool      `json:"canceled,omitempty"`
+	Adopted     bool      `json:"adopted,omitempty"`
+	Failed      bool      `json:"failed,omitempty"`
+	Reason      string    `json:"reason,omitempty"`
+	FarEndsOwed []int     `json:"far_ends_owed,omitempty"`
+}
+
+// AdoptPresent reports whether this store predates the onboarding ledger: it
+// had a schema version but no ledger when it was opened, so the install was
+// upgraded from a version without managed mode. The modules already in place
+// then are adopted, entered in the ledger without onboarding, so an upgrade
+// does not clear every module's counters at once. It holds for this run only:
+// the ledger exists from now on. A new store (or one replaced after it could
+// not be read) is a fresh install, and false.
+func (s *Store) AdoptPresent() bool {
+	return s != nil && s.adoptPresent
+}
+
+// Onboarded returns the onboarding ledger, keyed by module serial.
+func (s *Store) Onboarded() map[string]Onboarded {
+	out := map[string]Onboarded{}
+	if s == nil {
+		return out
+	}
+	_ = s.db.View(func(tx *bolt.Tx) error {
+		return tx.Bucket(bucketOnboarded).ForEach(func(k, v []byte) error {
+			var o Onboarded
+			if err := json.Unmarshal(v, &o); err != nil {
+				s.log.Warn("state store: skipping undecodable onboarding record", "serial", string(k), "err", err)
+				return nil
+			}
+			out[string(k)] = o
+			return nil
+		})
+	})
+	return out
+}
+
+// SetOnboarded records ledger entries, keyed by serial, in one transaction.
+func (s *Store) SetOnboarded(recs map[string]Onboarded) error {
+	if s == nil || len(recs) == 0 {
+		return nil
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketOnboarded)
+		for serial, o := range recs {
+			v, err := json.Marshal(o)
+			if err != nil {
+				return err
+			}
+			if err := b.Put([]byte(serial), v); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// DeleteOnboarded drops serials from the ledger (a prune).
+func (s *Store) DeleteOnboarded(serials ...string) error {
+	if s == nil || len(serials) == 0 {
+		return nil
+	}
+	return s.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket(bucketOnboarded)
+		for _, sn := range serials {
+			if err := b.Delete([]byte(sn)); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 // Dump returns the store's contents, sorted, for display.
 func (s *Store) Dump() model.StateDump {
 	d := model.StateDump{Path: s.Path(), Cursors: []model.CursorEntry{}, Modes: []model.ModeEntry{},
-		AutoShutdown: []model.AutoShutdownEntry{}}
+		AutoShutdown: []model.AutoShutdownEntry{}, Onboarded: []model.OnboardedEntry{}}
+	for serial, o := range s.Onboarded() {
+		d.Onboarded = append(d.Onboarded, model.OnboardedEntry{Serial: serial, Interface: o.Interface,
+			PartNumber: o.PartNumber, At: o.At, LastSeen: o.LastSeen, Canceled: o.Canceled, Adopted: o.Adopted,
+			Failed: o.Failed, Reason: o.Reason})
+	}
+	sort.Slice(d.Onboarded, func(i, j int) bool { return d.Onboarded[i].Serial < d.Onboarded[j].Serial })
 	for iface, v := range s.AutoShutdown() {
 		d.AutoShutdown = append(d.AutoShutdown, model.AutoShutdownEntry{Interface: iface, Desired: v})
 	}

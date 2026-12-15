@@ -98,6 +98,16 @@ type moduleWorker struct {
 	// far-end module index, to re-read the firmware of one that comes back
 	// (farend.go).
 	farEnds map[int]*farEnd
+	// onboard is managed-mode onboarding's progress on this module (onboard.go).
+	onboard onboardState
+	// farOwed are the far-end modules of the onboarded module still owed their
+	// onboarding clear, by far-end module index: cleared when first seen up
+	// (onboardFarEnd). Mirrors the ledger entry's FarEndsOwed.
+	farOwed map[int]bool
+	// adoptClosed ends this worker's adoption window (Collector.adoptPresent):
+	// set once the module that was in place has been adopted, or the cage's
+	// cable changed. Worker-owned.
+	adoptClosed bool
 
 	// known is cable's last usable characterization, published for readers off
 	// the worker (a job tallying a module it skipped). nil until first known.
@@ -225,6 +235,10 @@ func (w *moduleWorker) loop(ctx context.Context) {
 			continue
 		default:
 		}
+		// A new module is onboarded before any routine reads it.
+		if w.onboardTick(ctx) {
+			continue
+		}
 		if op, ok := w.dueRoutine(); ok {
 			w.routine(ctx, op)
 			continue
@@ -251,6 +265,9 @@ func (w *moduleWorker) dueRoutine() (model.OpKind, bool) {
 	for _, op := range routineKinds {
 		if !w.c.routineEnabled(op) && !(op == model.OpAutoShutdown && w.asdForced) {
 			continue
+		}
+		if w.onboard.pending && (op == model.OpTelemetry || op == model.OpEventCapture) {
+			continue // nothing is collected before the module is onboarded
 		}
 		at := w.nextRoutine[op]
 		if at.After(now) {
@@ -351,6 +368,13 @@ func (w *moduleWorker) check(ctx context.Context) {
 		w.cursorLoaded = map[elogKey]struct{}{}
 		w.c.deleteInterfaceEventCursors(w.iface)
 		w.c.store.DropInterface(w.iface)
+		// A cable put in after the upgrade is new to this switch: it is
+		// onboarded, not adopted.
+		w.adoptClosed = true
+		w.onboardGone()
+	}
+	if !w.cable.info.present {
+		w.adoptClosed = true // nothing in place to adopt
 	}
 	if before.info != w.cable.info || swapped(before, w.cable) {
 		w.c.log.Info("module", "interface", w.iface, "state", probeLabel(w.iface, inv, false))
@@ -370,6 +394,19 @@ func (w *moduleWorker) check(ctx context.Context) {
 		// interval.
 		w.c.state.SetAutoShutdownActual(w.iface, model.ASDUnknown)
 		w.nextRoutine[model.OpAutoShutdown] = time.Time{}
+		// Managed mode: a serial seen for the first time is onboarded before
+		// it is collected (onboard.go).
+		w.onboardSeen()
+		// A module seen becoming ready may have lost power, and with it its
+		// clock (a switch reboot resets every module), so its event-log
+		// entries would be stamped 1970 until its phased slot up to an
+		// interval away. Sync it now, unless onboarding is about to.
+		if !w.onboard.pending {
+			w.nextRoutine[model.OpSyncTime] = time.Time{}
+		}
+	} else if w.c.cfg.Managed && !w.onboard.pending && w.cable.info.ready() && w.cable.info.serial != "" {
+		// Keep a present module's ledger entry fresh, so a prune never drops it.
+		w.c.onboardedLookup(w.cable.info.serial, w.iface, w.cable.info.partNumber)
 	}
 	w.publishPlaceholder()
 }
@@ -389,6 +426,8 @@ func (w *moduleWorker) publishPlaceholder() {
 		return
 	case !w.cable.info.ready():
 		status = invalidReason(w.cable.info)
+	case w.onboard.pending:
+		status = "onboarding"
 	default:
 		return
 	}

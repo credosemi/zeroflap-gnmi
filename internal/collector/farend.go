@@ -12,7 +12,8 @@
 // seen down is up, a link-up-time went backwards between passes so the link
 // restarted unseen, or the serial changed) and re-reads its firmware right
 // after the pass. There is no firmware schedule: this, the static capture and
-// the operator's `firmware read` are the only reads.
+// the operator's `firmware read` are the only reads. The same pass clears a far
+// end owed its onboarding clear once it is seen up (onboardFarEnd).
 package collector
 
 import (
@@ -44,6 +45,7 @@ type farEnd struct {
 	upTime    map[farLink]int64 // link-up-time last seen per link
 	needsRead bool              // it changed (or its last read failed) and is due a firmware read
 	lastRead  time.Time         // the last firmware read of it, good or bad
+	lastClear time.Time         // the last try at its owed onboarding clear (onboardFarEnd)
 }
 
 // farPass is what one telemetry pass saw of one far-end module.
@@ -103,6 +105,9 @@ func (w *moduleWorker) settleFarEnds(ctx context.Context, info cableInfo, pass m
 			continue
 		}
 		f := w.farEnd(l.module)
+		if p.up && w.farOwed[l.module] && now.Sub(f.lastClear) >= w.c.farEndGap {
+			w.onboardFarEnd(ctx, info, l)
+		}
 		if p.up {
 			back := f.seen && !f.up
 			swapped := f.serial != "" && p.serial != "" && p.serial != f.serial

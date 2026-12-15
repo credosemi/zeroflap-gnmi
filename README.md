@@ -130,7 +130,7 @@ sudo install -m 755 zfctl /usr/local/bin/zfctl
 sudo install -m 644 zf-gnmi.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now zf-gnmi
 
-zfctl state                  # every cage's interface, in provisioning
+zfctl state                  # every cage's interface, in staging, its module onboarded
 ```
 
 zf-gnmi creates `/opt/zf-gnmi/zf-gnmi-data/` for its state on first start and needs no configuration file. If the
@@ -145,13 +145,12 @@ file layout.
 ## Bring-up: operation modes
 
 Every interface has an **operation mode** that decides what zf-gnmi does with it. **A fresh install starts every
-interface in `provisioning`**, which identifies what is plugged in but collects nothing, so the daemon never adds bus
-traffic until you ask it to.
+interface in `staging`** (`provisioning` with `managed: false`).
 
 | Mode | Identifies the module | Collects telemetry, event logs, time sync | Operator actions | Disruptive actions (register writes, firmware run and commit) |
 | --- | --- | --- | --- | --- |
-| `provisioning` (default) | ✅ | ❌ | ✅ | ❌ |
-| `staging` | ✅ | ✅ | ✅ | ❌ |
+| `provisioning` (default with `managed: false`) | ✅ | ❌ | ✅ | ❌ |
+| `staging` (default) | ✅ | ✅ | ✅ | ❌ |
 | `production` | ✅ | ✅ | ✅ | ❌ |
 | `debug` | ✅ | ✅ | ✅ | ✅ |
 | `down` | ❌ | ❌ | only `set-mode` | ❌ |
@@ -159,7 +158,20 @@ traffic until you ask it to.
 `staging` and `production` behave the same today; they exist so you can label interfaces. `down` leaves the module
 completely alone.
 
-Typical bring-up:
+### Managed mode (the default)
+
+zf-gnmi needs no bring-up. The first time it sees a module, it **onboards** it: it syncs the module's clock and
+clears its counters at both ends, then starts collecting. Modules already installed when you upgrade from a version
+without managed mode are left as they are. See [Onboarding](docs/zfctl.md#onboarding).
+
+**The switch owns its cables.** zf-gnmi treats the switch as the owner of every module on its cables, far ends
+included, since it is built for switch-to-NIC networks where the NIC side has no comparable control. Onboarding and
+other destructive actions reach the far end from the switch. On a switch-to-switch link, set `onboard-far-end: false`
+on one of the two switches ([configuration](docs/configuration.md)).
+
+### Unmanaged
+
+Set `managed: false` ([configuration](docs/configuration.md)) to bring interfaces up yourself:
 
 ```bash
 zfctl state                          # every interface, all in provisioning
@@ -172,7 +184,7 @@ Promotion takes effect on each schedule's next run: telemetry within `poll-inter
 `event-log-interval` (10 min), clock sync within `time-sync-interval` (1 h). The `time sync` step matters because a
 module whose clock was never set (new or power-cycled) stamps its event-log entries 1970 until it is synced.
 
-Modes are saved in `state.db` and survive restarts and upgrades.
+Modes you set are saved in `state.db`, survive restarts and upgrades, and win over the default.
 
 ---
 
@@ -216,7 +228,7 @@ cp switches.conf.example switches.conf     # one line per switch: name, host:por
 ./run.sh up
 ```
 
-Then promote the interfaces on each switch, or the dashboards stay empty:
+A switch running with `managed: false` needs its interfaces promoted, or the dashboards stay empty:
 
 ```bash
 ./run.sh zfctl --addr 10.0.0.11:9339 state set-mode all staging   # add --tls-ca certs/… for a TLS switch

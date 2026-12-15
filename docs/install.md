@@ -20,7 +20,7 @@ start:
 | File | Purpose |
 | --- | --- |
 | `zf-gnmi-data/config.yaml` | Settings. Optional: with no file, the compiled defaults apply. See [Changing settings](#changing-settings). |
-| `zf-gnmi-data/state.db` | Interface operation modes and event-log cursors, so a restart resumes where it left off. Deleting it (while stopped) returns every interface to `provisioning` and re-reads event logs from the start. |
+| `zf-gnmi-data/state.db` | Interface operation modes, auto-shutdown settings, event-log cursors and the serials of onboarded modules, so a restart resumes where it left off. Deleting it (while stopped) returns every interface to its default mode, re-reads event logs from the start and, with `managed` on, onboards every module again (clearing its counters). |
 | `zf-gnmi-data/server.crt`, `server.key` | Optional TLS key pair, if you keep it here (paths in `config.yaml` are relative to this folder). |
 | `zf-gnmi-data/firmware/` | Firmware images uploaded for [firmware updates](firmware.md). |
 
@@ -159,7 +159,9 @@ in `zf-gnmi-data/` and name them in `dial-out-cert`, `dial-out-key` and `dial-ou
 ## Check it's working
 
 ```bash
-zfctl --addr switch:9339 state        # should list every cage's interface as provisioning
+zfctl --addr switch:9339 state        # every cage's interface in staging, ONBOARD done once onboarded
+zfctl --addr switch:9339 jobs         # one automatic onboard job per module
 ```
 
-Then bring the interfaces up: see [Bring-up: operation modes](../README.md#bring-up-operation-modes).
+With `managed: false`, every interface is listed as `provisioning` instead: bring the interfaces up yourself, see
+[Bring-up: operation modes](../README.md#bring-up-operation-modes).

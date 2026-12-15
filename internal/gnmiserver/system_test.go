@@ -164,3 +164,40 @@ func TestShutdownEndsStreams(t *testing.T) {
 		t.Errorf("STREAM opened after Shutdown: %v, want Unavailable", err)
 	}
 }
+
+// TestGetJobsOrigin: every job carries origin; a job with no origin set
+// reads as operator.
+func TestGetJobsOrigin(t *testing.T) {
+	fc := &fakeClearer{jobs: []model.Job{
+		{ID: 1, Kind: model.OpOnboard, Scope: "swp1", State: model.OpRunning, Origin: model.OriginAutomatic},
+		{ID: 2, Kind: model.OpClearCounters, Scope: "all", State: model.OpRunning, Origin: model.OriginOperator},
+		{ID: 3, Kind: model.OpClearCounters, Scope: "all", State: model.OpRunning},
+	}}
+	s := New(store.New(), fc)
+	resp, err := s.Get(context.Background(), &gpb.GetRequest{
+		Path: []*gpb.Path{{Elem: []*gpb.PathElem{el("jobs")}}},
+	})
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	got := map[string]string{}
+	for _, n := range resp.GetNotification() {
+		var id string
+		for _, e := range n.GetPrefix().GetElem() {
+			if e.Name == "job" {
+				id = e.Key["id"]
+			}
+		}
+		for _, u := range n.GetUpdate() {
+			if lastElem(u.GetPath()) == "origin" {
+				got[id] = u.GetVal().GetStringVal()
+			}
+		}
+	}
+	want := map[string]string{"1": "automatic", "2": "operator", "3": "operator"}
+	for id, w := range want {
+		if got[id] != w {
+			t.Errorf("job %s origin = %q, want %q", id, got[id], w)
+		}
+	}
+}

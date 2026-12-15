@@ -57,7 +57,8 @@ serves or accepts (a path, leaf, key, action, job kind or Set value) updates the
     and firmware change once.
 - **Get-only views** (`link-state`, `jobs`, `schedules`, `state-store`, `system`, `firmware-images`) are matched by
   path element before telemetry selection, and are never sent on Subscribe. Each job carries `disruptive` (bool), set
-  from the flag that restricts its tasks to `debug` interfaces.
+  from the flag that restricts its tasks to `debug` interfaces, and `origin` (`operator`, or `automatic` for the
+  `onboard` jobs a managed collector starts itself).
 - **Firmware readings** carry `uncommitted` (bool) when both `operational` and `administrative` are known.
 - **Shutdown** (`Server.Shutdown`, called by `main.go` on SIGTERM before `GracefulStop`): every open STREAM and POLL
   subscription ends with `Unavailable`, so a connected client never holds shutdown open. Clients reconnect. In-flight

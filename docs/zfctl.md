@@ -26,12 +26,12 @@ The TLS options are described in [Installing: TLS](install.md#tls). Firmware upd
 
 | Command | Shows |
 | --- | --- |
-| `zfctl state` | Each interface's mode, `port_id`, and its last telemetry / event-log / time-sync results |
+| `zfctl state` | Each interface's mode, `port_id`, its module's onboarding, and its last telemetry / event-log / time-sync results |
 | `zfctl inventory` | Module identity per cage: vendor, part number, serial, telemetry version (`1.x`/`2.x`), breakout fan-out |
 | `zfctl telemetry` | The latest telemetry: link status, rating, SNR, pre/post-FEC, temperature, … |
 | `zfctl eventlogs` | Captured module event-log entries |
 | `zfctl firmware` | Firmware per module: both banks, which image is running and which is committed |
-| `zfctl jobs` | Operator actions, active and recent |
+| `zfctl jobs` | Operator actions and onboardings, active and recent |
 | `zfctl schedules` | The periodic schedules and whether each is enabled |
 | `zfctl asd` | Desired auto-shutdown against what each module reports, the last check, and why it wasn't applied |
 
@@ -98,10 +98,50 @@ zfctl asd check swp1               # read and re-apply now, as a job
 
 `zfctl state` shows a faulted module's cause in the MODULE column (`fault (auto-shutdown)`).
 
+## Onboarding
+
+With `managed` on (the default), zf-gnmi onboards each module the first time it sees its serial: it syncs the
+module's clock, clears its counters at both ends, then collects from it. Onboarded serials are kept in `state.db`,
+so a restart onboards nothing again while a swapped-in module is onboarded like a new one.
+
+A far end that can't be reached (its host off, the link down) doesn't hold onboarding up: it is cleared the first
+time telemetry sees it up, even after a restart. Far ends are left alone with `onboard-far-end: false` or when
+`targets` leaves out `Remote`.
+
+Onboarding leaves alone:
+
+- **Event logs:** entries are timestamped, so those from before the install stay as the module's history. Clear
+  them with `zfctl eventlogs clear` if you want.
+- **Modules already installed when upgrading** from a version without managed mode (`adopted`).
+
+| ONBOARD | Meaning |
+| --- | --- |
+| `pending` | Waiting for a collecting mode or its next attempt |
+| `running` | Onboarding now |
+| `done` | Onboarded (`far end not cleared yet` while a far end is still to be cleared) |
+| `failed (…)` | Gave up after 10 minutes of retries; collected anyway, never retried |
+| `skipped (no serial)` | The module reports no serial |
+| `skipped (no state store)` | `state.db` couldn't be opened (see the startup log) |
+| `skipped (canceled by operator)` | The onboard job was canceled |
+| `skipped (adopted)` | Installed before the upgrade to managed mode |
+| `-` | `managed` is off, or no module seen |
+
+A skipped module is collected as it is. Each onboarding is an `onboard` job with ORIGIN `automatic` in `zfctl jobs`;
+its log shows failed attempts, and `zfctl jobs cancel <id>` skips that module for good.
+
+A module is cleared only when it first shows up, so a failed one is not retried on its own. Once it is fixed,
+onboard it by hand (ONBOARD keeps showing `failed`):
+
+```bash
+zfctl time sync swp5
+zfctl telemetry clear swp5
+```
+
 ## Jobs
 
 Every action is a **job**. `zfctl` waits for it and prints the result (`set-mode` and the clears take `--no-wait`
-to just queue it). To see which interfaces a job succeeded, failed or was blocked on, and why:
+to just queue it). The ORIGIN column tells an operator's job from one the server started itself (`automatic`:
+[onboarding](#onboarding)). To see which interfaces a job succeeded, failed or was blocked on, and why:
 
 ```bash
 zfctl jobs                         # find the job id

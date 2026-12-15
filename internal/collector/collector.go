@@ -42,8 +42,20 @@ type Collector struct {
 	persist        *persist.Store
 	persistCursors map[elogKey]elogCursor
 	cursorDirty    map[elogKey]struct{}
+	// onboarded is the managed-mode onboarding ledger, by module serial
+	// (guarded by persistMu; written through to the state store).
+	onboarded map[string]persist.Onboarded
+	// adoptPresent: the state store predates the ledger (an upgrade), so each
+	// worker adopts the module it finds in place instead of onboarding it
+	// (onboard.go, D14). Set by restoreState before the workers start.
+	adoptPresent bool
+	// onboardGiveUp is how long onboarding retries before it gives up
+	// (onboardGiveUpAfter), and onboardBackoff its first retry delay
+	// (onboardFirstBackoff); tests shorten both.
+	onboardGiveUp  time.Duration
+	onboardBackoff time.Duration
 
-	jobsReg *jobs.Registry // active + bounded-history job view (user + background)
+	jobsReg *jobs.Registry // active + bounded-history job view (operator and automatic jobs)
 
 	// fwCache is the uploaded firmware image cache (nil: firmware update
 	// unavailable); fwSlots bounds how many modules update at once
@@ -124,6 +136,9 @@ func New(cfg *config.Config, s *store.Store) *Collector {
 		state:          linkstate.New(),
 		persistCursors: map[elogKey]elogCursor{},
 		cursorDirty:    map[elogKey]struct{}{},
+		onboarded:      map[string]persist.Onboarded{},
+		onboardGiveUp:  onboardGiveUpAfter,
+		onboardBackoff: onboardFirstBackoff,
 		jobsReg:        jobs.New(cfg.JobHistory),
 		fwSlots:        make(chan struct{}, max(cfg.FirmwareConcurrency, 1)),
 		sysfsFS:        defaultSysfsFS,
@@ -135,6 +150,11 @@ func New(cfg *config.Config, s *store.Store) *Collector {
 	log.Info("module identity source", "source", c.cable.ident.name())
 	if d, ok := model.ParseAutoShutdown(cfg.AutoShutdownDefault); ok {
 		c.state.SetAutoShutdownDefault(d)
+	}
+	if cfg.Managed {
+		// Managed mode collects without an operator: interfaces nobody has set
+		// start in staging rather than provisioning.
+		c.state.SetModeDefault(model.ModeStaging)
 	}
 	return c
 }
@@ -336,6 +356,13 @@ func (c *Collector) Run(ctx context.Context) {
 	c.registerInterfaces()
 	c.startPresencePoller(ctx)
 	go c.summaryLoop(ctx)
+	if c.cfg.Managed {
+		go c.pruneOnboardedLoop(ctx)
+		if c.persist == nil {
+			c.log.Warn("no state store: modules are not onboarded, since without the ledger every restart " +
+				"would clear their counters again")
+		}
+	}
 
 	<-ctx.Done()
 	c.waitFirmwareJobs(fwStopWait)
@@ -903,6 +930,14 @@ type clearLink struct {
 	remote, media bool
 }
 
+// resetCounterLink resets one link's telemetry counters (CDB reset counter) as
+// one bus transaction. It runs on the worker.
+func (w *moduleWorker) resetCounterLink(ctx context.Context, info cableInfo, l clearLink) error {
+	return w.tx(ctx, func() error {
+		return newModuleSession(w.transport(), w.module, info).resetCounter(ctx, l.remote, l.media, l.dport, w.c.cfg.Attempts)
+	})
+}
+
 // clearLinksMatching lists a ready module's links matching scope. A module key
 // selects the dports belonging to that module at each target's end.
 func (c *Collector) clearLinksMatching(info cableInfo, scope model.ClearScope) []clearLink {
@@ -1008,10 +1043,7 @@ func (c *Collector) clearRun(ctx context.Context, id int64, scope model.ClearSco
 			for _, l := range c.clearLinksMatching(info, scope) {
 				w.at(l.dport, l.target, l.side)
 				label := clearLabel(iface, l.side, l.dport, l.target)
-				err := w.tx(ctx, func() error {
-					return newModuleSession(w.transport(), m, info).resetCounter(ctx, l.remote, l.media, l.dport, c.cfg.Attempts)
-				})
-				if err != nil {
+				if err := w.resetCounterLink(ctx, info, l); err != nil {
 					tally.fail(err)
 					c.jobsReg.Record(id, jobs.Result{Iface: iface, Outcome: model.OutcomeFailed,
 						Reason: label + ": " + err.Error(), Stdout: label + ": failed: " + err.Error()})

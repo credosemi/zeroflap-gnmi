@@ -241,6 +241,51 @@ func TestDumpSorted(t *testing.T) {
 	}
 }
 
+func TestOnboardedLedger(t *testing.T) {
+	dir := t.TempDir()
+	s := openT(t, dir)
+	if len(s.Onboarded()) != 0 {
+		t.Fatal("fresh store has onboarded serials")
+	}
+	at := time.Now().UTC().Truncate(time.Second)
+	if err := s.SetOnboarded(map[string]Onboarded{
+		"SN2": {Interface: "swp2", PartNumber: "PN", At: at, LastSeen: at},
+		"SN1": {Interface: "swp1", PartNumber: "PN", At: at, LastSeen: at, Canceled: true},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+
+	s = openT(t, dir)
+	defer s.Close()
+	got := s.Onboarded()
+	if len(got) != 2 || got["SN2"].Interface != "swp2" || !got["SN2"].At.Equal(at) || !got["SN1"].Canceled {
+		t.Fatalf("after reopen %+v", got)
+	}
+	if d := s.Dump(); len(d.Onboarded) != 2 || d.Onboarded[0].Serial != "SN1" || !d.Onboarded[0].Canceled {
+		t.Fatalf("dump %+v", d.Onboarded)
+	}
+	if err := s.DeleteOnboarded("SN1"); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Onboarded(); len(got) != 1 {
+		t.Fatalf("after delete %+v", got)
+	}
+	if err := s.db.Update(func(tx *bolt.Tx) error {
+		return tx.Bucket(bucketOnboarded).Put([]byte("BAD"), []byte("{"))
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Onboarded(); len(got) != 1 {
+		t.Fatalf("undecodable record not skipped: %+v", got)
+	}
+	var nilStore *Store
+	if nilStore.Onboarded() == nil || nilStore.SetOnboarded(map[string]Onboarded{"x": {}}) != nil ||
+		nilStore.DeleteOnboarded("x") != nil || nilStore.Dump().Onboarded == nil {
+		t.Fatal("nil store must be safe")
+	}
+}
+
 func TestPortRestores(t *testing.T) {
 	s, err := Open(t.TempDir(), nil)
 	if err != nil {
@@ -285,5 +330,49 @@ func TestRestoreKey(t *testing.T) {
 	}
 	if p, f := SplitRestoreKey("Ethernet0|dom_polling"); p != "Ethernet0" || f != "dom_polling" {
 		t.Fatalf("field key: %s %s", p, f)
+	}
+}
+
+// TestAdoptPresent: only a store that predates the onboarding ledger (it has a
+// schema version but no ledger bucket) reports AdoptPresent, and only on the
+// open that adds the ledger. A new store is a fresh install.
+func TestAdoptPresent(t *testing.T) {
+	dir := t.TempDir()
+	s := openT(t, dir)
+	if s.AdoptPresent() {
+		t.Error("a new store reports AdoptPresent")
+	}
+	if err := s.SetModes(map[string]model.OperationMode{"swp1": model.ModeProduction}); err != nil {
+		t.Fatal(err)
+	}
+	s.Close()
+
+	// What a version without managed mode left behind: no ledger bucket.
+	db, err := bolt.Open(filepath.Join(dir, FileName), 0o644, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Update(func(tx *bolt.Tx) error { return tx.DeleteBucket(bucketOnboarded) }); err != nil {
+		t.Fatal(err)
+	}
+	db.Close()
+
+	s = openT(t, dir)
+	if !s.AdoptPresent() {
+		t.Error("a store without the ledger does not report AdoptPresent")
+	}
+	if got := s.Modes()["swp1"]; got != model.ModeProduction {
+		t.Errorf("mode after the upgrade = %q, want production kept", got)
+	}
+	s.Close()
+
+	s = openT(t, dir)
+	defer s.Close()
+	if s.AdoptPresent() {
+		t.Error("AdoptPresent still set on the open after the ledger was added")
+	}
+	var nilStore *Store
+	if nilStore.AdoptPresent() {
+		t.Error("nil store reports AdoptPresent")
 	}
 }

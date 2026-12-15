@@ -25,6 +25,11 @@ type fakeTransport struct {
 	statusOverride *byte // CDB status byte to report instead of success
 	corruptChk     bool  // flip the stored RLP check-code so it will mismatch
 	shortLen       int   // if > 0, truncate the telemetry RLP to this many bytes
+	// remoteStatus, if set, is the CDB status byte for time syncs and counter
+	// resets that reach a far end (1.x sync with the remote flag, 2.x set time
+	// for all remotes, a reset with the remote flag), as when the far end is not
+	// there. Set it with setRemoteStatus once the worker runs.
+	remoteStatus *byte
 
 	// events is the event-log backlog served by the 0x8010 command. It is
 	// re-applied before every write, so a wipe does not clear it.
@@ -35,10 +40,40 @@ type fakeTransport struct {
 	// 0x8030). lastCmd is the command block (regs 128..145) of the most recent CDB.
 	v2      bool
 	lastCmd []byte
-	cmds    []int // every CDB CMDID received, in order
+	cmds    []int    // every CDB CMDID received, in order
+	cmdHdrs [][]byte // every CDB command block (regs 128..145), in order
 
 	reads  int
 	writes int
+}
+
+// reachesFarEnd reports whether a CDB command block is a time sync addressed
+// to a far end: 1.x sync time with the remote flag (reg 142), or 2.x set
+// module time for local + all remotes (reg 145).
+func reachesFarEnd(hdr []byte) bool {
+	switch int(hdr[0])<<8 | int(hdr[1]) {
+	case cmdSyncTimeV1:
+		return hdr[14] == 0x01
+	case cmdSetTimeV2:
+		return hdr[17] == setTimeAllRemote
+	}
+	return false
+}
+
+// toFarEnd is reachesFarEnd plus a counter reset addressed to the remote end
+// (cmd[8]), whose command ID depends on the dialect.
+func (f *fakeTransport) toFarEnd(hdr []byte) bool {
+	reset := cmdResetCounterV1
+	if f.v2 {
+		reset = cmdResetCounterV2
+	}
+	return reachesFarEnd(hdr) || (int(hdr[0])<<8|int(hdr[1]) == reset && hdr[8] != 0)
+}
+
+func (f *fakeTransport) setRemoteStatus(s *byte) {
+	f.mu.Lock()
+	f.remoteStatus = s
+	f.mu.Unlock()
 }
 
 // fakeEvent is one synthetic event-log record the fake transport serves.
@@ -126,6 +161,10 @@ func (f *fakeTransport) write(ctx context.Context, module, page, offset int, dat
 		f.mod.Store(page, offset, data)
 		f.lastCmd = f.mod.Read(page, 128, 18)
 		f.cmds = append(f.cmds, int(f.lastCmd[0])<<8|int(f.lastCmd[1]))
+		f.cmdHdrs = append(f.cmdHdrs, append([]byte(nil), f.lastCmd...))
+		if f.remoteStatus != nil && f.toFarEnd(f.lastCmd) {
+			f.mod.Faults.Status = f.remoteStatus
+		}
 		f.eng.RunCDB(f.mod, 0)
 		return nil
 	}

@@ -62,6 +62,17 @@ type Config struct {
 	// "disabled") for interfaces the operator has not set.
 	AutoShutdownDefault string
 
+	// Managed turns on managed mode: interfaces nobody has set default to
+	// staging instead of provisioning, and the first time the collector sees a
+	// module's serial it onboards it (time sync, then a clear of its local
+	// counters) before collecting it.
+	Managed bool
+	// OnboardFarEnd has onboarding clear the far ends as well as the local end
+	// (when remotes are polled): the switch owns every module on its cables.
+	// Turn it off on one switch of a switch-to-switch link, so only the other
+	// clears it.
+	OnboardFarEnd bool
+
 	// ProbeInterval is how long a module's identity (presence, part number,
 	// serial) from the module check is trusted before the worker re-reads it —
 	// the bound on how long a swap, removal or insertion goes unnoticed. An
@@ -86,8 +97,8 @@ type Config struct {
 	// across routines instead of stalling one.
 	EventLogMaxBatches int
 
-	// JobHistory is how many finished jobs of each type (user, background) the
-	// job view retains; active jobs are always kept.
+	// JobHistory is how many finished jobs the job view retains; active jobs
+	// are always kept.
 	JobHistory int
 
 	// OpTimeout is the per-register-op subprocess timeout (one mlxreg call).
@@ -247,7 +258,7 @@ var testFlags = []string{
 	"listen", "mlxreg-bin", "mst-dev", "access", "module-range", "poll-interval", "event-log-interval",
 	"event-log-max-batches", "tls-cert", "tls-key", "threads", "mem-limit", "log-level", "log-format",
 	"lock-file", "presence-interval", "stop-timeout", "firmware-concurrency",
-	"auto-shutdown-interval", "auto-shutdown-default",
+	"auto-shutdown-interval", "auto-shutdown-default", "managed", "onboard-far-end",
 	"sonic-firmware-port-toggle", "sonic-firmware-pause-dom", "cumulus-firmware-commit-before-reset",
 	"dial-out", "dial-out-target-id", "dial-out-ca", "dial-out-cert", "dial-out-key", "dial-out-insecure",
 }
@@ -279,12 +290,14 @@ func load(args []string, d loadDeps) (*Config, error) {
 	fs.DurationVar(&c.TimeSyncInterval, "time-sync-interval", time.Hour, "background event-log time-sync interval; 0 disables")
 	fs.DurationVar(&c.AutoShutdownInterval, "auto-shutdown-interval", 5*time.Minute, "how often each local module's auto-shutdown setting is checked and re-applied; 0 disables")
 	fs.StringVar(&c.AutoShutdownDefault, "auto-shutdown-default", "disabled", "desired auto-shutdown setting for interfaces not set by an operator: enabled or disabled")
+	fs.BoolVar(&c.Managed, "managed", true, "managed mode: never-set interfaces default to staging, and each new module (by serial) is onboarded with a time sync and a counter clear before it is collected")
+	fs.BoolVar(&c.OnboardFarEnd, "onboard-far-end", true, "managed mode: onboarding also clears the far ends (when remotes are polled); turn off on one switch of a switch-to-switch link")
 	fs.DurationVar(&c.ProbeInterval, "probe-interval", 30*time.Second, "how long a module's identity check is trusted before a job re-reads it; 0 = re-read before every job")
 	fs.DurationVar(&c.PresenceInterval, "presence-interval", 2*time.Second, "Cumulus sysfs: how often present flags and carrier_changes are read to trigger an early identity re-read; 0 disables")
 	fs.IntVar(&c.EventLogCount, "event-log-count", 3, "event-log entries requested per CDB read")
 	fs.IntVar(&c.EventLogBuffer, "event-log-buffer", 1024, "recent event-log entries retained per link")
 	fs.IntVar(&c.EventLogMaxBatches, "event-log-max-batches", 1, "max back-to-back event-log CDB reads per link in one capture pass")
-	fs.IntVar(&c.JobHistory, "job-history", 4096, "finished jobs of each type (user, background) retained in the job view")
+	fs.IntVar(&c.JobHistory, "job-history", 4096, "finished jobs retained in the job view")
 	fs.DurationVar(&c.OpTimeout, "op-timeout", 15*time.Second, "per-register-op subprocess timeout")
 	fs.DurationVar(&c.StopTimeout, "stop-timeout", 10*time.Second, "on SIGTERM, how long in-flight gNMI calls get to finish before they are cut off")
 	fs.StringVar(&c.CertFile, "tls-cert", "", "TLS certificate file (enables TLS with tls-key)")

@@ -45,6 +45,19 @@ module credo-telemetry {
          as YANG action input;
        - no delete notifications are sent.";
 
+  revision 2026-12-11 {
+    description
+      "Managed mode: the onboard job kind; jobs/job/origin; link-state
+       onboarding-state, onboarding-at, onboarding-serial,
+       onboarding-reason and onboarding-job; state-store onboarded,
+       with canceled, adopted (modules in place at an upgrade), failed
+       and reason. A managed server defaults never-set interfaces to
+       staging.
+       Additive.";
+    reference
+      "credo-telemetry 0.2.0";
+  }
+
   revision 2026-12-04 {
     description
       "Auto-shutdown: interface/auto-shutdown/desired and the
@@ -132,12 +145,14 @@ module credo-telemetry {
       }
       enum provisioning {
         description
-          "Default for a never-set interface. Characterizes the module
-           but runs no periodic collection.";
+          "Default for a never-set interface when the server is not
+           managed. Characterizes the module but runs no periodic
+           collection.";
       }
       enum staging {
         description
-          "Collects; accepts non-disruptive operator actions.";
+          "Collects; accepts non-disruptive operator actions. Default for
+           a never-set interface when the server is managed.";
       }
       enum production {
         description
@@ -205,9 +220,63 @@ module credo-telemetry {
            (auto-shutdown/desired). Bookkeeping; the routine writes the
            module.";
       }
+      enum onboard {
+        description
+          "Onboarding a module a managed server sees for the first time
+           (by serial): time sync, then a counter clear on the local end,
+           before it is collected. Started by the server (origin
+           automatic), one job per module; it retries until it succeeds
+           or gives up. Canceling it skips onboarding.";
+      }
     }
     description
       "A hardware operation that can run against a link.";
+  }
+
+  typedef job-origin {
+    type enumeration {
+      enum operator {
+        description
+          "Started by an operator action (a Set).";
+      }
+      enum automatic {
+        description
+          "Started by the server itself (onboarding).";
+      }
+    }
+    description
+      "Who started a job.";
+  }
+
+  typedef onboarding-state {
+    type enumeration {
+      enum pending {
+        description
+          "A new serial; waits for a collecting mode and a ready module.";
+      }
+      enum running {
+        description
+          "The onboard job is working on it, or waiting to retry.";
+      }
+      enum done {
+        description
+          "Onboarded, now or on an earlier run.";
+      }
+      enum failed {
+        description
+          "Onboarding gave up; the module is collected anyway. Final:
+           not retried on a restart or when the module is seen again.";
+      }
+      enum skipped {
+        description
+          "Not onboarded: the module reports no serial, an operator
+           canceled the onboard job, no state store could be opened,
+           or the module was adopted (in place when the install was
+           upgraded from a version without the ledger).";
+      }
+    }
+    description
+      "Where an interface's module is in managed-mode onboarding.";
   }
 
   typedef auto-shutdown {
@@ -1272,6 +1341,36 @@ module credo-telemetry {
            last value standing until the next check.";
       }
 
+      leaf onboarding-state {
+        type onboarding-state;
+        description
+          "Where the interface's module is in onboarding. Sent only by a
+           managed server, once a ready module has been seen.";
+      }
+      leaf onboarding-at {
+        type yang:date-and-time;
+        description
+          "When onboarding-state last changed; for done, when the module
+           was onboarded.";
+      }
+      leaf onboarding-serial {
+        type string;
+        description
+          "The module serial onboarding is about.";
+      }
+      leaf onboarding-reason {
+        type string;
+        description
+          "Why the last attempt failed, onboarding gave up, or it was
+           skipped.";
+      }
+      leaf onboarding-job {
+        type string;
+        description
+          "The onboard job's id (jobs/job[id]). Sent as a string. Absent
+           for a module onboarded on an earlier run.";
+      }
+
       leaf dport {
         type string;
         description
@@ -1360,7 +1459,8 @@ module credo-telemetry {
   container jobs {
     config false;
     description
-      "Get-only. Operator actions: active jobs plus a bounded history.
+      "Get-only. Operator actions and the server's own onboard jobs:
+       active jobs plus a bounded history.
        Per-interface results are returned only for a single-job Get
        (jobs/job[id=J]).";
 
@@ -1388,6 +1488,12 @@ module credo-telemetry {
            so it runs only on interfaces in debug mode: CMIS writes, and
            firmware jobs that run or commit. Always sent. An installer
            reads it to avoid restarting the server mid-operation.";
+      }
+      leaf origin {
+        type job-origin;
+        description
+          "Who started the job: an operator, or the server (automatic).
+           Always sent.";
       }
       leaf total {
         type int32;
@@ -1586,8 +1692,8 @@ module credo-telemetry {
     config false;
     description
       "Get-only diagnostics: the state the server persists across
-       restarts (event-log read positions, operation modes and desired
-       auto-shutdown settings).";
+       restarts (event-log read positions, operation modes, desired
+       auto-shutdown settings and the onboarding ledger).";
 
     leaf path {
       type string;
@@ -1643,6 +1749,56 @@ module credo-telemetry {
       }
       leaf desired {
         type auto-shutdown;
+      }
+    }
+
+    list onboarded {
+      key "serial";
+      description
+        "One module serial a managed server has onboarded, so it is not
+         onboarded again. Serials not seen for 30 days are dropped.";
+      leaf serial {
+        type string;
+      }
+      leaf interface {
+        type string;
+        description
+          "The interface the module was last seen in.";
+      }
+      leaf part-number {
+        type string;
+      }
+      leaf at {
+        type yang:date-and-time;
+        description
+          "When it was onboarded.";
+      }
+      leaf last-seen {
+        type yang:date-and-time;
+      }
+      leaf canceled {
+        type boolean;
+        description
+          "An operator canceled the onboard job: recorded, but nothing
+           was cleared.";
+      }
+      leaf adopted {
+        type boolean;
+        description
+          "The module was in place when the install was upgraded from a
+           version without this ledger: recorded without onboarding, so
+           nothing was cleared.";
+      }
+      leaf failed {
+        type boolean;
+        description
+          "Onboarding gave up (see reason): recorded so it is not
+           retried once the module is being collected.";
+      }
+      leaf reason {
+        type string;
+        description
+          "Why onboarding gave up, when failed is true.";
       }
     }
   }

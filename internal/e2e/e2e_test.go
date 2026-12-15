@@ -213,8 +213,9 @@ func promoteAll(t *testing.T, addr string, global ...string) {
 	t.Fatalf("promote %s to staging: %v\n%s", addr, err, out)
 }
 
-// startServerRaw launches zf-gnmi against the simulator and registers
-// cleanup, leaving every interface in its default (provisioning) mode. It does
+// startServerRaw launches zf-gnmi against the simulator, unmanaged unless
+// extraArgs has -managed=true, and registers cleanup, leaving every interface
+// in its default (provisioning) mode. It does
 // not wait for the first poll — use waitForSamples for that.
 func startServerRaw(t *testing.T, moduleRange, simModules string, extraArgs ...string) string {
 	t.Helper()
@@ -244,6 +245,9 @@ func startServerRawEnv(t *testing.T, env []string, moduleRange, simModules strin
 		// A private single-instance lock per server, so test servers never contend
 		// for it; a later -lock-file in extraArgs overrides it.
 		"-lock-file", filepath.Join(t.TempDir(), "zf-gnmi.pid"),
+		// Unmanaged, so interfaces start in provisioning and keep the simulator's
+		// seeded counters; a later -managed=true in extraArgs opts in.
+		"-managed=false",
 	)
 	args = append(args, extraArgs...)
 

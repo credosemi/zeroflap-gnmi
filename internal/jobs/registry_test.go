@@ -103,3 +103,23 @@ func TestActiveAlwaysKept(t *testing.T) {
 		t.Errorf("active jobs = %d, want 2", active)
 	}
 }
+
+// TestStartOrigin: Start records an operator job, StartAutomatic a running
+// automatic one (managed-mode onboarding).
+func TestStartOrigin(t *testing.T) {
+	r := New(10)
+	op := r.Start(model.OpClearCounters, "all", model.OpQueued)
+	auto := r.StartAutomatic(model.OpOnboard, "swp1")
+	for _, j := range r.Snapshot() {
+		switch j.ID {
+		case op:
+			if j.Origin != model.OriginOperator || j.State != model.OpQueued {
+				t.Errorf("Start job = origin %q state %q, want operator queued", j.Origin, j.State)
+			}
+		case auto:
+			if j.Origin != model.OriginAutomatic || j.State != model.OpRunning || j.Kind != model.OpOnboard {
+				t.Errorf("StartAutomatic job = %+v, want automatic running onboard", j)
+			}
+		}
+	}
+}

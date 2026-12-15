@@ -156,7 +156,7 @@ func testFlagValue(name string) string {
 		return "enabled"
 	case "event-log-max-batches", "threads", "firmware-concurrency":
 		return "2"
-	case "sonic-firmware-port-toggle", "sonic-firmware-pause-dom", "cumulus-firmware-commit-before-reset":
+	case "sonic-firmware-port-toggle", "sonic-firmware-pause-dom", "cumulus-firmware-commit-before-reset", "managed", "onboard-far-end":
 		return "false"
 	case "dial-out-insecure":
 		return "true"
@@ -384,6 +384,36 @@ func TestLoadPlatform(t *testing.T) {
 
 	if _, err := loadWithFile(t, "platform: junos\n"); err == nil {
 		t.Error("an unknown platform must still be a config error")
+	}
+}
+
+func TestManaged(t *testing.T) {
+	c, err := loadWith(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.Managed {
+		t.Fatal("managed must default to true")
+	}
+	c, err = loadWithFile(t, "managed: false\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Managed {
+		t.Fatal("managed: false in the config file was ignored")
+	}
+	if _, err := loadWithFile(t, "managed: sometimes\n"); err == nil {
+		t.Fatal("a non-boolean managed must be a config error")
+	}
+	if !c.OnboardFarEnd {
+		t.Fatal("onboard-far-end must default to true")
+	}
+	c, err = loadWithFile(t, "onboard-far-end: false\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.OnboardFarEnd {
+		t.Fatal("onboard-far-end: false in the config file was ignored")
 	}
 }
 

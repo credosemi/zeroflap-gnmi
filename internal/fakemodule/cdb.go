@@ -118,8 +118,7 @@ func (e Engine) runV1(m *Module, index, cmdid int, cmd []byte) bool {
 	case cmdid == cmdTelemetry:
 		m.postTelemetry(e.telemetry(m, index, int(cmd[10]), cmd[8] != 0, cmd[9] != 0))
 	case cmdid == cmdReset:
-		m.LinkDown, m.PostFec = 0, 0
-		m.postEmpty()
+		m.resetCounters(cmd[8] != 0)
 	case cmdid == cmdEventLog:
 		m.eventLog(cmd)
 	case cmdid == cmdSyncTime:
@@ -138,6 +137,18 @@ func (e Engine) runV1(m *Module, index, cmdid int, cmd []byte) bool {
 	return true
 }
 
+// resetCounters serves a reset-counter command (1.x 0x8001, 2.x 0x8002): it
+// zeroes the counters and records which end the command addressed.
+func (m *Module) resetCounters(remote bool) {
+	m.LinkDown, m.PostFec = 0, 0
+	if remote {
+		m.RemoteResetCount++
+	} else {
+		m.ResetCount++
+	}
+	m.postEmpty()
+}
+
 // runV2 serves the 2.x command set: capability (0x8000), telemetry (0x8001),
 // reset counters (0x8002), event log (0x8010), set module time (0x0006) and Get
 // FW Info (0x0100 local, 0x8030 remote with the dport in the payload). It
@@ -149,8 +160,7 @@ func (e Engine) runV2(m *Module, index, cmdid int, cmd []byte) bool {
 	case cmdTelemetryV2:
 		m.postTelemetry(e.telemetryV2(m, index, int(cmd[10]), cmd[8] != 0, cmd[9] != 0))
 	case cmdResetV2:
-		m.LinkDown, m.PostFec = 0, 0
-		m.postEmpty()
+		m.resetCounters(cmd[8] != 0)
 	case cmdEventLog:
 		m.eventLog(cmd)
 	case cmdSetTimeV2:

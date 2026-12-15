@@ -62,9 +62,9 @@ arguments and talks to the simulator unless given `--addr`. It runs in the direc
 arguments (`--tls-ca`, firmware images) must be under that directory; from `deploy/monitoring/`, the same `certs/`
 paths as `switches.conf` work.
 
-**Data shows up only for collecting interfaces.** A freshly installed zf-gnmi starts every interface in
+**Data shows up only for collecting interfaces.** A zf-gnmi with `managed: false` starts every interface in
 `provisioning`, which collects nothing, so the dashboards stay empty even though Telegraf is connected. Promote the
-interfaces on each switch ([Bring-up](../README.md#bring-up-operation-modes)):
+interfaces on each such switch ([Bring-up](../README.md#bring-up-operation-modes)):
 
 ```bash
 ./run.sh zfctl --addr 10.0.0.11:9339 state set-mode all staging
