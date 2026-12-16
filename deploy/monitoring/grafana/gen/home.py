@@ -68,8 +68,8 @@ def home():
     )
     variables = [query_var("switch", "Switch", "label_values(credo:dc:rating_score, source)",
                            multi=True, include_all=True), METRIC_VAR, SIDE_VAR]
-    # Numbered (see telemetry.py): first in the main folder's list.
-    dash = dashboard(UID_HOME, "1 - Datacenter", [card], variables)
+    # Numbered: second in the main folder's list.
+    dash = dashboard(UID_HOME, "2 - Datacenter", [card], variables)
     # Grafana ties the refresh picker to the time picker, so this also stops
     # the 30s auto-refresh dashboard() sets by default.
     dash["timepicker"] = {"hidden": True}

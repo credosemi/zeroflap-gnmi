@@ -36,9 +36,9 @@ providers:
       path: /var/lib/grafana/dashboards-misc
       foldersFromFilesStructure: false
 
-  # Device Events and Telemetry Events land directly in the main folder (no
-  # Event Logs subfolder); their titles are numbered (grafana/gen/telemetry.py)
-  # so they list in order among the others.
+  # Event Logs lands directly in the main folder (no Event Logs subfolder); its
+  # title is numbered (grafana/gen/device_events.py) so it lists in order among
+  # the others.
   - name: credo-eventlogs
     orgId: 1
     folder: PILOT - Prometheus

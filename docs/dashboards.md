@@ -32,7 +32,7 @@ Starlark scripts.
 
    ```bash
    python deploy/monitoring/grafana/gen/generate.py            # every page
-   python deploy/monitoring/grafana/gen/generate.py telemetry  # only the named modules
+   python deploy/monitoring/grafana/gen/generate.py system     # only the named modules
    ```
 
 3. Grafana re-reads the files within 15 seconds; reload the page. No restart is needed.
@@ -43,13 +43,11 @@ into another folder.
 
 | Dashboard | Module | File |
 | --- | --- | --- |
-| 1 - Datacenter (start here) | `home.py` | `dashboards/home.json` |
-| 2 - Telemetry | `telemetry.py` | `dashboards/telemetry.json` |
-| 3.1 - Event Logs: Device | `device_events.py` | `dashboards-eventlogs/device-events.json` |
-| 3.2 - Event Logs: Telemetry | `telemetry_events.py` | `dashboards-eventlogs/telemetry-events.json` |
+| 1 - System Overview | `system.py` | `dashboards/credo-system.json` |
+| 2 - Datacenter | `home.py` | `dashboards/home.json` |
+| 3 - Event Logs | `device_events.py` | `dashboards-eventlogs/device-events.json` |
 | 4 - Link Finder | `linkfinder.py` | `dashboards/link-finder.json` |
 | 5.1 / 5.2 - Analytics: Link / Switch | `analytics.py` | `dashboards-analytics/{link,switch}-level-metrics.json` |
-| 6 - System Overview | `system.py` | `dashboards/credo-system.json` |
 | Switch View | `datacenter.py` | `dashboards-misc/datacenter.json` |
 | Port View (Media), Port View (Host) | `port.py` | `dashboards-misc/port-{media,host}.json` |
 

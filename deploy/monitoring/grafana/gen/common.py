@@ -13,7 +13,7 @@ OUT_MISC = HERE.parent / "dashboards-misc"
 # Its own provisioning provider (dashboards.yml), but folders straight into the
 # main folder itself, not a subfolder.
 OUT_EVENTS = HERE.parent / "dashboards-eventlogs"
-# Home, Telemetry, Link Finder and System Overview sit in the main folder itself.
+# System Overview, Datacenter and Link Finder sit in the main folder itself.
 OUT_CREDO = HERE.parent / "dashboards"
 # Its own provisioning provider, but folders straight into the main folder too.
 OUT_ANALYTICS = HERE.parent / "dashboards-analytics"
