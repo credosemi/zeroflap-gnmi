@@ -75,8 +75,8 @@ def device_events():
     # scrolls a page's rows inside itself.
     panels = [event_table(0, 0, 24, 20, page_of(expr), order, names, hidden, "Captured At", overrides),
               *pager_panels]
-    # Numbered (see telemetry.py).
-    return dashboard(UID_DEVICE_EVENTS, "3.1 - Event Logs: Device", panels, variables, time_from="now-30d")
+    # Numbered to sort after Datacenter.
+    return dashboard(UID_DEVICE_EVENTS, "3 - Event Logs", panels, variables, time_from="now-30d")
 
 
 PAGES = [(OUT_EVENTS, "device-events.json", device_events)]

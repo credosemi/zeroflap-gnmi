@@ -38,7 +38,7 @@ print_urls() {
 
 Credo telemetry stack is up:
   Grafana     http://localhost:${GRAFANA_PORT:-3009}   (log in as admin to edit; password admin unless GRAFANA_ADMIN_PASSWORD is set)
-                dashboards: PILOT - Prometheus / "1 - Datacenter" (start here)
+                dashboards: PILOT - Prometheus / "1 - System Overview"
   Prometheus  http://localhost:${PROMETHEUS_PORT:-9090}
   Telegraf    http://localhost:${TELEGRAF_PORT:-9273}/metrics
 

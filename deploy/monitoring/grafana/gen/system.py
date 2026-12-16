@@ -115,8 +115,8 @@ def diagram():
 
 def system_overview():
     dash = {
-        # Numbered to list last in the main folder (see telemetry.py).
-        "uid": "credo-system", "title": "6 - System Overview", "editable": True, "graphTooltip": 0,
+        # Numbered to list first in the main folder.
+        "uid": "credo-system", "title": "1 - System Overview", "editable": True, "graphTooltip": 0,
         "schemaVersion": 39, "version": 1, "refresh": "", "timezone": "",
         "time": {"from": "now-1h", "to": "now"},
         "timepicker": {"hidden": True},
