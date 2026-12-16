@@ -57,7 +57,7 @@ Talk to the simulated server with `zfctl`. `./run.sh zfctl` runs it in a contain
 ./run.sh zfctl eventlogs swp1        # captured module event-log entries
 ```
 
-A `zfctl` built on your machine ([Getting zfctl](#getting-zfctl)) works too, with no options: the simulator is
+A `zfctl` built on your machine ([Getting zfctl](docs/zfctl.md#getting-zfctl)) works too, with no options: the simulator is
 published on `localhost:9339`, zfctl's default address.
 
 `./run.sh down` stops the stack (`-v` also deletes the Prometheus and Grafana volumes).
@@ -81,9 +81,8 @@ or `/etc/cumulus/`.
   which is fine for the default schedules. A faster native EOS transport is planned once EOS 4.37.x is released: that
   release is expected to support CDB commands natively through a documented interface, and zf-gnmi will move to it
   then.
-- **Check that `:9339` is free.** Cumulus, SONiC and EOS can each run their own native gNMI server on `:9339`. If
-  the switch's server is enabled (on SONiC it usually is), run zf-gnmi on another port: `listen: :9340`, or any
-  free port.
+- **Check that `:9339` is free.** The switch's own gNMI server may hold it (on SONiC it usually does); see
+  [Installing](docs/install.md#before-you-start).
 - **SONiC: xcvrd shares the modules.** `xcvrd` sends its own CDB commands (such as its periodic firmware reads) to
   the same modules. zf-gnmi waits for commands `xcvrd` already has in flight, but the two can still collide, which can
   fail a zf-gnmi operation or one of `xcvrd`'s. Use zf-gnmi on SONiC for debugging, not continuous production
@@ -94,51 +93,19 @@ or `/etc/cumulus/`.
 
 ---
 
-## Build
+## Build and install
 
-You need Go 1.25+. `make build` cross-compiles Linux binaries for the switch from any OS; they are fully static
-(`CGO_ENABLED=0`), so they drop straight on. `make dist` packages them for installing.
-
-```bash
-make build                   # dist/zf-gnmi-linux-amd64, dist/zfctl-linux-amd64
-make build GOARCH=arm64      # ARM switches
-make zfctl-windows           # dist/zfctl-windows-amd64.exe, for an operator's Windows machine
-make dist                    # dist/zf-gnmi-<version>-linux-amd64.tar.gz: binaries, unit, EOS run.sh, config.yaml
-```
-
-No Go toolchain? Build in a container:
+You need Go 1.25+, or Docker. `make dist` cross-compiles static Linux binaries for the switch from any OS and packages
+them with the systemd unit, the EOS `run.sh` and a commented `config.yaml`
+([Development](docs/development.md#build-and-test) lists every target, and how to build in a container).
 
 ```bash
-docker run --rm -v "$PWD:/src" -w /src golang:1.25-alpine sh -c 'apk add make && make dist'
-```
-
----
-
-## Install on a switch
-
-On Cumulus or SONiC, copy the tarball to the switch and install the binaries and the systemd unit:
-
-```bash
-# On your machine
-make dist
+make dist                                            # dist/zf-gnmi-<version>-linux-amd64.tar.gz
 scp dist/zf-gnmi-*-linux-amd64.tar.gz admin@switch:
-
-# On the switch
-tar -xzf zf-gnmi-*-linux-amd64.tar.gz && cd zf-gnmi-*-linux-amd64
-sudo install -D -m 755 zf-gnmi /opt/zf-gnmi/zf-gnmi
-sudo install -m 755 zfctl /usr/local/bin/zfctl
-sudo install -m 644 zf-gnmi.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now zf-gnmi
-
-zfctl state                  # every cage's interface, in staging, its module onboarded
 ```
 
-zf-gnmi creates `/opt/zf-gnmi/zf-gnmi-data/` for its state on first start and needs no configuration file. If the
-switch's own gNMI server holds `:9339`, give zf-gnmi another port first
-([Changing settings](docs/install.md#changing-settings)).
-
-[docs/install.md](docs/install.md) covers Arista EOS (ProcMgr), upgrades, settings, the management VRF, TLS and the
-file layout.
+[Installing](docs/install.md) takes it from there: a systemd service on Cumulus and SONiC, a ProcMgr daemon on
+Arista EOS. zf-gnmi needs no configuration file; on first start it creates `zf-gnmi-data/` for its state.
 
 ---
 
@@ -190,17 +157,8 @@ Modes you set are saved in `state.db`, survive restarts and upgrades, and win ov
 
 ## Using zfctl
 
-`zfctl` talks to the daemon over gNMI, so it runs on the switch or anywhere that can reach it.
-
-### Getting zfctl
-
-- **On the switch:** the install puts it in `/usr/local/bin`.
-- **On your machine, with Go:** `go install ./cmd/zfctl` builds it for your OS into Go's bin directory
-  (`make build` builds the Linux one for the switch).
-- **On your machine, with only Docker:** `deploy/monitoring/run.sh zfctl <args>` runs it in a container. It takes the
-  same arguments, and file arguments (`--tls-ca`, firmware images) must be under the directory you run it from.
-
-### Commands
+`zfctl` talks to the daemon over gNMI, so it runs on the switch or anywhere that can reach it
+([Getting zfctl](docs/zfctl.md#getting-zfctl)).
 
 ```bash
 export CREDO_ADDR=switch:9339         # or --addr; defaults to 127.0.0.1:9339
@@ -228,15 +186,8 @@ cp switches.conf.example switches.conf     # one line per switch: name, host:por
 ./run.sh up
 ```
 
-A switch running with `managed: false` needs its interfaces promoted, or the dashboards stay empty:
-
-```bash
-./run.sh zfctl --addr 10.0.0.11:9339 state set-mode all staging   # add --tls-ca certs/… for a TLS switch
-```
-
-(or `zfctl state set-mode all staging` on the switch itself). Set `GRAFANA_ADMIN_PASSWORD` before exposing Grafana
-beyond your machine. [docs/monitoring.md](docs/monitoring.md) covers
-`switches.conf`, the settings and how to feed your own Telegraf.
+[docs/monitoring.md](docs/monitoring.md) covers `switches.conf`, the settings (set `GRAFANA_ADMIN_PASSWORD` before
+exposing Grafana beyond your machine), switches running with `managed: false`, and feeding your own Telegraf.
 
 ---
 
@@ -253,7 +204,7 @@ through it, with all of gNMI and gNOI available. Dial-in keeps working beside it
 
 | Guide | Covers |
 | --- | --- |
-| [Installing](docs/install.md) | Cumulus and SONiC (systemd), Arista EOS (ProcMgr), upgrades, settings, TLS, file layout |
+| [Installing](docs/install.md) | Cumulus and SONiC (systemd), Arista EOS (ProcMgr), upgrades, settings, TLS, file layout, checking it works |
 | [Using zfctl](docs/zfctl.md) | Every read and action, selecting interfaces and links, jobs |
 | [Updating firmware](docs/firmware.md) | Download, run and commit; far ends; per-platform behavior |
 | [Monitoring stack](docs/monitoring.md) | `switches.conf`, settings, dashboards, Telegraf, bringing your own pipeline |
@@ -273,7 +224,7 @@ through it, with all of gNMI and gNOI available. Dial-in keeps working beside it
   only (`target: Local`).
 - Only register bank 0 is reachable through module register access.
 - Schedule enable/disable is not persisted across restarts.
-- On SONiC, `pmon`/`xcvrd` must be running for identity reads, and zf-gnmi's CDB commands can collide with `xcvrd`'s.
+- On SONiC, zf-gnmi's CDB commands can collide with `xcvrd`'s ([Supported platforms](#supported-platforms)).
 
 ---
 
@@ -283,4 +234,3 @@ through it, with all of gNMI and gNOI available. Dial-in keeps working beside it
   today's cmisReg worker.
 - **Native SONiC integration:** CDB access that goes through or coordinates with SONiC's own transceiver
   management (`xcvrd`), so the two no longer contend for the same modules.
-- **Managed mode:** zf-gnmi performs operations by itself in response to module and switch events.

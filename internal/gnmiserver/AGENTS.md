@@ -7,10 +7,6 @@ The published YANG model, `../../yang/credo-telemetry.yang`, describes this tree
 serves or accepts (a path, leaf, key, action, job kind or Set value) updates the YANG in the same change, with a new
 `revision` statement saying what changed. Nothing checks the two against each other, so it is on the change author.
 
-The published YANG model, `../../yang/credo-telemetry.yang`, describes this tree. Any change to what this package
-serves or accepts (a path, leaf, key, action, job kind or Set value) updates the YANG in the same change, with a new
-`revision` statement saying what changed. Nothing checks the two against each other, so it is on the change author.
-
 | File | What it does |
 | --- | --- |
 | `server.go` | `Capabilities`, `Get`, and `Set` dispatch; the `suppress_redundant` filter. A nil `Actioner` makes Set unimplemented. |
@@ -69,22 +65,14 @@ serves or accepts (a path, leaf, key, action, job kind or Set value) updates the
   Get on `interface[name]/esd-diagnostic` runs the self ESD detection. Both run as user jobs on the interface's worker,
   so the Get waits for it. A Set on `…/cmis[page][address]` writes (`bytes_val`, or a hex `string_val`); a write is
   disruptive, so it runs only on an interface in `debug` and fails as blocked otherwise. Bank 0 only.
-- **Set handles one action per request,** returning on the first recognised one:
-  - `telemetry/clear-counters` (keys `interface`/`target`/`module`/`dport`/`side`);
-  - `event-log/clear` (asynchronous job) and `event-log/sync-time` (keys `interface`/`target`/`module`; `dport` or
-    `side` is `InvalidArgument`);
-  - `rating-score-mask` (bool; keys `interface`/`target`/`module`/`dport`, no `side`), answering with `links[count]`;
-  - `<routine>/run`: `telemetry`, `event-log`, `time-sync`, `auto-shutdown` or `firmware` (`firmware/run` is the
-    re-read, not an update);
-  - `firmware/update` (JSON `{"image":"<sha256>","run","commit","force"}`), `firmware/run-image` and
-    `firmware/commit` (keys `interface`/`target`/`module`; `target[local]` is module 0 only; `dport` or `side` is
-    `InvalidArgument`). Parsed before `<routine>/run`. Run or commit makes the job disruptive;
-  - `operation-mode`;
-  - `auto-shutdown/desired` (string `enabled`/`disabled`, the interface's desired value; the YANG leaf
-    `interface/auto-shutdown/desired`, beside the `auto-shutdown/run` routine action);
-  - `schedules/schedule[name]/enabled`;
-  - `jobs/job[id]/cancel`.
-  - Asynchronous actions answer with `job[id][links]`; poll `jobs/job[id]` for per-interface results.
+- **Set handles one action per request,** returning on the first recognised one. The actions, their values and
+  scope keys are the [Actions table](../../docs/gnmi.md#actions-set). What that table doesn't say:
+  - `dport` or `side` on an event-log or firmware action is `InvalidArgument`; on firmware actions `target[local]` is
+    module 0 only;
+  - `firmware/{update,run-image,commit}` are parsed before `<routine>/run`, so `firmware/run` stays the re-read;
+    run or commit makes the job disruptive;
+  - `rating-score-mask` answers with `links[count]`; asynchronous actions answer with `job[id][links]`, and
+    `jobs/job[id]` has the per-interface results.
 
 ## Changing the contract
 

@@ -2,7 +2,7 @@
 
 ## Build and test
 
-You need Go 1.25+ (or Docker, see [Build](../README.md#build)).
+You need Go 1.25+. The Linux binaries are fully static (`CGO_ENABLED=0`), so they drop straight on a switch.
 
 ```bash
 make build        # static dist/zf-gnmi-linux-amd64 and dist/zfctl-linux-amd64 (GOARCH=arm64 for ARM switches)
@@ -12,6 +12,12 @@ make sim          # native builds of zf-gnmi, zfctl and the simulators
 make test         # unit tests, then the end-to-end suite on both the mlxreg and sysfs transports
 make test-race    # the same under the race detector
 make vet          # also checks that production builds don't include the fake modules
+```
+
+No Go toolchain? Build in a container:
+
+```bash
+docker run --rm -v "$PWD:/src" -w /src golang:1.25-alpine sh -c 'apk add make && make dist'
 ```
 
 `make build` stamps the version from [`VERSION`](../VERSION) into the binary: `zf-gnmi -version` prints it and gNMI

@@ -6,20 +6,9 @@ ports alive through that bus, so zf-gnmi optimizes for not disturbing it rather 
 
 ## Components
 
-```
-cmd/zf-gnmi  ── wires everything; signals; graceful stop
-  internal/collector    one worker per module; routines; jobs' tasks; transports; CDB encode/decode
-  internal/store        latest sample per link, event-log buffers, firmware (in memory)
-  internal/gnmiserver   Capabilities / Get / Subscribe / Set, served from the store
-  internal/gnoiserver   gNOI File for firmware images      internal/fwimage, fwcache   image checks; image cache
-  internal/jobs         operator jobs (in-memory ring)       internal/linkstate   per-interface view
-  internal/persist      state.db (bbolt): modes + event-log cursors
-  internal/dialout      dial-out: gRPC tunnel clients whose sessions the gRPC server serves beside :9339
-cmd/zfctl    ── the CLI client          cmd/mlxreg-sim, internal/fakemodule ── the simulator
-```
-
-Data flows one way: workers read modules and write the **store**; the **gNMI server** serves only from the store, so
-clients never cause register traffic by reading. `Set` requests become jobs on the collector.
+The packages are listed in [Development: Repository layout](development.md#repository-layout). Data flows one way:
+workers read modules and write the **store**; the **gNMI server** serves only from the store, so clients never cause
+register traffic by reading. `Set` requests become jobs on the collector.
 
 ## Register transports
 
@@ -35,8 +24,8 @@ single rule replaces locks: a module's transactions are serial by construction, 
 - **The worker keeps its module characterized** in every mode but `down`: it re-reads identity (presence, part
   number, serial) every `probe-interval`, and when a ready ZeroFlap module appears (new, swapped, powered up) it reads
   its static data (firmware, telemetry version, datapaths, breakout fan-out) once and caches it until the identity
-  changes (a far end's firmware is also re-read when it comes back; see below). A swap forgets everything recorded
-  for the old module.
+  changes (a far end's firmware is also re-read when it comes back; see [Schedules](#schedules-and-routines)). A
+  swap forgets everything recorded for the old module.
 - **Operator actions are tasks.** A job fans out one task per module in scope; each runs on that module's worker, and
   the job sums the results. Tasks run ahead of any routine that is due (the routine in progress finishes first), and
   tasks on one interface run in the order issued. Jobs on different interfaces run concurrently; a slow or busy module
@@ -69,12 +58,12 @@ There is no scheduler and no daemon-wide "sweep". Each worker runs four **routin
   An interval of `0` disables a schedule.
 - The same routine bodies run on demand as jobs (`zfctl telemetry read`, `eventlogs capture`, `time sync`,
   `firmware read`); only the trigger differs.
-- Firmware has no schedule. It is read when a module is first seen and after each module of a firmware job, and a far
-  end's is re-read when it comes back.
-- **A far end coming back:** nothing reads a far end's identity, so the module check never sees it leave. The telemetry
-  routine reads every remote link anyway. A far end's firmware is re-read right after the pass that sees it back: a
-  link last seen down is up, a link's `link-up-time` went backwards (it restarted between two passes), or it reports
-  another serial. One far end is re-read at most once a minute; a change inside that minute is read when it ends.
+- **Firmware has no schedule.** It is read when a module is first seen, after each module of a firmware job, and for a
+  far end, when it comes back. Nothing reads a far end's identity, so the module check never sees it leave, but the
+  telemetry routine reads every remote link anyway. A far end's firmware is re-read right after the pass that sees it
+  back: a link last seen down is up, a link's `link-up-time` went backwards (it restarted between two passes), or it
+  reports another serial. One far end is re-read at most once a minute; a change inside that minute is read when it
+  ends.
 
 Routines are not jobs: their outcome is recorded per interface (`zfctl state`) and in the one-minute log summary.
 

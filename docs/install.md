@@ -8,9 +8,14 @@ scp dist/zf-gnmi-*-linux-amd64.tar.gz admin@switch:
 ```
 
 It holds `zf-gnmi`, `zfctl`, the systemd unit `zf-gnmi.service`, the EOS `run.sh` and a commented `config.yaml`. Then
-follow the section for your switch's operating system. Every install ends the same way:
-[check it's working](#check-its-working), then bring the interfaces up through their
-[operation modes](../README.md#bring-up-operation-modes).
+follow the section for your switch's operating system, and [check it's working](#check-its-working).
+
+## Before you start
+
+**Check that `:9339` is free.** Cumulus, SONiC and EOS can each run their own native gNMI server on `:9339` (on SONiC
+it usually is). On Cumulus, if NVIDIA's gNMI server is enabled (`nv show system gnmi-server`), use another port even
+when 9339 looks free: whichever starts first at boot gets it. To move zf-gnmi, set `listen: :9340` (or any free port)
+before starting it; see [Changing settings](#changing-settings).
 
 ## Where files live
 
@@ -43,10 +48,6 @@ sudo systemctl daemon-reload && sudo systemctl enable --now zf-gnmi
 journalctl -u zf-gnmi -f
 ```
 
-- **Port.** Cumulus and SONiC can run their own native gNMI server on `:9339` (on SONiC it usually is). If it's
-  in use, set `listen: :9340` (or any free port) before enabling the service; see
-  [Changing settings](#changing-settings). On Cumulus, if NVIDIA's gNMI server is enabled
-  (`nv show system gnmi-server`), use another port even when 9339 looks free: whichever starts first at boot gets it.
 - **Management VRF (Cumulus).** If the switch is managed through `mgmt`, run the daemon inside it so clients can reach
   it (and, with [dial-out](dialout.md), so it can reach the tunnel server): set
   `ExecStart=/usr/bin/ip vrf exec mgmt /opt/zf-gnmi/zf-gnmi` in `/etc/systemd/system/zf-gnmi.service`. Run `zfctl` on
@@ -80,9 +81,8 @@ end
 write memory
 ```
 
-- **Port.** EOS can run its own native gNMI server on `:9339`. If it's in use, set `listen: :9340` (or any free
-  port) before `no shutdown`; see [Changing settings](#changing-settings), with `/mnt/flash/zf-gnmi` in place of
-  `/opt/zf-gnmi`.
+- **Settings** live in `/mnt/flash/zf-gnmi/zf-gnmi-data/`: follow [Changing settings](#changing-settings) with
+  `/mnt/flash/zf-gnmi` in place of `/opt/zf-gnmi`, and `shutdown` / `no shutdown` in place of the restart.
 - `run.sh` changes to its own folder and starts zf-gnmi, because ProcMgr doesn't set a working directory. If
   management is in a VRF, edit its last line as its comments describe.
 - Logs go to `/var/log/agents/zf-gnmi-<pid>`. `show daemon zf-gnmi` shows its status; `shutdown` / `no shutdown`
@@ -163,5 +163,5 @@ zfctl --addr switch:9339 state        # every cage's interface in staging, ONBOA
 zfctl --addr switch:9339 jobs         # one automatic onboard job per module
 ```
 
-With `managed: false`, every interface is listed as `provisioning` instead: bring the interfaces up yourself, see
-[Bring-up: operation modes](../README.md#bring-up-operation-modes).
+With `managed: false`, every interface is listed as `provisioning` instead and collects nothing until you bring it
+up; see [Bring-up: operation modes](../README.md#bring-up-operation-modes).

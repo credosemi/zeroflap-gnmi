@@ -4,21 +4,12 @@
 zf-gnmi servers, exposes Prometheus metrics, and Grafana renders dashboards from Prometheus. You need Docker with
 Compose.
 
-```text
-zf-gnmi ──gNMI──▶ Telegraf ──/metrics──▶ Prometheus ──▶ Grafana
-```
-
 ## Pointing it at your switches
 
 List the switches in `deploy/monitoring/switches.conf`, one per line: a name for Grafana, the `host:port` zf-gnmi
-listens on, and for a switch serving TLS, the same choices `zfctl` has ([TLS](install.md#tls)):
-
-- `ca=FILE`: verify the certificate against `FILE`, a CA or the switch's own certificate, relative to
-  `deploy/monitoring/` (`certs/` there is gitignored). If `zfctl --tls-ca FILE` works against the switch, this will
-  too.
-- `server-name=NAME`: verify against `NAME` instead of the dialed host.
-- `tls`: verify against the system's trusted CAs (only needed when no other option is given).
-- `skip-verify`: encrypt without verifying.
+listens on, and for a switch serving TLS, the options in the `switches.conf` column of [TLS](install.md#tls)
+(`ca=FILE`, `server-name=NAME`, `tls`, `skip-verify`). A `ca=` file is relative to `deploy/monitoring/` (`certs/`
+there is gitignored); if `zfctl --tls-ca FILE` works against the switch, `ca=FILE` will too.
 
 Start from the example:
 
@@ -57,23 +48,16 @@ switches in it, the stack runs against the built-in simulator.
 | Telegraf's metrics | <http://localhost:9273/metrics> |
 | The simulated gNMI server (simulator only) | `localhost:9339` |
 
-`./run.sh zfctl` runs `zfctl` from the stack's image, so you don't need to build it. It takes zfctl's usual
-arguments and talks to the simulator unless given `--addr`. It runs in the directory you call it from, so file
-arguments (`--tls-ca`, firmware images) must be under that directory; from `deploy/monitoring/`, the same `certs/`
-paths as `switches.conf` work.
+`./run.sh zfctl` runs `zfctl` from the stack's image ([Getting zfctl](zfctl.md#getting-zfctl)). From
+`deploy/monitoring/`, the same `certs/` paths as `switches.conf` work for `--tls-ca`.
 
 **Data shows up only for collecting interfaces.** A zf-gnmi with `managed: false` starts every interface in
-`provisioning`, which collects nothing, so the dashboards stay empty even though Telegraf is connected. Promote the
-interfaces on each such switch ([Bring-up](../README.md#bring-up-operation-modes)):
+`provisioning`, which collects nothing, so its dashboards stay empty even though Telegraf is connected. Promote its
+interfaces ([Bring-up](../README.md#bring-up-operation-modes)), from here or on the switch itself:
 
 ```bash
-./run.sh zfctl --addr 10.0.0.11:9339 state set-mode all staging
 ./run.sh zfctl --addr 10.0.0.12:9339 --tls-ca certs/leaf-02.crt state set-mode all staging
 ```
-
-Or run `zfctl state set-mode all staging` on the switch itself.
-
-The simulator's interfaces are promoted for you.
 
 ## Settings
 
