@@ -14,13 +14,15 @@ from common import BLUE, CARD, TEXT, link, target, text_panel
 PER_PAGE = (25, 50, 100, 250)
 
 
-def pager_vars(count, default):
+def pager_vars(count, default, options=PER_PAGE):
     """Per Page; the page, hidden and set by the buttons; and the rows' total,
     hidden, which the page buttons and the last page's size come from."""
+    opts = tuple(options)
+    default = default if default in opts else opts[0]
     return [
         {"name": "per_page", "label": "Per Page", "type": "custom", "hide": 0, "multi": False, "includeAll": False,
-         "query": ",".join(str(n) for n in PER_PAGE), "current": {"text": str(default), "value": str(default)},
-         "options": [{"text": str(n), "value": str(n), "selected": n == default} for n in PER_PAGE]},
+         "query": ",".join(str(n) for n in opts), "current": {"text": str(default), "value": str(default)},
+         "options": [{"text": str(n), "value": str(n), "selected": n == default} for n in opts]},
         {"name": "page", "label": "Page", "type": "textbox", "hide": 2, "query": "1",
          "current": {"text": "1", "value": "1"}, "options": [{"text": "1", "value": "1", "selected": True}]},
         {"name": "total", "label": "Total", "type": "query", "hide": 2, "datasource": {"type": "prometheus", "uid": "prometheus"},

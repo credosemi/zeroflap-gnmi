@@ -215,15 +215,15 @@
         "label": "Window (min)",
         "type": "textbox",
         "hide": 0,
-        "query": "60",
+        "query": "30",
         "current": {
-          "text": "60",
-          "value": "60"
+          "text": "30",
+          "value": "30"
         },
         "options": [
           {
-            "text": "60",
-            "value": "60",
+            "text": "30",
+            "value": "30",
             "selected": true
           }
         ]
@@ -270,7 +270,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "(${agg:raw}credo_telemetry_$metric{source=~\"$switch\", target=~\"$target\", side=~\"$side\"}[${window}m])) and on(source) (count by (source) (count_over_time(credo_telemetry_$metric{source=~\"$switch\", target=~\"$target\", side=~\"$side\"}[${window}m])) >= ${min_links}))",
+          "expr": "(${agg:raw}credo_telemetry_$metric{source=~\"$switch\", target=~\"$target\", side=~\"$side\"}[${window}m:1m])) and on(source) (count by (source) (count_over_time(credo_telemetry_$metric{source=~\"$switch\", target=~\"$target\", side=~\"$side\"}[${window}m:1m])) >= ${min_links}))",
           "legendFormat": "{{source}}|$metric",
           "instant": false,
           "range": true,
@@ -666,7 +666,7 @@
       },
       "repeat": "metric",
       "repeatDirection": "v",
-      "maxDataPoints": 1000
+      "maxDataPoints": 400
     }
   ]
 }
