@@ -24,8 +24,9 @@ FLAG_OPTIONS = [("Any", ">= 0"), ("Has Alarm", ">= 2"), ("Has Warning", "% 2 == 
 OP_STATES = [("production", "PRD", GREEN), ("staging", "STG", BLUE), ("debug", "DBG", ORANGE),
              ("provisioning", "PRV", GRAY), ("down", "DWN", RED)]
 # Downsample long lookbacks so table refresh stays responsive.
-RANGE_STEP = "1m"
-FIRMWARE_STEP = "1h"
+RANGE_STEP = "2m"
+FIRMWARE_LOOKBACK = "7d"
+FIRMWARE_STEP = "6h"
 
 
 def newest(metric, sel=SEL, by=LINK):
@@ -39,16 +40,16 @@ def newest(metric, sel=SEL, by=LINK):
 
 # A link in view at zero: the stand-in for a register the link doesn't report
 # (the host side has no optical ones).
-ZERO = f"(0 * max by ({LINK}) (last_over_time(credo_telemetry_link_status{{{SEL}}}[$__range])))"
+ZERO = f"(0 * max by ({LINK}) (last_over_time(credo_telemetry_link_status{{{SEL}}}[$__range:{RANGE_STEP}])))"
 
 
 def firmware(match=""):
     """The model is the firmware series' part number, which belongs to the module
     at that end, so to every dport and side of it (zf-gnmi sends local
     firmware under dport 0 alone). Firmware comes when it's read rather than
-    with every sample, so it's looked for over the whole retention."""
+    with every sample, so it's looked for over a bounded recent window."""
     sel = 'source=~"$switch"' + (", " + match if match else "")
-    return f"last_over_time(credo_firmware_status_flags{{{sel}}}[35d:{FIRMWARE_STEP}])"
+    return f"last_over_time(credo_firmware_status_flags{{{sel}}}[{FIRMWARE_LOOKBACK}:{FIRMWARE_STEP}])"
 
 
 def rows(by=LINK):
@@ -99,7 +100,7 @@ def data_age():
     """Seconds since the link's newest sample."""
     m = f"credo_telemetry_link_status{{{SEL}}}"
     return (f"(time() - max by ({LINK}) (timestamp({m})) or on({LINK}) "
-            f"time() - max by ({LINK}) (max_over_time(timestamp({m})[$__range:1m])))")
+            f"time() - max by ({LINK}) (max_over_time(timestamp({m})[$__range:{RANGE_STEP}])))")
 
 
 def thresholds(base, *steps):
