@@ -101,7 +101,7 @@ def chart(targets, metrics, name):
               # Below: Grafana's time series puts a legend below or to the right only.
               options={"legend": {"displayMode": "list", "placement": "bottom", "showLegend": True, "calcs": []},
                        "tooltip": {"mode": "multi", "sort": "none"}},
-              repeat="metric", repeatDirection="v", maxDataPoints=1000)
+              repeat="metric", repeatDirection="v", maxDataPoints=400)
     return p
 
 
@@ -133,13 +133,15 @@ def switch_metrics():
     """One line a switch: its links aggregated over the trailing window; Min
     Links blanks a point fewer links back."""
     sel = f'credo_telemetry_$metric{{source=~"$switch", {SIDE_SEL}}}'
-    window = f"{sel}[${{window}}m]"
+    # The per-link window stats don't need raw scrape granularity; sampling them
+    # every minute cuts query cost materially on large fleets.
+    window = f"{sel}[${{window}}m:1m]"
     expr = (f"(${{agg:raw}}{window}))"
             f" and on(source) (count by (source) (count_over_time({window})) >= ${{min_links}}))")
     targets = [target("A", expr, "{{source}}|$metric", instant=False)]
     variables = common_vars(METRICS) + [
         aggregation_var(),
-        textbox_var("window", "Window (min)", "60"),
+        textbox_var("window", "Window (min)", "30"),
         # 0: any number of links.
         textbox_var("min_links", "Min Links", "0"),
     ]

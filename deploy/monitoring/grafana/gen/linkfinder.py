@@ -23,6 +23,9 @@ FLAG_GROUPS = [
 FLAG_OPTIONS = [("Any", ">= 0"), ("Has Alarm", ">= 2"), ("Has Warning", "% 2 == 1"), ("Has Flags", "> 0"), ("Clean Only", "== 0")]
 OP_STATES = [("production", "PRD", GREEN), ("staging", "STG", BLUE), ("debug", "DBG", ORANGE),
              ("provisioning", "PRV", GRAY), ("down", "DWN", RED)]
+# Downsample long lookbacks so table refresh stays responsive.
+RANGE_STEP = "1m"
+FIRMWARE_STEP = "1h"
 
 
 def newest(metric, sel=SEL, by=LINK):
@@ -31,7 +34,7 @@ def newest(metric, sel=SEL, by=LINK):
     change), and the range alone would hold both. A bare field name is a
     telemetry field."""
     m = f"{metric if ':' in metric else 'credo_telemetry_' + metric}{{{sel}}}"
-    return f"(max by ({by}) ({m}) or on({LINK}) max by ({by}) (last_over_time({m}[$__range])))"
+    return f"(max by ({by}) ({m}) or on({LINK}) max by ({by}) (last_over_time({m}[$__range:{RANGE_STEP}])))"
 
 
 # A link in view at zero: the stand-in for a register the link doesn't report
@@ -45,7 +48,7 @@ def firmware(match=""):
     firmware under dport 0 alone). Firmware comes when it's read rather than
     with every sample, so it's looked for over the whole retention."""
     sel = 'source=~"$switch"' + (", " + match if match else "")
-    return f"last_over_time(credo_firmware_status_flags{{{sel}}}[35d])"
+    return f"last_over_time(credo_firmware_status_flags{{{sel}}}[35d:{FIRMWARE_STEP}])"
 
 
 def rows(by=LINK):
@@ -234,7 +237,8 @@ def link_finder():
         custom_var("columns", "Columns", [(c, c) for c, _, _ in COLUMNS], include_all=True),
     ]
     keep = [v["name"] for v in variables] + ["per_page"]
-    variables += pager_vars(rows(), 50)
+    # Keep first-load light: fixed 25 rows per page for Link Finder.
+    variables += pager_vars(rows(), 25, options=(25,))
     pager_panels, pager_extra_vars = pager(0, 20, 24, UID_LINK_FINDER, keep, "DPorts")
     variables += pager_extra_vars
     panels = [grid, *pager_panels]

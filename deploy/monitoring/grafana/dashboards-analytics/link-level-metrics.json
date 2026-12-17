@@ -635,7 +635,7 @@
       },
       "repeat": "metric",
       "repeatDirection": "v",
-      "maxDataPoints": 1000
+      "maxDataPoints": 400
     }
   ]
 }

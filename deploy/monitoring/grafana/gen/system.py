@@ -34,6 +34,9 @@ AMBER, ALERT = "#ffc000", "#c00000"
 ROLE, NAME, TITLE = "#ffff00", "#000000", "#ffffff"
 ARROW = "#9aa4b0"
 ARROW_W = 3
+GNMI_ARROW_SHIFT = 30
+GNMI_CAPTION_SIZE = 16
+ROLE_TOP_PAD = 12
 
 # Every stacked label (the role lines, the arrow captions, the ticketing
 # vendors) is on one pitch, which is as tight as the text boxes go before the
@@ -58,9 +61,7 @@ def box(c, x, y, w, h, role, name):
     """A platform box: yellow role lines near the top, the component name large
     and dark along the bottom. Returns its index for connect."""
     el = c.rect(x, y, w, h, bg=GREEN, radius=14)
-    # One role line centers in the box; three stack from nearer the top.
-    top = y + 57 if len(role) == 1 else y + 39
-    stack(c, x, top, w, role, 16, ROLE)
+    stack(c, x, y + ROLE_TOP_PAD, w, role, 16, ROLE)
     c.rect(x, y, w, h - 20, text=name, size=24, color=NAME, valign="bottom")
     return el
 
@@ -91,7 +92,7 @@ def diagram():
     # connect's y is relative to each element's center (1 top, -1 bottom).
     pub_mid, pub_half = PUB_Y + PUB_H / 2, PUB_H / 2
     plat_mid, plat_half = PLAT_Y + PLAT_H / 2, PLAT_H / 2
-    for mid in (rows[0], rows[2]):
+    for mid in (rows[0] + GNMI_ARROW_SHIFT, rows[2] + GNMI_ARROW_SHIFT):
         c.connect(publishers, (pub_mid - mid) / pub_half, platform, (plat_mid - mid) / plat_half,
                   color=ARROW, width=ARROW_W, direction="forward")
     c.connect(telegraf, 0, prometheus, 0, color=ARROW, width=ARROW_W, direction="forward")
@@ -99,17 +100,17 @@ def diagram():
 
     # The gNMI caption sits between its two arrows; the platform's two sit
     # below theirs, which run through the boxes' middles.
-    stack(c, 272, 119, 136, ["Streaming", "Telemetry", "over gNMI"], 13, TITLE)
-    stack(c, 704, 243, 176, ["Time Series", "Data Points"], 13, TITLE)
-    stack(c, 1192, 243, 144, ["JSON"], 13, TITLE)
+    stack(c, 272, 149, 136, ["Streaming", "Telemetry", "over gNMI"], GNMI_CAPTION_SIZE, TITLE)
+    stack(c, 704, 243, 176, ["Time Series", "Data Points"], 15, TITLE)
+    stack(c, 1192, 243, 144, ["JSON"], 15, TITLE)
 
     # Prometheus' alerts drop out of the platform to whatever the site runs.
     ticketing = c.rect(832, 486, 416, 122, bg=AMBER, radius=10)
     c.connect(prometheus, -1, ticketing, 1, color=ARROW, width=ARROW_W, direction="forward",
               src_x=0, dst_x=0)
-    stack(c, 1024, 416, 192, ["Events"], 13, TITLE)
-    stack(c, 832, 496, 416, ["Ticketing / Alerting"], 16, ALERT)
-    stack(c, 832, 534, 416, ["Jira / ServiceNow", "/ Slack / Email"], 17, NAME)
+    c.rect(1070, 424, 120, LINE_H, text="Events", size=15, color=TITLE, align="left")
+    stack(c, 832, 490, 416, ["Ticketing / Alerting"], 16, ALERT)
+    stack(c, 832, 546, 416, ["Jira / ServiceNow", "/ Slack / Email"], 17, NAME)
     return c
 
 
