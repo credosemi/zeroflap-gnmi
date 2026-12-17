@@ -17,7 +17,7 @@ PER_PAGE = (25, 50, 100, 250)
 def pager_vars(count, default, options=PER_PAGE):
     """Per Page; the page, hidden and set by the buttons; and the rows' total,
     hidden, which the page buttons and the last page's size come from."""
-    opts = tuple(options)
+    opts = tuple(options) if options else PER_PAGE
     default = default if default in opts else opts[0]
     return [
         {"name": "per_page", "label": "Per Page", "type": "custom", "hide": 0, "multi": False, "includeAll": False,

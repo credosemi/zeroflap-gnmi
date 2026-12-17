@@ -23,24 +23,19 @@ FLAG_GROUPS = [
 FLAG_OPTIONS = [("Any", ">= 0"), ("Has Alarm", ">= 2"), ("Has Warning", "% 2 == 1"), ("Has Flags", "> 0"), ("Clean Only", "== 0")]
 OP_STATES = [("production", "PRD", GREEN), ("staging", "STG", BLUE), ("debug", "DBG", ORANGE),
              ("provisioning", "PRV", GRAY), ("down", "DWN", RED)]
-# Downsample long lookbacks so table refresh stays responsive.
-RANGE_STEP = "2m"
-FIRMWARE_LOOKBACK = "7d"
-FIRMWARE_STEP = "6h"
+FIRMWARE_LOOKBACK = "2d"
+FIRMWARE_STEP = "12h"
 
 
 def newest(metric, sel=SEL, by=LINK):
-    """A link's value now or, if it has stopped reporting, its last one in the
-    range. Now first: a link's series change labels (operation_mode on a mode
-    change), and the range alone would hold both. A bare field name is a
-    telemetry field."""
+    """A link's latest value now. A bare field name is a telemetry field."""
     m = f"{metric if ':' in metric else 'credo_telemetry_' + metric}{{{sel}}}"
-    return f"(max by ({by}) ({m}) or on({LINK}) max by ({by}) (last_over_time({m}[$__range:{RANGE_STEP}])))"
+    return f"max by ({by}) ({m})"
 
 
 # A link in view at zero: the stand-in for a register the link doesn't report
 # (the host side has no optical ones).
-ZERO = f"(0 * max by ({LINK}) (last_over_time(credo_telemetry_link_status{{{SEL}}}[$__range:{RANGE_STEP}])))"
+ZERO = f"(0 * {newest('link_status', by=LINK)})"
 
 
 def firmware(match=""):
@@ -99,8 +94,7 @@ def info():
 def data_age():
     """Seconds since the link's newest sample."""
     m = f"credo_telemetry_link_status{{{SEL}}}"
-    return (f"(time() - max by ({LINK}) (timestamp({m})) or on({LINK}) "
-            f"time() - max by ({LINK}) (max_over_time(timestamp({m})[$__range:{RANGE_STEP}])))")
+    return f"time() - max by ({LINK}) (timestamp({m}))"
 
 
 def thresholds(base, *steps):
@@ -238,8 +232,7 @@ def link_finder():
         custom_var("columns", "Columns", [(c, c) for c, _, _ in COLUMNS], include_all=True),
     ]
     keep = [v["name"] for v in variables] + ["per_page"]
-    # Keep first-load light: fixed 25 rows per page for Link Finder.
-    variables += pager_vars(rows(), 25, options=(25,))
+    variables += pager_vars(rows(), 10, options=(10, 25, 50))
     pager_panels, pager_extra_vars = pager(0, 20, 24, UID_LINK_FINDER, keep, "DPorts")
     variables += pager_extra_vars
     panels = [grid, *pager_panels]
