@@ -2,6 +2,7 @@
   "uid": "credo-dc-home",
   "title": "2 - Datacenter",
   "editable": true,
+  "hideControls": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
   "version": 1,

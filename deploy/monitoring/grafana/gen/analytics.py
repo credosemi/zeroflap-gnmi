@@ -9,7 +9,7 @@ step from the chart's width.
 """
 
 from common import (
-    DS, OUT_ANALYTICS, UID_LINK_METRICS, UID_SWITCH_METRICS, custom_var, dashboard, override, panel, query_var,
+    DS, OUT_MISC, UID_LINK_METRICS, UID_SWITCH_METRICS, custom_var, dashboard, override, panel, query_var,
     target, textbox_var, write,
 )
 
@@ -146,8 +146,7 @@ def switch_metrics():
         textbox_var("min_links", "Min Links", "0"),
     ]
     panels = [chart(targets, METRICS, "${__field.labels.source} ${side:text} ${target:text}")]
-    # Numbered (see telemetry.py).
-    return dashboard(UID_SWITCH_METRICS, "5.2 - Analytics: Switch", panels, variables, time_from="now-6h")
+    return dashboard(UID_SWITCH_METRICS, "3.2 - Analytics: Switch", panels, variables, time_from="now-6h")
 
 
 def link_metrics():
@@ -166,12 +165,11 @@ def link_metrics():
     ]
     panels = [chart(targets, LINK_METRICS,
                     "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}")]
-    # Numbered (see telemetry.py).
-    return dashboard(UID_LINK_METRICS, "5.1 - Analytics: Link", panels, variables, time_from="now-6h")
+    return dashboard(UID_LINK_METRICS, "3.1 - Analytics: Link", panels, variables, time_from="now-6h")
 
 
-PAGES = [(OUT_ANALYTICS, "link-level-metrics.json", link_metrics),
-         (OUT_ANALYTICS, "switch-level-metrics.json", switch_metrics)]
+PAGES = [(OUT_MISC, "link-level-metrics.json", link_metrics),
+         (OUT_MISC, "switch-level-metrics.json", switch_metrics)]
 
 
 if __name__ == "__main__":

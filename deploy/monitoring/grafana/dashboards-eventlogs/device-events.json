@@ -2,6 +2,7 @@
   "uid": "credo-dc-device-events",
   "title": "3 - Event Logs",
   "editable": true,
+  "hideControls": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
   "version": 1,
@@ -109,7 +110,7 @@
         "sort": 3,
         "multi": true,
         "includeAll": true,
-        "hide": 0,
+        "hide": 2,
         "allValue": ".*",
         "current": {
           "text": "All",
@@ -270,9 +271,9 @@
           "type": "prometheus",
           "uid": "prometheus"
         },
-        "definition": "query_result(count(label_replace(label_join(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$module\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"link\", \"|\", \"source\", \"port\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-target=$3\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)\")) or vector(0))",
+        "definition": "query_result(count(label_replace(label_join(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$dport\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1\", \"(.+)\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2\", \"(.+)\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"detail3\", \"\u2014\", \"\", \"\"), \"detail3\", \"$1\", \"entry_detail3\", \"(.+)\"), \"detail3\", \"$1\", \"entry_detail3_desc\", \"(.+)\"), \"detail4\", \"\u2014\", \"\", \"\"), \"detail4\", \"$1\", \"entry_detail4\", \"(.+)\"), \"detail4\", \"$1\", \"entry_detail4_desc\", \"(.+)\"), \"id\", \"$1\", \"module\", \"(.*)\"), \"link\", \"|\", \"source\", \"port\", \"module\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-dport=$3&var-target=$4\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)[|]([^|]*)\")) or vector(0))",
         "query": {
-          "query": "query_result(count(label_replace(label_join(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$module\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"link\", \"|\", \"source\", \"port\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-target=$3\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)\")) or vector(0))",
+          "query": "query_result(count(label_replace(label_join(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$dport\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1\", \"(.+)\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2\", \"(.+)\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"detail3\", \"\u2014\", \"\", \"\"), \"detail3\", \"$1\", \"entry_detail3\", \"(.+)\"), \"detail3\", \"$1\", \"entry_detail3_desc\", \"(.+)\"), \"detail4\", \"\u2014\", \"\", \"\"), \"detail4\", \"$1\", \"entry_detail4\", \"(.+)\"), \"detail4\", \"$1\", \"entry_detail4_desc\", \"(.+)\"), \"id\", \"$1\", \"module\", \"(.*)\"), \"link\", \"|\", \"source\", \"port\", \"module\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-dport=$3&var-target=$4\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)[|]([^|]*)\")) or vector(0))",
           "refId": "total"
         },
         "regex": "/ ([0-9]+) [0-9.]+$/",
@@ -565,7 +566,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "((topk($page * $per_page, label_replace(label_join(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$module\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"link\", \"|\", \"source\", \"port\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-target=$3\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)\")) unless topk(($page - 1) * $per_page, label_replace(label_join(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$module\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"link\", \"|\", \"source\", \"port\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-target=$3\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)\")))) or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(0), \"entry_timestamp\", \"-\", \"\", \"\"), \"source\", \"-\", \"\", \"\"), \"port\", \"-\", \"\", \"\"), \"target\", \"-\", \"\", \"\"), \"module\", \"-\", \"\", \"\"), \"entry_event\", \"-\", \"\", \"\"), \"detail1\", \"-\", \"\", \"\"), \"detail2\", \"-\", \"\", \"\"), \"entry_event_id\", \"-\", \"\", \"\"), \"uid\", \"-\", \"\", \"\"), \"url\", \"-\", \"\", \"\"), \"placeholder\", \"1\", \"\", \"\")",
+          "expr": "((topk($page * $per_page, label_replace(label_join(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$dport\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1\", \"(.+)\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2\", \"(.+)\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"detail3\", \"\u2014\", \"\", \"\"), \"detail3\", \"$1\", \"entry_detail3\", \"(.+)\"), \"detail3\", \"$1\", \"entry_detail3_desc\", \"(.+)\"), \"detail4\", \"\u2014\", \"\", \"\"), \"detail4\", \"$1\", \"entry_detail4\", \"(.+)\"), \"detail4\", \"$1\", \"entry_detail4_desc\", \"(.+)\"), \"id\", \"$1\", \"module\", \"(.*)\"), \"link\", \"|\", \"source\", \"port\", \"module\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-dport=$3&var-target=$4\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)[|]([^|]*)\")) unless topk(($page - 1) * $per_page, label_replace(label_join(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(topk by (source, interface, target, module, uid, entry_event, entry_timestamp) (1, last_over_time(credo_eventlogentry_captured{source=~\"$switch\", interface=~\"[^0-9]*($port)\", target=~\"$target\", module=~\"$dport\", entry_event=~\"$event\"}[$__range]) >= $__from <= $__to), \"detail1\", \"\u2014\", \"\", \"\"), \"detail1\", \"$1\", \"entry_detail1\", \"(.+)\"), \"detail1\", \"$1\", \"entry_detail1_desc\", \"(.+)\"), \"detail2\", \"\u2014\", \"\", \"\"), \"detail2\", \"$1\", \"entry_detail2\", \"(.+)\"), \"detail2\", \"$1\", \"entry_detail2_desc\", \"(.+)\"), \"detail3\", \"\u2014\", \"\", \"\"), \"detail3\", \"$1\", \"entry_detail3\", \"(.+)\"), \"detail3\", \"$1\", \"entry_detail3_desc\", \"(.+)\"), \"detail4\", \"\u2014\", \"\", \"\"), \"detail4\", \"$1\", \"entry_detail4\", \"(.+)\"), \"detail4\", \"$1\", \"entry_detail4_desc\", \"(.+)\"), \"id\", \"$1\", \"module\", \"(.*)\"), \"link\", \"|\", \"source\", \"port\", \"module\", \"target\"), \"url\", \"/d/credo-dc-port-media?var-switch=$1&var-port=$2&var-dport=$3&var-target=$4\", \"link\", \"([^|]*)[|]([^|]*)[|]([^|]*)[|]([^|]*)\")))) or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(0), \"entry_timestamp\", \"-\", \"\", \"\"), \"source\", \"-\", \"\", \"\"), \"port\", \"-\", \"\", \"\"), \"id\", \"-\", \"\", \"\"), \"target\", \"-\", \"\", \"\"), \"entry_event\", \"-\", \"\", \"\"), \"detail1\", \"-\", \"\", \"\"), \"detail2\", \"-\", \"\", \"\"), \"detail3\", \"-\", \"\", \"\"), \"detail4\", \"-\", \"\", \"\"), \"url\", \"-\", \"\", \"\"), \"placeholder\", \"1\", \"\", \"\")",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -604,12 +605,17 @@
               "port_id": true,
               "entry_capture_timestamp": true,
               "entry_operation_mode": true,
+              "module": true,
+              "uid": true,
+              "entry_event_id": true,
               "entry_detail1": true,
               "entry_detail2": true,
               "entry_detail3": true,
               "entry_detail4": true,
               "entry_detail1_desc": true,
               "entry_detail2_desc": true,
+              "entry_detail3_desc": true,
+              "entry_detail4_desc": true,
               "link": true,
               "placeholder": true
             },
@@ -618,13 +624,13 @@
               "entry_timestamp": 1,
               "source": 2,
               "port": 3,
-              "target": 4,
-              "module": 5,
+              "id": 4,
+              "target": 5,
               "entry_event": 6,
               "detail1": 7,
               "detail2": 8,
-              "entry_event_id": 9,
-              "uid": 10,
+              "detail3": 9,
+              "detail4": 10,
               "url": 99
             },
             "renameByName": {
@@ -632,13 +638,13 @@
               "entry_timestamp": "Event Timestamp",
               "source": "Switch",
               "port": "Port",
+              "id": "DPort",
               "target": "Side",
-              "module": "Module",
               "entry_event": "Event",
               "detail1": "Detail 1",
               "detail2": "Detail 2",
-              "entry_event_id": "Event ID",
-              "uid": "#"
+              "detail3": "Detail 3",
+              "detail4": "Detail 4"
             }
           }
         },
@@ -825,18 +831,6 @@
                     }
                   }
                 ]
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "#"
-            },
-            "properties": [
-              {
-                "id": "custom.align",
-                "value": "right"
               }
             ]
           }

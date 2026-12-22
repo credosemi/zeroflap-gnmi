@@ -3,7 +3,7 @@
 telemetry, filtered and sorted."""
 
 from common import (
-    BLUE, DROP_PLACEHOLDER, GOOD_WHITE, GRAY, GREEN, LINK, LINKED_TEXT, ORANGE, OUT_CREDO, PORTS, RED, TEXT,
+    BLUE, DROP_PLACEHOLDER, GOOD_WHITE, GRAY, GREEN, LINK, LINKED_TEXT, ORANGE, OUT_MISC, PORTS, RED, TEXT,
     UID_LINK_FINDER, UID_PORT, YELLOW, custom_var, dashboard, override, panel, query_var, target, textbox_var,
     with_placeholder, write,
 )
@@ -236,12 +236,12 @@ def link_finder():
     pager_panels, pager_extra_vars = pager(0, 20, 24, UID_LINK_FINDER, keep, "DPorts")
     variables += pager_extra_vars
     panels = [grid, *pager_panels]
-    # Numbered (see telemetry.py).
-    dash = dashboard(UID_LINK_FINDER, "4 - Link Finder", panels, variables, time_from="now-6h")
+    # Numbered in Example Dashboards.
+    dash = dashboard(UID_LINK_FINDER, "2 - Link Finder", panels, variables, time_from="now-6h")
     return dash
 
 
-PAGES = [(OUT_CREDO, "link-finder.json", link_finder)]
+PAGES = [(OUT_MISC, "link-finder.json", link_finder)]
 
 
 if __name__ == "__main__":

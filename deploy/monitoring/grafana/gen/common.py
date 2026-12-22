@@ -7,16 +7,14 @@ import json
 import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
-# The main folder's "." subfolder: Switch View and both Port Views, kept out of
-# the main numbered list.
+# The main folder's "Example Dashboards" subfolder: Switch View, both Port
+# Views, Telemetry Events, Link Finder and both Analytics pages.
 OUT_MISC = HERE.parent / "dashboards-misc"
 # Its own provisioning provider (dashboards.yml), but folders straight into the
 # main folder itself, not a subfolder.
 OUT_EVENTS = HERE.parent / "dashboards-eventlogs"
-# System Overview, Datacenter and Link Finder sit in the main folder itself.
+# System Overview and Datacenter sit in the main folder itself.
 OUT_CREDO = HERE.parent / "dashboards"
-# Its own provisioning provider, but folders straight into the main folder too.
-OUT_ANALYTICS = HERE.parent / "dashboards-analytics"
 
 DS = {"type": "prometheus", "uid": "prometheus"}
 UID_HOME, UID_SWITCH, UID_PORT = "credo-dc-home", "credo-dc-switch", "credo-dc-port"
@@ -118,7 +116,7 @@ def textbox_var(name, label, default=""):
 
 def dashboard(uid, title, panels, variables, time_from="now-24h"):
     return {
-        "uid": uid, "title": title, "editable": True, "graphTooltip": 1,
+        "uid": uid, "title": title, "editable": True, "hideControls": True, "graphTooltip": 1,
         "schemaVersion": 39, "version": 1, "refresh": "30s", "timezone": "",
         "time": {"from": time_from, "to": "now"},
         "annotations": {"list": []},

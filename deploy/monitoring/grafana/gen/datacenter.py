@@ -128,7 +128,13 @@ def trends(y):
 
 def switch_dashboard():
     crumb = ("## [Datacenter](/d/" + UID_HOME + "?var-metric=${metric}&var-side=${side}) / ${switch}")
-    panels = [text_panel(crumb, 0, 0, 23, 2), mode_stat(23, 0, 1, 2), port_grid("local", 2), port_grid("remote", 12)] + trends(22)
+    panels = [
+        text_panel(crumb, 0, 0, 24, 2),
+        # Hidden for now; uncomment to restore the operation-state badge.
+        # mode_stat(23, 0, 1, 2),
+        port_grid("local", 2),
+        port_grid("remote", 12),
+    ] + trends(22)
     variables = [
         SWITCH_VAR,
         # Rating Score by default here (Home's own METRIC_VAR keeps Select Metric).
@@ -137,7 +143,7 @@ def switch_dashboard():
         custom_var("agg", "Aggregation", [(name, str(i)) for i, name in enumerate(AGGREGATIONS)]),
         custom_var("trend_target", "Side", [("Local", "local"), ("Remote", "remote")]),
     ]
-    # Unnumbered: lives in the . folder, out of the main folder's numbered list.
+    # Unnumbered: lives in Example Dashboards, out of the main folder's numbered list.
     return dashboard(UID_SWITCH, "Switch View", panels, variables, time_from="now-6h")
 
 

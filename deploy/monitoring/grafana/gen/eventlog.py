@@ -36,14 +36,14 @@ def event_vars(metric, event_label, match=""):
 def with_port_link(expr, sided):
     """expr with a url label: the port page of the event's link, which a click
     on its row opens. *sided* events (telemetry) open
-    their own side's page at their dport; device events are per module, with no
-    side or dport, and open media's page at the port's default dport."""
+    their own side's page at their dport; device events are per module and open
+    media's page with module passed through as dport."""
     if sided:
         keys = ["source", "port", "id", "target", "side"]
         url = f"/d/{UID_PORT}-$5?var-switch=$1&var-port=$2&var-dport=$3&var-target=$4"
     else:
-        keys = ["source", "port", "target"]
-        url = f"/d/{UID_PORT}-media?var-switch=$1&var-port=$2&var-target=$3"
+        keys = ["source", "port", "module", "target"]
+        url = f"/d/{UID_PORT}-media?var-switch=$1&var-port=$2&var-dport=$3&var-target=$4"
     names = ", ".join(f'"{k}"' for k in keys)
     pattern = "[|]".join(["([^|]*)"] * len(keys))
     return f'label_replace(label_join({expr}, "link", "|", {names}), "url", "{url}", "link", "{pattern}")'

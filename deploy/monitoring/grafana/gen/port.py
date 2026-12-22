@@ -154,7 +154,7 @@ def status_panel(x, y, L, side, height=9):
             for j, chip in enumerate(chips):
                 cx, cy = 70 + (j % 4) * 82, yy + 6 + (j // 4) * 30
                 c.rect(cx, cy, 78, 26, field=f"chip {chip}", text=chip, size=11, color=GRAY, color_field=f"chip {chip}",
-                       border="#555555", border_field=f"chip {chip}", border_width=1, radius=13)
+                       border="#555555", border_width=1, radius=13)
         else:
             field = {"Link Uptime": "uptime", "Link Flaps": "flaps", "Serial Number": "sn", "Part Number": "pn",
                      "Telemetry Version": "tv", "Firmware Version": "fw"}[label]
@@ -180,7 +180,7 @@ def status_panel(x, y, L, side, height=9):
         override("byName", "uptime", unit="dtdhms"),
         override("byName", "flaps", decimals=0),
     ]
-    quiet = "#6f6f6f"
+    chip_color = GRAY
     for i, (category, chip, optical) in enumerate(RATING_CHIPS):
         if optical > (side == "media"):
             continue
@@ -189,8 +189,7 @@ def status_panel(x, y, L, side, height=9):
         newest = f"scalar(max(timestamp(credo_telemetry_rating_score{{{L}}})))"
         listed = f'credo_telemetry_rating_score{{{L}, lowest_rating_category=~"(.*,)?{category}(,.*)?"}}'
         targets.append(target(f"R{i}", f"count(timestamp({listed}) == {newest})", f"chip {chip}"))
-        on = RED if category == "LINK_DOWN_COUNTER" else YELLOW
-        overrides.append(override("byName", f"chip {chip}", mappings=[{"type": "value", "options": {"1": {"text": chip, "color": on, "index": 0}}}]))
+        overrides.append(override("byName", f"chip {chip}", mappings=[{"type": "value", "options": {"1": {"text": chip, "color": chip_color, "index": 0}}}]))
     for i, (chip, register, high, low, optical) in enumerate(FLAG_CHIPS):
         if optical > (side == "media"):
             continue
@@ -201,7 +200,7 @@ def status_panel(x, y, L, side, height=9):
         # (8 KB on AWS WAF), which then reject the query.
         targets.append(target(f"F{i}", f'max(credo:port:flag_chip{{{L}, chip="{chip}"}})', f"chip {chip}"))
         labels = [chip, f"{chip} High", f"{chip} High", f"{chip} Low", f"{chip} Low", f"{chip} Hi/Lo", f"{chip} Hi/Lo"]
-        colors = [quiet, YELLOW, RED, YELLOW, RED, YELLOW, RED]
+        colors = [chip_color, chip_color, chip_color, chip_color, chip_color, chip_color, chip_color]
         overrides.append(override("byName", f"chip {chip}", mappings=[{"type": "value", "options": {
             str(code): {"text": text, "color": col, "index": code} for code, (text, col) in enumerate(zip(labels, colors))}}]))
     return canvas_panel("Status", x, y, 6, height, c, targets, overrides=overrides)

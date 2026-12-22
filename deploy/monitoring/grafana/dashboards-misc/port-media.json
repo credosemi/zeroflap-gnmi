@@ -2,6 +2,7 @@
   "uid": "credo-dc-port-media",
   "title": "Port View (Media)",
   "editable": true,
+  "hideControls": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
   "version": 1,
@@ -1514,7 +1515,7 @@
                     "options": {
                       "1": {
                         "text": "Eye Ht",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 0
                       }
                     }
@@ -1537,7 +1538,7 @@
                     "options": {
                       "1": {
                         "text": "SNR",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 0
                       }
                     }
@@ -1560,7 +1561,7 @@
                     "options": {
                       "1": {
                         "text": "MPI",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 0
                       }
                     }
@@ -1583,7 +1584,7 @@
                     "options": {
                       "1": {
                         "text": "Pre-FEC BER",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 0
                       }
                     }
@@ -1606,7 +1607,7 @@
                     "options": {
                       "1": {
                         "text": "FEC Bin Ctr",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 0
                       }
                     }
@@ -1629,7 +1630,7 @@
                     "options": {
                       "1": {
                         "text": "Link Dwn Ctr",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 0
                       }
                     }
@@ -1652,37 +1653,37 @@
                     "options": {
                       "0": {
                         "text": "Temp",
-                        "color": "#6f6f6f",
+                        "color": "#9e9e9e",
                         "index": 0
                       },
                       "1": {
                         "text": "Temp High",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 1
                       },
                       "2": {
                         "text": "Temp High",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 2
                       },
                       "3": {
                         "text": "Temp Low",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 3
                       },
                       "4": {
                         "text": "Temp Low",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 4
                       },
                       "5": {
                         "text": "Temp Hi/Lo",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 5
                       },
                       "6": {
                         "text": "Temp Hi/Lo",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 6
                       }
                     }
@@ -1705,37 +1706,37 @@
                     "options": {
                       "0": {
                         "text": "VCC",
-                        "color": "#6f6f6f",
+                        "color": "#9e9e9e",
                         "index": 0
                       },
                       "1": {
                         "text": "VCC High",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 1
                       },
                       "2": {
                         "text": "VCC High",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 2
                       },
                       "3": {
                         "text": "VCC Low",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 3
                       },
                       "4": {
                         "text": "VCC Low",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 4
                       },
                       "5": {
                         "text": "VCC Hi/Lo",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 5
                       },
                       "6": {
                         "text": "VCC Hi/Lo",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 6
                       }
                     }
@@ -1758,37 +1759,37 @@
                     "options": {
                       "0": {
                         "text": "Opt Tx",
-                        "color": "#6f6f6f",
+                        "color": "#9e9e9e",
                         "index": 0
                       },
                       "1": {
                         "text": "Opt Tx High",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 1
                       },
                       "2": {
                         "text": "Opt Tx High",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 2
                       },
                       "3": {
                         "text": "Opt Tx Low",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 3
                       },
                       "4": {
                         "text": "Opt Tx Low",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 4
                       },
                       "5": {
                         "text": "Opt Tx Hi/Lo",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 5
                       },
                       "6": {
                         "text": "Opt Tx Hi/Lo",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 6
                       }
                     }
@@ -1811,37 +1812,37 @@
                     "options": {
                       "0": {
                         "text": "Opt Rx",
-                        "color": "#6f6f6f",
+                        "color": "#9e9e9e",
                         "index": 0
                       },
                       "1": {
                         "text": "Opt Rx High",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 1
                       },
                       "2": {
                         "text": "Opt Rx High",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 2
                       },
                       "3": {
                         "text": "Opt Rx Low",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 3
                       },
                       "4": {
                         "text": "Opt Rx Low",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 4
                       },
                       "5": {
                         "text": "Opt Rx Hi/Lo",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 5
                       },
                       "6": {
                         "text": "Opt Rx Hi/Lo",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 6
                       }
                     }
@@ -1864,37 +1865,37 @@
                     "options": {
                       "0": {
                         "text": "Laser Bias",
-                        "color": "#6f6f6f",
+                        "color": "#9e9e9e",
                         "index": 0
                       },
                       "1": {
                         "text": "Laser Bias High",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 1
                       },
                       "2": {
                         "text": "Laser Bias High",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 2
                       },
                       "3": {
                         "text": "Laser Bias Low",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 3
                       },
                       "4": {
                         "text": "Laser Bias Low",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 4
                       },
                       "5": {
                         "text": "Laser Bias Hi/Lo",
-                        "color": "#d1c000",
+                        "color": "#9e9e9e",
                         "index": 5
                       },
                       "6": {
                         "text": "Laser Bias Hi/Lo",
-                        "color": "#ef5350",
+                        "color": "#9e9e9e",
                         "index": 6
                       }
                     }
@@ -1932,17 +1933,17 @@
             {"type":"rectangle","name":"e10","config":{"text":{"mode":"fixed","fixed":"Flags"},"color":{"fixed":"#dddddd"},"size":14,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":59.5,"top":34.862,"bottom":46.352},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
             {"type":"rectangle","name":"e11","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":0.0,"right":97.5,"top":33.883,"bottom":64.16},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":0},"targetName":"e12","path":"straight","color":{"fixed":"#4a4a4a"},"size":{"fixed":1,"min":1,"max":10},"direction":{"fixed":"none"}}]},
             {"type":"rectangle","name":"e12","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":97.5,"right":0.0,"top":33.883,"bottom":64.16},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
-            {"type":"rectangle","name":"e13","config":{"text":{"mode":"field","field":"chip Eye Ht","fixed":"Eye Ht"},"color":{"fixed":"#9e9e9e","field":"chip Eye Ht"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":17.5,"right":63.0,"top":36.036,"bottom":58.876},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip Eye Ht"},"width":1,"radius":13}},
-            {"type":"rectangle","name":"e14","config":{"text":{"mode":"field","field":"chip SNR","fixed":"SNR"},"color":{"fixed":"#9e9e9e","field":"chip SNR"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.0,"right":42.5,"top":36.036,"bottom":58.876},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip SNR"},"width":1,"radius":13}},
-            {"type":"rectangle","name":"e15","config":{"text":{"mode":"field","field":"chip MPI","fixed":"MPI"},"color":{"fixed":"#9e9e9e","field":"chip MPI"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":58.5,"right":22.0,"top":36.036,"bottom":58.876},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip MPI"},"width":1,"radius":13}},
-            {"type":"rectangle","name":"e16","config":{"text":{"mode":"field","field":"chip Pre-FEC BER","fixed":"Pre-FEC BER"},"color":{"fixed":"#9e9e9e","field":"chip Pre-FEC BER"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.0,"right":1.5,"top":36.036,"bottom":58.876},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip Pre-FEC BER"},"width":1,"radius":13}},
-            {"type":"rectangle","name":"e17","config":{"text":{"mode":"field","field":"chip FEC Bin Ctr","fixed":"FEC Bin Ctr"},"color":{"fixed":"#9e9e9e","field":"chip FEC Bin Ctr"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":17.5,"right":63.0,"top":41.907,"bottom":53.005},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip FEC Bin Ctr"},"width":1,"radius":13}},
-            {"type":"rectangle","name":"e18","config":{"text":{"mode":"field","field":"chip Link Dwn Ctr","fixed":"Link Dwn Ctr"},"color":{"fixed":"#9e9e9e","field":"chip Link Dwn Ctr"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.0,"right":42.5,"top":41.907,"bottom":53.005},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip Link Dwn Ctr"},"width":1,"radius":13}},
-            {"type":"rectangle","name":"e19","config":{"text":{"mode":"field","field":"chip Temp","fixed":"Temp"},"color":{"fixed":"#9e9e9e","field":"chip Temp"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":58.5,"right":22.0,"top":41.907,"bottom":53.005},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip Temp"},"width":1,"radius":13}},
-            {"type":"rectangle","name":"e20","config":{"text":{"mode":"field","field":"chip VCC","fixed":"VCC"},"color":{"fixed":"#9e9e9e","field":"chip VCC"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.0,"right":1.5,"top":41.907,"bottom":53.005},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip VCC"},"width":1,"radius":13}},
-            {"type":"rectangle","name":"e21","config":{"text":{"mode":"field","field":"chip Opt Tx","fixed":"Opt Tx"},"color":{"fixed":"#9e9e9e","field":"chip Opt Tx"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":17.5,"right":63.0,"top":47.777,"bottom":47.134},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip Opt Tx"},"width":1,"radius":13}},
-            {"type":"rectangle","name":"e22","config":{"text":{"mode":"field","field":"chip Opt Rx","fixed":"Opt Rx"},"color":{"fixed":"#9e9e9e","field":"chip Opt Rx"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.0,"right":42.5,"top":47.777,"bottom":47.134},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip Opt Rx"},"width":1,"radius":13}},
-            {"type":"rectangle","name":"e23","config":{"text":{"mode":"field","field":"chip Laser Bias","fixed":"Laser Bias"},"color":{"fixed":"#9e9e9e","field":"chip Laser Bias"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":58.5,"right":22.0,"top":47.777,"bottom":47.134},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555","field":"chip Laser Bias"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e13","config":{"text":{"mode":"field","field":"chip Eye Ht","fixed":"Eye Ht"},"color":{"fixed":"#9e9e9e","field":"chip Eye Ht"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":17.5,"right":63.0,"top":36.036,"bottom":58.876},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e14","config":{"text":{"mode":"field","field":"chip SNR","fixed":"SNR"},"color":{"fixed":"#9e9e9e","field":"chip SNR"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.0,"right":42.5,"top":36.036,"bottom":58.876},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e15","config":{"text":{"mode":"field","field":"chip MPI","fixed":"MPI"},"color":{"fixed":"#9e9e9e","field":"chip MPI"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":58.5,"right":22.0,"top":36.036,"bottom":58.876},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e16","config":{"text":{"mode":"field","field":"chip Pre-FEC BER","fixed":"Pre-FEC BER"},"color":{"fixed":"#9e9e9e","field":"chip Pre-FEC BER"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.0,"right":1.5,"top":36.036,"bottom":58.876},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e17","config":{"text":{"mode":"field","field":"chip FEC Bin Ctr","fixed":"FEC Bin Ctr"},"color":{"fixed":"#9e9e9e","field":"chip FEC Bin Ctr"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":17.5,"right":63.0,"top":41.907,"bottom":53.005},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e18","config":{"text":{"mode":"field","field":"chip Link Dwn Ctr","fixed":"Link Dwn Ctr"},"color":{"fixed":"#9e9e9e","field":"chip Link Dwn Ctr"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.0,"right":42.5,"top":41.907,"bottom":53.005},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e19","config":{"text":{"mode":"field","field":"chip Temp","fixed":"Temp"},"color":{"fixed":"#9e9e9e","field":"chip Temp"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":58.5,"right":22.0,"top":41.907,"bottom":53.005},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e20","config":{"text":{"mode":"field","field":"chip VCC","fixed":"VCC"},"color":{"fixed":"#9e9e9e","field":"chip VCC"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":79.0,"right":1.5,"top":41.907,"bottom":53.005},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e21","config":{"text":{"mode":"field","field":"chip Opt Tx","fixed":"Opt Tx"},"color":{"fixed":"#9e9e9e","field":"chip Opt Tx"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":17.5,"right":63.0,"top":47.777,"bottom":47.134},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e22","config":{"text":{"mode":"field","field":"chip Opt Rx","fixed":"Opt Rx"},"color":{"fixed":"#9e9e9e","field":"chip Opt Rx"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":38.0,"right":42.5,"top":47.777,"bottom":47.134},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555"},"width":1,"radius":13}},
+            {"type":"rectangle","name":"e23","config":{"text":{"mode":"field","field":"chip Laser Bias","fixed":"Laser Bias"},"color":{"fixed":"#9e9e9e","field":"chip Laser Bias"},"size":11,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":58.5,"right":22.0,"top":47.777,"bottom":47.134},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"#555555"},"width":1,"radius":13}},
             {"type":"rectangle","name":"e24","config":{"text":{"mode":"fixed","fixed":"Serial Number"},"color":{"fixed":"#dddddd"},"size":14,"align":"left","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":3.0,"right":59.5,"top":53.648,"bottom":34.862},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},
             {"type":"rectangle","name":"e25","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":0.0,"right":97.5,"top":52.67,"bottom":45.373},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0},"connections":[{"source":{"x":1,"y":0},"target":{"x":-1,"y":0},"targetName":"e26","path":"straight","color":{"fixed":"#4a4a4a"},"size":{"fixed":1,"min":1,"max":10},"direction":{"fixed":"none"}}]},
             {"type":"rectangle","name":"e26","config":{"text":{"mode":"fixed","fixed":""},"color":{"fixed":"#ffffff"},"size":12,"align":"center","valign":"middle"},"constraint":{"horizontal":"scale","vertical":"scale"},"placement":{"left":97.5,"right":0.0,"top":52.67,"bottom":45.373},"background":{"color":{"fixed":"transparent"}},"border":{"color":{"fixed":"transparent"},"width":0,"radius":0}},

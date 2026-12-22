@@ -1,7 +1,8 @@
 {
-  "uid": "credo-dc-link-metrics",
-  "title": "5.1 - Analytics: Link",
+  "uid": "credo-dc-switch-metrics",
+  "title": "3.2 - Analytics: Switch",
   "editable": true,
+  "hideControls": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
   "version": 1,
@@ -48,7 +49,7 @@
         "hide": 0,
         "multi": true,
         "includeAll": false,
-        "query": "Rating Score : rating_score,SNR : snr,LTP : ltp,Temperature : temperature,Pre-FEC BER : pre_fec_ber,FEC Bin : fec_bin_max,Post-FEC Errors : post_fec_errors,MPI : mpi,Voltage : voltage,Optical Power (Min) : optical_rx_power_min,Link Flaps : link_down_counter",
+        "query": "Rating Score : rating_score,SNR : snr,LTP : ltp,Temperature : temperature,Pre-FEC BER : pre_fec_ber,FEC Bin : fec_bin_max,Post-FEC Errors : post_fec_errors,MPI : mpi,Voltage : voltage,Optical Power (Min) : optical_rx_power_min,Optical Power (Max) : optical_rx_power_max,Link Flaps : link_down_counter",
         "current": {
           "text": [
             "SNR",
@@ -115,69 +116,16 @@
             "selected": false
           },
           {
+            "text": "Optical Power (Max)",
+            "value": "optical_rx_power_max",
+            "selected": false
+          },
+          {
             "text": "Link Flaps",
             "value": "link_down_counter",
             "selected": false
           }
         ]
-      },
-      {
-        "name": "port",
-        "label": "Ports",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "definition": "label_values(credo:dc:rating_score{source=~\"$switch\"}, port)",
-        "query": {
-          "query": "label_values(credo:dc:rating_score{source=~\"$switch\"}, port)",
-          "refId": "port"
-        },
-        "refresh": 2,
-        "regex": "",
-        "sort": 3,
-        "multi": true,
-        "includeAll": true,
-        "hide": 0,
-        "allValue": ".*",
-        "current": {
-          "text": [
-            "4"
-          ],
-          "value": [
-            "4"
-          ]
-        }
-      },
-      {
-        "name": "dport",
-        "label": "DPorts",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "definition": "label_values(credo:dc:rating_score{source=~\"$switch\"}, id)",
-        "query": {
-          "query": "label_values(credo:dc:rating_score{source=~\"$switch\"}, id)",
-          "refId": "dport"
-        },
-        "refresh": 2,
-        "regex": "",
-        "sort": 3,
-        "multi": true,
-        "includeAll": true,
-        "hide": 0,
-        "allValue": ".*",
-        "current": {
-          "text": [
-            "0"
-          ],
-          "value": [
-            "0"
-          ]
-        }
       },
       {
         "name": "target",
@@ -238,6 +186,66 @@
             "selected": false
           }
         ]
+      },
+      {
+        "name": "agg",
+        "label": "Aggregation",
+        "type": "query",
+        "hide": 0,
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "query_result(label_replace(label_replace(label_replace(vector(0), \"i\", \"0\", \"\", \"\"), \"t\", \"Median\", \"\", \"\"), \"v\", \"quantile by (source) (0.5, quantile_over_time(0.5, \", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"i\", \"1\", \"\", \"\"), \"t\", \"Mean\", \"\", \"\"), \"v\", \"avg by (source) (avg_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(2), \"i\", \"2\", \"\", \"\"), \"t\", \"Min\", \"\", \"\"), \"v\", \"min by (source) (min_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(3), \"i\", \"3\", \"\", \"\"), \"t\", \"Max\", \"\", \"\"), \"v\", \"max by (source) (max_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(4), \"i\", \"4\", \"\", \"\"), \"t\", \"Total\", \"\", \"\"), \"v\", \"sum by (source) (last_over_time(\", \"\", \"\"))",
+        "query": {
+          "query": "query_result(label_replace(label_replace(label_replace(vector(0), \"i\", \"0\", \"\", \"\"), \"t\", \"Median\", \"\", \"\"), \"v\", \"quantile by (source) (0.5, quantile_over_time(0.5, \", \"\", \"\") or label_replace(label_replace(label_replace(vector(1), \"i\", \"1\", \"\", \"\"), \"t\", \"Mean\", \"\", \"\"), \"v\", \"avg by (source) (avg_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(2), \"i\", \"2\", \"\", \"\"), \"t\", \"Min\", \"\", \"\"), \"v\", \"min by (source) (min_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(3), \"i\", \"3\", \"\", \"\"), \"t\", \"Max\", \"\", \"\"), \"v\", \"max by (source) (max_over_time(\", \"\", \"\") or label_replace(label_replace(label_replace(vector(4), \"i\", \"4\", \"\", \"\"), \"t\", \"Total\", \"\", \"\"), \"v\", \"sum by (source) (last_over_time(\", \"\", \"\"))",
+          "refId": "agg"
+        },
+        "regex": "/t=\"(?<text>[^\"]+)\",\\s*v=\"(?<value>[^\"]+)\"/",
+        "refresh": 1,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false,
+        "current": {
+          "text": "Median",
+          "value": "quantile by (source) (0.5, quantile_over_time(0.5, "
+        }
+      },
+      {
+        "name": "window",
+        "label": "Window (min)",
+        "type": "textbox",
+        "hide": 0,
+        "query": "30",
+        "current": {
+          "text": "30",
+          "value": "30"
+        },
+        "options": [
+          {
+            "text": "30",
+            "value": "30",
+            "selected": true
+          }
+        ]
+      },
+      {
+        "name": "min_links",
+        "label": "Min Links",
+        "type": "textbox",
+        "hide": 0,
+        "query": "0",
+        "current": {
+          "text": "0",
+          "value": "0"
+        },
+        "options": [
+          {
+            "text": "0",
+            "value": "0",
+            "selected": true
+          }
+        ]
       }
     ]
   },
@@ -263,8 +271,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(max by (source, interface, id, side, target) (credo_telemetry_$metric{source=~\"$switch\", target=~\"$target\", side=~\"$side\", interface=~\"[^0-9]*($port)\", id=~\"$dport\"}), \"port\", \"$1\", \"interface\", \"[^0-9]*([0-9]+).*\"), \"side\", \"Media\", \"side\", \"media\"), \"side\", \"Host\", \"side\", \"host\"), \"target\", \"Local\", \"target\", \"local\"), \"target\", \"Remote\", \"target\", \"remote\")",
-          "legendFormat": "{{source}}:{{port}}/dp{{id}}|$metric",
+          "expr": "(${agg:raw}credo_telemetry_$metric{source=~\"$switch\", target=~\"$target\", side=~\"$side\"}[${window}m:1m])) and on(source) (count by (source) (count_over_time(credo_telemetry_$metric{source=~\"$switch\", target=~\"$target\", side=~\"$side\"}[${window}m:1m])) >= ${min_links}))",
+          "legendFormat": "{{source}}|$metric",
           "instant": false,
           "range": true,
           "format": "time_series"
@@ -318,7 +326,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}"
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
               },
               {
                 "id": "custom.axisLabel",
@@ -342,7 +350,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}"
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
               },
               {
                 "id": "custom.axisLabel",
@@ -366,7 +374,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}"
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
               },
               {
                 "id": "custom.axisLabel",
@@ -390,7 +398,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}"
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
               },
               {
                 "id": "custom.axisLabel",
@@ -414,7 +422,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}"
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
               },
               {
                 "id": "custom.axisLabel",
@@ -441,7 +449,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}"
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
               },
               {
                 "id": "custom.axisLabel",
@@ -465,7 +473,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}"
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
               },
               {
                 "id": "custom.axisLabel",
@@ -489,7 +497,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}"
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
               },
               {
                 "id": "custom.axisLabel",
@@ -513,7 +521,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}"
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
               },
               {
                 "id": "custom.axisLabel",
@@ -537,7 +545,31 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}"
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "dBm"
+              },
+              {
+                "id": "custom.axisSoftMin",
+                "value": 0
+              },
+              {
+                "id": "custom.axisSoftMax",
+                "value": 3
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": ".*\\|optical_rx_power_max$"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
               },
               {
                 "id": "custom.axisLabel",
@@ -561,7 +593,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "${__field.labels.source}:${__field.labels.port}/dp${__field.labels.id} ${__field.labels.side} ${__field.labels.target}"
+                "value": "${__field.labels.source} ${side:text} ${target:text}"
               },
               {
                 "id": "custom.axisLabel",

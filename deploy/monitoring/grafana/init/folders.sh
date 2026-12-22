@@ -1,5 +1,6 @@
 #!/bin/sh
-# Nest the provisioned folder under PILOT - Prometheus: PILOT - Prometheus > .
+# Nest the provisioned folder under PILOT - Prometheus: PILOT - Prometheus >
+# Example Dashboards.
 #
 # Grafana's file provisioning only creates top-level folders, so the
 # credo-datacenter provider starts out next to PILOT - Prometheus. Once
@@ -9,14 +10,31 @@
 # is a no-op. Exits non-zero until the folder exists, and compose restarts it
 # until then.
 #
-# credo-eventlogs and credo-analytics provision straight into PILOT -
-# Prometheus itself (dashboards.yml), so they need no move here.
+# credo-eventlogs provisions straight into PILOT - Prometheus itself
+# (dashboards.yml), so it needs no move here.
 set -eu
 
 G="${GRAFANA_URL:-http://grafana:3000}"
 AUTH="admin:${GF_SECURITY_ADMIN_PASSWORD:-admin}"
 
 until curl -sf "$G/api/health" >/dev/null; do sleep 2; done
+
+# rename <folder uid> <title>
+rename() {
+  folder=$(curl -sf -u "$AUTH" "$G/api/folders/$1") || { echo "$1 folder not provisioned yet"; exit 1; }
+  # Strip ancestors so top-level title/version parsing doesn't pick parent fields.
+  base=$(echo "$folder" | sed 's/"parents":\[[^]]*\]//')
+  title=$(echo "$base" | sed -n 's/.*"title":"\([^"]*\)".*/\1/p')
+  if [ "$title" = "$2" ]; then
+    echo "$2 title already set"
+    return
+  fi
+  version=$(echo "$base" | sed -n 's/.*"version":\([0-9][0-9]*\).*/\1/p')
+  [ -n "$version" ] || { echo "could not read version for $1"; exit 1; }
+  curl -sf -u "$AUTH" -X PUT -H "Content-Type: application/json" \
+    -d "{\"title\":\"$2\",\"version\":$version}" "$G/api/folders/$1" >/dev/null
+  echo "renamed $1 to $2"
+}
 
 # nest <folder uid> <name> <parent uid>
 nest() {
@@ -38,4 +56,5 @@ credo_uid=$(curl -sf -u "$AUTH" "$G/api/folders?limit=1000" \
   | sed -n 's/.*"uid":"\([^"]*\)","title":"PILOT - Prometheus".*/\1/p')
 [ -n "$credo_uid" ] || { echo "PILOT - Prometheus folder not provisioned yet"; exit 1; }
 
-nest credo-datacenter "." "$credo_uid"
+rename credo-datacenter "Example Dashboards"
+nest credo-datacenter "Example Dashboards" "$credo_uid"
