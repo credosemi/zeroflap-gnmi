@@ -48,7 +48,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now zf-gnmi
 journalctl -u zf-gnmi -f
 ```
 
-- **Management VRF (Cumulus).** If the switch is managed through `mgmt`, run the daemon inside it so clients can reach
+- **Management VRF (Cumulus).** If the switch is managed through `mgmt`, run the server inside it so clients can reach
   it (and, with [dial-out](dialout.md), so it can reach the tunnel server): set
   `ExecStart=/usr/bin/ip vrf exec mgmt /opt/zf-gnmi/zf-gnmi` in `/etc/systemd/system/zf-gnmi.service`. Run `zfctl` on
   the switch the same way (`sudo ip vrf exec mgmt zfctl ...`).
@@ -159,7 +159,7 @@ in `zf-gnmi-data/` and name them in `dial-out-cert`, `dial-out-key` and `dial-ou
 ## Check it's working
 
 ```bash
-zfctl --addr switch:9339 state        # every cage's interface in staging, ONBOARD done once onboarded
+zfctl --addr switch:9339 state        # every interface in staging, ONBOARD done once onboarded
 zfctl --addr switch:9339 jobs         # one automatic onboard job per module
 ```
 

@@ -66,13 +66,13 @@ func (a *CMISAccess) Check(write bool) error {
 }
 
 // ESDResult is a module's self ESD detection (Credo CDB 0x8030 on telemetry
-// 1.x, 0x8040 on 2.x).
+// 0.8, 0x8040 on 1.0).
 type ESDResult struct {
 	TelemetryVersion int
 	Status           byte
 	// Host and Media are the per-lane result codes.
 	Host, Media []byte
-	// HostRx and MediaRx are each lane's DSP slice and lane (2.x only, from
+	// HostRx and MediaRx are each lane's DSP slice and lane (1.0 only, from
 	// page 0xEA): slice in the top 3 bits, lane in the low 5, 0xFF unused.
 	HostRx, MediaRx []byte
 }

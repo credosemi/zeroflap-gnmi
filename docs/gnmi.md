@@ -22,15 +22,15 @@ credo:/interfaces/interface[name=swp17][port_id=16]
 | Key | Meaning |
 | --- | --- |
 | `interface[name]` | The switch's interface name: `swp17` (Cumulus), `Ethernet16` (EOS, SONiC) |
-| `interface[port_id]` | The 0-based cage index, the same number on every platform. Select by either key; given together they must agree |
-| `target` | Which end of the link: `local` (the module in this switch's cage) or `remote` (the far end, reached through the link) |
+| `interface[port_id]` | The 0-based interface index, the same number on every platform. Select by either key; if given together, they must agree |
+| `target` | Which end of the link: `local` (the module plugged into this switch's interface) or `remote` (the module at the other end of the link, reached through it) |
 | `module` | The module at that end. `local` is always `0`. `remote` has one module on a straight link, and N on a 1:N breakout |
 | `dport[id]` | A link-wide datapath index. At the remote end, dport D belongs to module `D / dports-per-module` |
 | `side` | `host` (switch-facing SerDes) or `media` (link-facing SerDes) |
 
 **Telemetry leaves** include `pre-fec-ber`, `snr`, `post-fec-errors`, `fec-bin-max`, `optical-rx-power-min`,
 `temperature`, `link-status`, `link-down-counter`, `module-flag` (raw register) and one boolean per flag condition
-(`module-flag-temp-high-alarm`, …), and arrays `eye-height[level]` and `fec-histogram[bin]`. Telemetry 2.x modules add
+(`module-flag-temp-high-alarm`, …), and arrays `eye-height[level]` and `fec-histogram[bin]`. Telemetry 1.0 modules add
 `laser-temperature`. Event-log entries carry `event-id`, timestamps and detail words; revision-2 entries have
 microsecond timestamps and `detail3`/`detail4`.
 
@@ -41,7 +41,7 @@ Every interface in `module-range` has at least one telemetry row. One with no te
 
 | `status` | Meaning |
 | --- | --- |
-| `absent` | Empty cage, or the module could not be read |
+| `absent` | Nothing plugged in, or the module could not be read |
 | `non-credo` | Not a Credo ZeroFlap module; not polled |
 | `low-power`, `powering-up`, `fault`, … | A ZeroFlap module that is not ready |
 | `provisioning`, `down` | Not collected because of its [operation mode](../README.md#bring-up-operation-modes) |
@@ -52,12 +52,12 @@ Every interface in `module-range` has at least one telemetry row. One with no te
 `credo:/link-state` (each interface's mode, inventory, auto-shutdown setting, onboarding (`onboarding-state`, `-at`,
 `-serial`, `-reason`, `-job`; sent only when `managed` is on) and last results; what `zfctl state` and `inventory` show),
 `credo:/jobs` (each job carries `origin`: `operator`, or `automatic` for onboarding), `credo:/schedules`,
-`credo:/system` (version, daemon status).
+`credo:/system` (version, server status).
 
 ## Subscribing
 
 Pick the kind of data by path; narrow with keys (`interface[name=swp1,swp2]`, `target[target=remote]`, `module[module=1]`,
-`dport[id=0]`, `side[side=media]`; a missing key or `*` matches all). Several paths in one request receive their union.
+`dport[id=0]`, `side[side=media]`; a missing key or `*` matches all). Requests with several paths receive their union.
 
 | Path | Receives |
 | --- | --- |
@@ -118,7 +118,7 @@ credo:/interfaces/telemetry/clear-counters                                      
 
 **Firmware images** are uploaded with gNOI `File.Put` on the same port, under `firmware/` paths only; `File.Stat`
 lists them and `File.Remove` deletes one. `…/firmware/update` names an image by its SHA-256, and `target[target=remote]`
-updates far ends. Cancel a firmware job with `credo:/jobs/job[id=N]/cancel`. See [Updating firmware](firmware.md) for
+updates remote ends. Cancel a firmware job with `credo:/jobs/job[id=N]/cancel`. See [Updating firmware](firmware.md) for
 what an update does.
 
 **Module register access.** `Get …/target[target=T]/module[module=M]/cmis[page=P][address=A][length=L]` reads raw
@@ -126,7 +126,7 @@ CMIS registers (hex), on either end of the link (`[unit=page]` reads a whole pag
 runs the module's ESD self-check. Writes are disruptive and only accepted on an interface in `debug`. On SONiC, local
 writes are refused because `xcvrd` owns the module's control registers.
 
-**Telemetry 1.x and 2.x.** zf-gnmi detects each module's Credo telemetry version and speaks the matching command
-set, so both can share a switch. One visible difference: 2.x firmware can only set the clock on the local module alone
-or on the local module and every far end together, so a time sync that includes a remote end syncs all of that
+**Telemetry 0.8 and 1.0.** zf-gnmi detects each module's Credo telemetry version and speaks the matching command
+set, so both can share a switch. One visible difference: 1.0 firmware can only set the clock on the local module alone
+or on the local module and every remote end together, so a time sync that includes a remote end syncs all of that
 link's remotes.

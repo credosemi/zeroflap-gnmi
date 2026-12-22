@@ -437,14 +437,14 @@ func (p *fwPipeline) commit(ctx context.Context, tgt fwTarget) (string, error) {
 var errFwCanceled = errors.New("canceled by operator")
 
 // download sends one image: Start, the blocks, Complete. A cancel or a failure
-// after Start sends Abort, except to a 1.x far end, which has none.
+// after Start sends Abort, except to a 0.8 far end, which has none.
 func (p *fwPipeline) download(ctx context.Context, tgt fwTarget, im *fwimage.Image) error {
 	if err := p.tx(ctx, func() error { return p.sess.fwStart(ctx, tgt, im.Len()) }); err != nil {
 		return fmt.Errorf("start download: %s", fwErrorText(err))
 	}
 	abort := func(cause error) error {
 		if tgt.remote && !p.sess.v2() {
-			return fmt.Errorf("%w (a telemetry 1.x far end has no Abort; its inactive bank holds a partial image)", cause)
+			return fmt.Errorf("%w (a telemetry 0.8 far end has no Abort; its inactive bank holds a partial image)", cause)
 		}
 		actx, cancel := context.WithTimeout(context.WithoutCancel(ctx), fwAbortTimeout)
 		defer cancel()

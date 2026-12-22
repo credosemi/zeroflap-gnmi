@@ -1,6 +1,6 @@
 # Dial-out
 
-By default collectors dial in to zf-gnmi on `:9339`. With dial-out, zf-gnmi connects out to a **tunnel server**, and
+By default, collectors dial in to zf-gnmi on `:9339`. With dial-out, zf-gnmi connects out to a **tunnel server**, and
 collectors reach the switch through it. Use it when a collector can't reach the switch directly (NAT, a one-way
 firewall, no listening ports allowed). zf-gnmi implements the OpenConfig
 [gRPC tunnel](https://github.com/openconfig/reference/blob/master/rpc/gnmi/gnmignoissh-dialout-grpctunnel.md), which
@@ -95,7 +95,7 @@ dial-out-key: tunnel-client.key
 | --- | --- | --- |
 | `dial-out-ca`, `dial-out-cert`, `dial-out-key` | Mutual TLS | **Recommended.** Each side verifies the other |
 | `dial-out-ca` | TLS | zf-gnmi verifies the server, but any client that can reach the server can register |
-| `dial-out-insecure: true` | Plaintext | For labs. Must be set explicitly |
+| `dial-out-insecure: true` | Plaintext | No encryption. Must be set explicitly |
 
 - **The server's certificate must name the address in `dial-out`:** a DNS name, or an IP for an IP address.
 - **One client certificate per switch,** with the `clientAuth` extended key usage, signed by a CA the tunnel server

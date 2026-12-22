@@ -20,10 +20,10 @@ import (
 const (
 	cmdRemoteCMISByte = 0x8020 // remote CMIS byte read/write, both dialects
 	cmdRemoteCMISPage = 0x8021 // remote CMIS page read, returned through the EPL pages
-	cmdESDV1          = 0x8030 // self ESD detection on 1.x (0x8030 on 2.x is remote fw-info)
-	cmdESDV2          = 0x8040 // self ESD detection on 2.x
+	cmdESDV1          = 0x8030 // self ESD detection on 0.8 (0x8030 on 1.0 is remote fw-info)
+	cmdESDV2          = 0x8040 // self ESD detection on 1.0
 	eplFirstPage      = 0xA0   // first extended-payload page a remote page read comes back on
-	esdLanePage       = 0xEA   // 2.x: each lane's DSP slice/lane, for the ESD report
+	esdLanePage       = 0xEA   // 1.0: each lane's DSP slice/lane, for the ESD report
 	remoteReadOffset  = 6      // remote byte read data starts at reg 142: six bytes into the RLP
 )
 
@@ -74,8 +74,8 @@ func (c *Collector) WriteCMIS(ctx context.Context, a model.CMISAccess) error {
 }
 
 // ESDDiagnostic runs the module's self ESD detection and returns the result.
-// It is not disruptive: the CDB app notes describe 0x8030 (1.x) and 0x8040
-// (2.x) as querying the ESD status the DSP detected (about 2 s), with no
+// It is not disruptive: the CDB app notes describe 0x8030 (0.8) and 0x8040
+// (1.0) as querying the ESD status the DSP detected (about 2 s), with no
 // traffic impact noted.
 func (c *Collector) ESDDiagnostic(ctx context.Context, iface string) (model.ESDResult, error) {
 	var res model.ESDResult
@@ -154,9 +154,9 @@ func cmisLabel(a model.CMISAccess) string {
 }
 
 // esdLine is an ESD result for the job log: the status and each lane's host
-// and media codes, plus their DSP slice/lane bytes on 2.x.
+// and media codes, plus their DSP slice/lane bytes on 1.0.
 func esdLine(r model.ESDResult) string {
-	s := fmt.Sprintf("esd %d.x: status 0x%02X host [% x] media [% x]", r.TelemetryVersion, r.Status, r.Host, r.Media)
+	s := fmt.Sprintf("esd telemetry %s: status 0x%02X host [% x] media [% x]", model.TelemetryVersionName(r.TelemetryVersion), r.Status, r.Host, r.Media)
 	if len(r.HostRx) > 0 || len(r.MediaRx) > 0 {
 		s += fmt.Sprintf(" host-rx [% x] media-rx [% x]", r.HostRx, r.MediaRx)
 	}
@@ -306,7 +306,7 @@ func (s *cdbSession) remotePageRead(ctx context.Context, dport, bank, page int) 
 }
 
 // esdDiagnostic runs the self ESD detection: a status byte, then eight host
-// and eight media lane codes. On 2.x each lane's DSP slice/lane is read from
+// and eight media lane codes. On 1.0 each lane's DSP slice/lane is read from
 // page 0xEA first, as the library does.
 func (s *cdbSession) esdDiagnostic(ctx context.Context) (model.ESDResult, error) {
 	res := model.ESDResult{TelemetryVersion: s.dialect}

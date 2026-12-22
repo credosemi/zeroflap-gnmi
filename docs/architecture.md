@@ -1,6 +1,6 @@
 # Architecture
 
-A short tour of how the daemon works, for anyone reading the code or tuning it. The governing idea: **the register bus
+A short tour of how the gNMI server works, for anyone reading the code or tuning it. The governing idea: **the register bus
 belongs to the switch, and zf-gnmi is a guest on it.** The platform's own agent (sx_core, XcvrAgent, xcvrd) keeps the
 ports alive through that bus, so zf-gnmi optimizes for not disturbing it rather than for its own throughput.
 
@@ -12,32 +12,33 @@ register traffic by reading. `Set` requests become jobs on the collector.
 
 ## Register transports
 
-The CDB logic (how telemetry, event logs and commands are encoded) is the same on every platform; only the register
-transport differs (`internal/collector/transport_*.go`). See [Supported platforms](../README.md#supported-platforms)
-for which transport each platform uses.
+The CDB logic (building and decoding the CMIS Command Data Block commands that read telemetry and event logs and
+update firmware) is the same on every platform; only the register transport differs
+(`internal/collector/transport_*.go`). See [Supported platforms](../README.md#supported-platforms) for which
+transport each platform uses.
 
 ## One worker per module
 
-Each cage has exactly one goroutine, its **worker**, and it is the only code that touches that module's registers. That
+Each interface has exactly one goroutine, its **worker**, and it is the only code that touches that module's registers. That
 single rule replaces locks: a module's transactions are serial by construction, and nothing else needs to coordinate.
 
-- **The worker keeps its module characterized** in every mode but `down`: it re-reads identity (presence, part
+- **The worker keeps track of its module** in every mode but `down`: it re-reads identity (presence, part
   number, serial) every `probe-interval`, and when a ready ZeroFlap module appears (new, swapped, powered up) it reads
   its static data (firmware, telemetry version, datapaths, breakout fan-out) once and caches it until the identity
-  changes (a far end's firmware is also re-read when it comes back; see [Schedules](#schedules-and-routines)). A
+  changes (a remote end's firmware is also re-read when it comes back; see [Schedules](#schedules-and-routines)). A
   swap forgets everything recorded for the old module.
 - **Operator actions are tasks.** A job fans out one task per module in scope; each runs on that module's worker, and
   the job sums the results. Tasks run ahead of any routine that is due (the routine in progress finishes first), and
   tasks on one interface run in the order issued. Jobs on different interfaces run concurrently; a slow or busy module
   delays only itself.
-- **One shared budget.** Every bus transaction, from any worker, holds one of `concurrency` daemon-wide op slots. The
+- **One shared budget.** Every bus transaction, from any worker, holds one of `concurrency` server-wide op slots. The
   bus budget is global while serialization is local.
 - A task runs only on a module the worker has established is a ready ZeroFlap module; otherwise the job records why it
   was skipped (absent, non-Credo, not ready, unreadable).
 
 ## Schedules and routines
 
-There is no scheduler and no daemon-wide "sweep". Each worker runs four **routines** on its own clock:
+There is no scheduler and no server-wide "sweep". Each worker runs four **routines** on its own clock:
 
 | Schedule | Interval | Routine |
 | --- | --- | --- |
@@ -59,10 +60,10 @@ There is no scheduler and no daemon-wide "sweep". Each worker runs four **routin
 - The same routine bodies run on demand as jobs (`zfctl telemetry read`, `eventlogs capture`, `time sync`,
   `firmware read`); only the trigger differs.
 - **Firmware has no schedule.** It is read when a module is first seen, after each module of a firmware job, and for a
-  far end, when it comes back. Nothing reads a far end's identity, so the module check never sees it leave, but the
-  telemetry routine reads every remote link anyway. A far end's firmware is re-read right after the pass that sees it
-  back: a link last seen down is up, a link's `link-up-time` went backwards (it restarted between two passes), or it
-  reports another serial. One far end is re-read at most once a minute; a change inside that minute is read when it
+  remote end, when it comes back. Nothing reads a remote end's identity, so the module check never sees it leave, but
+  the telemetry routine reads every remote link anyway. A remote end's firmware is re-read right after the pass that
+  sees it back: a link last seen down is up, a link's `link-up-time` went backwards (it restarted between two passes), or it
+  reports another serial. One remote end is re-read at most once a minute; a change inside that minute is read when it
   ends.
 
 Routines are not jobs: their outcome is recorded per interface (`zfctl state`) and in the one-minute log summary.
@@ -74,20 +75,20 @@ runs inline on the module's worker, which can't queue work onto its own queue:
 - **Gating:** until it finishes, the worker holds telemetry and event capture for that module and publishes an
   `onboarding` placeholder.
 - **Steps:** a time sync (counted as that routine's run), then a counter reset on both sides of the local end, then
-  of each far end (`onboard-far-end`, when `targets` has `Remote`), whatever `sides` says. Only the local end decides
-  the outcome: a far end that misses the sync or a clear is a failed link in a completed job. A 2.x module has no
+  of each remote end (`onboard-far-end`, when `targets` has `Remote`), whatever `sides` says. Only the local end decides
+  the outcome: a remote end that misses the sync or a clear is a failed link in a completed job. A 1.0 module has no
   remote-only command, so if local + all remotes fails it syncs the local end alone.
-- **Owed far ends:** a far end not cleared is recorded on the serial's ledger entry. The telemetry pass that first
+- **Owed remote ends:** a remote end not cleared is recorded on the serial's ledger entry. The telemetry pass that first
   sees it up clears it (with a best-effort time sync), retried at most once a minute until it takes.
 - **Failures:** retried with doubling backoff, capped at `time-sync-interval`. A job still pending 10 minutes after
   its first attempt (failing, or blocked by mode or readiness) ends failed and is recorded in the ledger as `failed`.
 - **Upgrades adopt:** a `state.db` with a schema version but no ledger was written before managed mode. On that
   start, each worker records the module it first finds ready as `adopted`, with no job, even with `managed` off. A
-  worker stops adopting once its cage's cable changes or the cage is empty.
+  worker stops adopting once its interface's module changes or the interface is empty.
 
 ## Delivery and state
 
-- **The store** holds the latest sample per link (history belongs in Prometheus), a bounded buffer of recent event-log
+- **The store** holds the latest sample per link, a bounded buffer of recent event-log
   entries per module, and firmware readings. When a worker stores a new entry or a changed reading, the store signals
   every open ON_CHANGE stream, and each stream sends what it has not sent yet.
 - **Persistence** is deliberately minimal: `state.db` holds only what can't be rebuilt from the hardware:
@@ -103,7 +104,7 @@ runs inline on the module's worker, which can't queue work onto its own queue:
 - A fixed concurrency cap (no adaptive load) and no speculative reads.
 - It never reads the clear-on-read CMIS flag registers the platform relies on.
 - CDB completion is detected by polling only the status byte.
-- Go CPU parallelism and heap size are capped, so the daemon never crowds the switch's own agents.
+- Go CPU parallelism and heap size are capped, so the server never crowds the switch's own agents.
 - On SONiC the transport also waits for `xcvrd`'s in-flight CDB commands and never writes the CMIS control pages.
 - On EOS each CDB conversation goes through Arista's supported CmisSmbus library, holding diagnostic mode only for that
   conversation.

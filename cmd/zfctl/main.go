@@ -29,6 +29,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 
 	"github.com/credosemi/zf-gnmi/internal/logging"
+	"github.com/credosemi/zf-gnmi/internal/model"
 )
 
 func main() {
@@ -82,7 +83,7 @@ func newRootCmd() *cobra.Command {
 			"  zfctl time sync      <interface|all>\n" +
 			"  zfctl state set-mode  <interface|all> <mode>\n" +
 			"  zfctl jobs cancel     <id>\n\n" +
-			"-p/--port-id selects interfaces by port_id (the 0-based cage index, the same on every\n" +
+			"-p/--port-id selects interfaces by port_id (the 0-based interface index, the same on every\n" +
 			"platform) in place of the interface argument, e.g. `zfctl telemetry -p 3` or\n" +
 			"`zfctl telemetry clear -p 0-7`; given with a name, both must agree.\n\n" +
 			"Schedules control the collector's periodic jobs at runtime:\n" +
@@ -108,7 +109,7 @@ func newRootCmd() *cobra.Command {
 	pf.BoolVarP(&common.asJSON, "json", "j", false, "output JSON instead of a table")
 	pf.DurationVar(&common.timeout, "timeout", 10*time.Second, "per-request timeout")
 	pf.StringVar(&common.logLevel, "log-level", envOr("CREDO_LOG_LEVEL", "warn"), "log verbosity: debug, info, warn, error")
-	pf.StringVarP(&common.portIDs, "port-id", "p", "", "select interfaces by port_id (0-based cage index), e.g. 3, 0-7 or 0,4,8; "+
+	pf.StringVarP(&common.portIDs, "port-id", "p", "", "select interfaces by port_id (0-based interface index), e.g. 3, 0-7 or 0,4,8; "+
 		"replaces the interface argument, or must name the same interfaces when both are given")
 	root.AddCommand(newTelemetryCmd(), newEventlogsCmd(), newTimeCmd(), newStateCmd(), newInventoryCmd(), newFirmwareCmd(), newJobsCmd(), newSchedulesCmd(), newASDCmd())
 	return root
@@ -1161,25 +1162,25 @@ func startClearEventLogs(client gpb.GNMIClient, timeout time.Duration, iface str
 // When busy, Dport/Target/Side report where the running operation currently is
 // (Dport is -1 when there is no current position).
 type linkState struct {
-	Interface       string `json:"interface"`
-	PortID          *int   `json:"port_id,omitempty"` // 0-based cage index; nil from servers without port_id
-	Mode            string `json:"mode,omitempty"`
-	State           string `json:"state"` // idle | busy
-	Operation       string `json:"operation,omitempty"`
-	Present         *bool  `json:"present,omitempty"`
-	Credo           *bool  `json:"credo,omitempty"`
-	Module          string `json:"module_state,omitempty"` // ready | low-power | absent | ...
-	Form            string `json:"form_factor,omitempty"`  // qsfp | qsfp-dd | osfp | ...
-	Vendor          string `json:"vendor,omitempty"`
-	Part            string `json:"part_number,omitempty"`
-	Serial          string `json:"serial,omitempty"`
-	Media           string `json:"media_interface,omitempty"` // speed+reach, e.g. 400GBASE-DR4
-	Cable           string `json:"cable_type,omitempty"`
-	Remotes         int    `json:"remote_count,omitempty"`       // far-end modules the cable fans out to; >1 = breakout
-	DportsPerModule int    `json:"dports_per_module,omitempty"`  // datapaths mapped to each far-end module
-	TelemetryVer    *int   `json:"telemetry_version,omitempty"`  // Credo telemetry version (0/1 = 1.x, 2 = 2.x)
-	EventLogRev     *int   `json:"event_log_revision,omitempty"` // event-log entry format revision
-	FaultCause      *int   `json:"fault_cause,omitempty"`        // CMIS fault cause while in fault; 0x26 = auto-shutdown
+	Interface       string  `json:"interface"`
+	PortID          *int    `json:"port_id,omitempty"` // 0-based interface index; nil from servers without port_id
+	Mode            string  `json:"mode,omitempty"`
+	State           string  `json:"state"` // idle | busy
+	Operation       string  `json:"operation,omitempty"`
+	Present         *bool   `json:"present,omitempty"`
+	Credo           *bool   `json:"credo,omitempty"`
+	Module          string  `json:"module_state,omitempty"` // ready | low-power | absent | ...
+	Form            string  `json:"form_factor,omitempty"`  // qsfp | qsfp-dd | osfp | ...
+	Vendor          string  `json:"vendor,omitempty"`
+	Part            string  `json:"part_number,omitempty"`
+	Serial          string  `json:"serial,omitempty"`
+	Media           string  `json:"media_interface,omitempty"` // speed+reach, e.g. 400GBASE-DR4
+	Cable           string  `json:"cable_type,omitempty"`
+	Remotes         int     `json:"remote_count,omitempty"`       // far-end modules the cable fans out to; >1 = breakout
+	DportsPerModule int     `json:"dports_per_module,omitempty"`  // datapaths mapped to each far-end module
+	TelemetryVer    *string `json:"telemetry_version,omitempty"`  // Credo telemetry version: "0.8" or "1.0"
+	EventLogRev     *int    `json:"event_log_revision,omitempty"` // event-log entry format revision
+	FaultCause      *int    `json:"fault_cause,omitempty"`        // CMIS fault cause while in fault; 0x26 = auto-shutdown
 	// ASDDesired is the interface's desired auto-shutdown setting, ASDActual
 	// what its module last reported (enabled|disabled|unsupported; "" unknown).
 	ASDDesired string `json:"auto_shutdown_desired,omitempty"`
@@ -1413,8 +1414,11 @@ func parseLinkStates(notifs []*gpb.Notification) []linkState {
 			case "dports-per-module":
 				ls.DportsPerModule = int(v.GetIntVal())
 			case "telemetry-version":
-				n := int(v.GetIntVal())
-				ls.TelemetryVer = &n
+				name := v.GetStringVal()
+				if name == "" { // an older server sends the raw register value
+					name = model.TelemetryVersionName(int(v.GetIntVal()))
+				}
+				ls.TelemetryVer = &name
 			case "event-log-revision":
 				n := int(v.GetIntVal())
 				ls.EventLogRev = &n
@@ -3113,21 +3117,14 @@ func portColumn(l linkState) string {
 	return strconv.Itoa(*l.PortID)
 }
 
-// inventoryTelemetry renders the telemetry-version cell: "1.x" or "2.x" for the
-// CDB dialect zf-gnmi speaks to the module, "v<N>?" for a version it does not
-// support, and "-" when unknown or not a ZeroFlap module.
+// inventoryTelemetry renders the telemetry-version cell: the version the server
+// names ("0.8", "1.0", or "unknown (N)" for one it has no dialect for), and "-"
+// when unknown or not a ZeroFlap module.
 func inventoryTelemetry(l linkState) string {
 	if l.TelemetryVer == nil {
 		return "-"
 	}
-	switch v := *l.TelemetryVer; {
-	case v < 2:
-		return "1.x"
-	case v == 2:
-		return "2.x"
-	default:
-		return fmt.Sprintf("v%d?", v)
-	}
+	return *l.TelemetryVer
 }
 
 // inventoryRemotes renders the far-end fan-out cell: the number of remote modules

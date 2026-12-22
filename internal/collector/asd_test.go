@@ -33,7 +33,7 @@ func TestASDV2CommandLayout(t *testing.T) {
 	}
 	for _, id := range f.cmds {
 		if id == cmdEnterPassword {
-			t.Error("a 2.x module must not get Enter Password for auto-shutdown")
+			t.Error("a 1.0 module must not get Enter Password for auto-shutdown")
 		}
 	}
 
@@ -86,7 +86,7 @@ func TestASDV1PasswordThenControlBit(t *testing.T) {
 }
 
 // fakeV1Writer stands in for a transport that refuses plain writes but runs
-// the 1.x sequence as one operation (SONiC, EOS cmisReg).
+// the 0.8 sequence as one operation (SONiC, EOS cmisReg).
 type fakeV1Writer struct {
 	*fakeTransport
 	calls  int

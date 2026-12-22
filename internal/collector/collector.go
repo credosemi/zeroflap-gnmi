@@ -462,6 +462,7 @@ func inventoryOf(info cableInfo, readErr bool) model.ModuleInventory {
 		DportsPerModule:  info.dportsPerModule,
 		TelemetryVersion: info.tlmVersion,
 		EventLogRevision: info.elogRev,
+		VersionsKnown:    info.versionsKnown,
 	}
 	if readErr {
 		inv.Present = false
@@ -735,8 +736,8 @@ func (c *Collector) telemetryLinksFor(dports []int) int {
 }
 
 // timeSyncLinksFor is the planned link count for one module's background time
-// sync: a telemetry 2.x module takes a single SET_MODULE_TIME for the local and
-// all remote ends, a 1.x module one sync per module link (moduleLinksFor).
+// sync: a telemetry 1.0 module takes a single SET_MODULE_TIME for the local and
+// all remote ends, a 0.8 module one sync per module link (moduleLinksFor).
 func (c *Collector) timeSyncLinksFor(info cableInfo) int {
 	if info.dialect() == dialectV2 {
 		return 1
@@ -756,7 +757,7 @@ func (c *Collector) pollsRemote() bool {
 }
 
 // moduleLinksFor is the planned module-link count for one cable (event-log
-// capture or 1.x time sync): one per module at each configured target. Shared by
+// capture or 0.8 time sync): one per module at each configured target. Shared by
 // the progress denominator and the skip tally to keep Total reconciled with the
 // loop.
 func (c *Collector) moduleLinksFor(info cableInfo) int {
@@ -1278,7 +1279,7 @@ func (c *Collector) SyncEventLogTime(ctx context.Context, scope model.EventScope
 	n, err := c.forEachEventModule(ctx, id, model.OpSyncTime, scope, func(w *moduleWorker, sess *cdbSession, links []moduleLink) linkTally {
 		iface := w.iface
 		tally := linkTally{w: w}
-		// A 2.x module has no per-link sync: one SET_MODULE_TIME covers the local
+		// A 1.0 module has no per-link sync: one SET_MODULE_TIME covers the local
 		// end (and every remote unless the scope is local-only), so its first
 		// matching link issues it and the rest reuse the outcome.
 		var v2Err error
@@ -1292,7 +1293,7 @@ func (c *Collector) SyncEventLogTime(ctx context.Context, scope model.EventScope
 			switch {
 			case sess.v2() && v2Done:
 				e = v2Err
-				synced = fmt.Sprintf("%s: covered by the 2.x module-wide time sync", label)
+				synced = fmt.Sprintf("%s: covered by the telemetry 1.0 module-wide time sync", label)
 			case sess.v2():
 				tgt, what := byte(setTimeAllRemote), "local + all remotes"
 				if localOnly {
@@ -1300,7 +1301,7 @@ func (c *Collector) SyncEventLogTime(ctx context.Context, scope model.EventScope
 				}
 				e = w.tx(ctx, func() error { return sess.setModuleTime(ctx, tgt, time.Now().UnixNano(), c.cfg.Attempts) })
 				v2Err, v2Done = e, true
-				synced = fmt.Sprintf("%s: 2.x module, synced %s", label, what)
+				synced = fmt.Sprintf("%s: telemetry 1.0 module, synced %s", label, what)
 			default:
 				e = w.tx(ctx, func() error { return sess.syncEventLogTime(ctx, l.remote, l.dport, utc, c.cfg.Attempts) })
 			}

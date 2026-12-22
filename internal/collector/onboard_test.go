@@ -146,7 +146,7 @@ func TestOnboardNewModule(t *testing.T) {
 	if j.Origin != model.OriginAutomatic || j.Scope != "swp1" {
 		t.Errorf("job origin %q scope %q, want automatic swp1", j.Origin, j.Scope)
 	}
-	// 1.x: one time sync per event-log link (local + remote) and 2 sides x 2
+	// 0.8: one time sync per event-log link (local + remote) and 2 sides x 2
 	// dports of clears at each end.
 	if j.Counts.Total != 10 || j.Counts.Succeeded != 10 {
 		t.Errorf("job counts %+v, want 10 planned and succeeded", j.Counts)
@@ -282,7 +282,7 @@ func TestOnboardFarEndTimeSyncFailureDoesNotBlock(t *testing.T) {
 	c.worker(0)
 
 	j := waitOnboardJob(t, c, 1, model.OpCompleted)
-	// 1.x: the remote time sync is 1 of 10 planned links; the far end missed
+	// 0.8: the remote time sync is 1 of 10 planned links; the far end missed
 	// it, so its 4 clears are owed without a try.
 	if j.Counts.Total != 10 || j.Counts.Succeeded != 5 || j.Counts.Failed != 5 {
 		t.Errorf("job counts %+v, want 5 succeeded, the far-end sync and its 4 clears failed", j.Counts)
@@ -314,7 +314,7 @@ func TestOnboardFarEndTimeSyncFailureDoesNotBlock(t *testing.T) {
 	})
 }
 
-// A 2.x module has no remote-only time sync: when local + all remotes fails,
+// A 1.0 module has no remote-only time sync: when local + all remotes fails,
 // onboarding syncs the local end alone and carries on, with the far end owed
 // its clear.
 func TestOnboardV2FarEndTimeSyncFallsBackToLocal(t *testing.T) {

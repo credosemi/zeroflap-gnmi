@@ -795,8 +795,8 @@ func TestDiscoveryShowsUnpopulatedModule(t *testing.T) {
 	}
 }
 
-// TestMixedTelemetryVersions runs a switch with one Credo telemetry 2.x cable and
-// one 1.x cable. Both decode fully through zfctl; only the 2.x cable reports a
+// TestMixedTelemetryVersions runs a switch with one Credo telemetry 1.0 cable and
+// one 0.8 cable. Both decode fully through zfctl; only the 1.0 cable reports a
 // laser temperature, and inventory shows each module's telemetry version.
 func TestMixedTelemetryVersions(t *testing.T) {
 	addr := startServer(t, "0-1", "0:CFZ8D8S2M12BA1HW@v2,1:CFZ4D4S1M12EA1OR")
@@ -807,26 +807,26 @@ func TestMixedTelemetryVersions(t *testing.T) {
 		media := strings.EqualFold(s.Side, "media")
 		switch {
 		case s.Interface == "swp1" && media && !hasLaser:
-			t.Errorf("%s: 2.x media sample has no laser-temperature", s.key())
+			t.Errorf("%s: 1.0 media sample has no laser-temperature", s.key())
 		case s.Interface == "swp2" && hasLaser:
-			t.Errorf("%s: 1.x sample reports a laser-temperature", s.key())
+			t.Errorf("%s: 0.8 sample reports a laser-temperature", s.key())
 		}
 		if v, ok := s.num(t, "snr"); !ok || v < 20 || v > 30 {
 			t.Errorf("%s: snr = %v (ok=%v), want ~25 for both versions", s.key(), v, ok)
 		}
-		want := 1.0
+		want := "0.8"
 		if s.Interface == "swp1" {
-			want = 2
+			want = "1.0"
 		}
-		if v, ok := s.num(t, "telemetry-version"); !ok || v != want {
-			t.Errorf("%s: telemetry-version = %v (ok=%v), want %v", s.key(), v, ok, want)
+		if v := s.Metrics["telemetry-version"]; v != want {
+			t.Errorf("%s: telemetry-version = %v, want %q", s.key(), v, want)
 		}
 	}
 
 	// Inventory is filled by the module check; give the first probe a moment.
 	type invRow struct {
-		Interface string `json:"interface"`
-		Telemetry *int   `json:"telemetry_version"`
+		Interface string  `json:"interface"`
+		Telemetry *string `json:"telemetry_version"`
 	}
 	deadline := time.Now().Add(20 * time.Second)
 	var rows []invRow
@@ -845,10 +845,10 @@ func TestMixedTelemetryVersions(t *testing.T) {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	want := map[string]int{"swp1": 2, "swp2": 1}
+	want := map[string]string{"swp1": "1.0", "swp2": "0.8"}
 	for _, r := range rows {
 		if w, ok := want[r.Interface]; ok && (r.Telemetry == nil || *r.Telemetry != w) {
-			t.Errorf("%s telemetry_version = %v, want %d", r.Interface, r.Telemetry, w)
+			t.Errorf("%s telemetry_version = %v, want %q", r.Interface, r.Telemetry, w)
 		}
 	}
 }

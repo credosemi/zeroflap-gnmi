@@ -45,6 +45,26 @@ module credo-telemetry {
          as YANG action input;
        - no delete notifications are sent.";
 
+  revision 2026-12-22 {
+    description
+      "telemetry-version (telemetry samples, esd-diagnostic and
+       link-state inventory) is now a string naming the Credo telemetry
+       version: '0.8' (formerly reported as 1) or '1.0' (formerly 2), and
+       on inventory 'unknown (N)' for a register value N zf-gnmi has no
+       dialect for; inventory sends it (and event-log-revision) only once
+       read. Breaking for clients that read it as an integer.
+       Descriptions name the versions 0.8 and 1.0 (formerly 1.x and
+       2.x).";
+    reference
+      "credo-telemetry 0.2.0";
+  }
+
+  revision 2026-12-21 {
+    description
+      "Descriptions only: a module is described as plugged into an
+       interface rather than a cage. No change to the tree.";
+  }
+
   revision 2026-12-11 {
     description
       "Managed mode: the onboard job kind; jobs/job/origin; link-state
@@ -116,7 +136,7 @@ module credo-telemetry {
     type enumeration {
       enum local {
         description
-          "The module in this switch's cage.";
+          "The module plugged into this switch's interface.";
       }
       enum remote {
         description
@@ -146,7 +166,7 @@ module credo-telemetry {
       enum provisioning {
         description
           "Default for a never-set interface when the server is not
-           managed. Characterizes the module but runs no periodic
+           managed. Identifies the module but runs no periodic
            collection.";
       }
       enum staging {
@@ -303,7 +323,7 @@ module credo-telemetry {
       enum disabled;
       enum unsupported {
         description
-          "The module rejects the auto-shutdown command (a telemetry 2.x
+          "The module rejects the auto-shutdown command (a telemetry 1.0
            module answering CMD 0x8005 with CMDID unknown or parameter
            error).";
       }
@@ -462,12 +482,10 @@ module credo-telemetry {
          and operation-mode.";
     }
     leaf telemetry-version {
-      type int8 {
-        range "1..max";
-      }
+      type string;
       description
-        "Credo telemetry spec major version the sample was decoded with
-         (1 or 2). Which fields appear, and their meaning, depend on it.";
+        "Credo telemetry version the sample was decoded with: '0.8' or
+         '1.0'. Which fields appear, and their meaning, depend on it.";
     }
     leaf rating-score {
       type int64;
@@ -537,7 +555,7 @@ module credo-telemetry {
       description
         "Multipath interference indicator. 0 means the module is still
          computing it. The scale differs by telemetry version: 0.5 to
-         1.25 on 1.x, the module's value / 1000 on 2.x. Media side
+         1.25 on 0.8, the module's value / 1000 on 1.0. Media side
          only.";
     }
     leaf snr {
@@ -568,7 +586,7 @@ module credo-telemetry {
       type measurement;
       units "celsius";
       description
-        "Media-side laser temperature. Telemetry 2.x only.";
+        "Media-side laser temperature. Telemetry 1.0 only.";
     }
 
     leaf optical-tx-power-min {
@@ -576,7 +594,7 @@ module credo-telemetry {
       units "dBm";
       description
         "Lowest optical Tx power across the module's channels. A zero
-         reading is sent as -40 on telemetry 2.x and omitted on 1.x.
+         reading is sent as -40 on telemetry 1.0 and omitted on 0.8.
          Media side only.";
     }
     leaf optical-tx-power-max {
@@ -623,12 +641,12 @@ module credo-telemetry {
     leaf shuffle-data-path-id {
       type int64;
       description
-        "Telemetry 1.x only.";
+        "Telemetry 0.8 only.";
     }
     leaf shuffle-ib-detection-status {
       type string;
       description
-        "Hex string, e.g. 0x3. Telemetry 1.x only.";
+        "Hex string, e.g. 0x3. Telemetry 0.8 only.";
     }
 
     list eye-height {
@@ -812,7 +830,7 @@ module credo-telemetry {
     list interface {
       key "name";
       description
-        "One switch interface (cage).";
+        "One switch interface.";
 
       leaf name {
         type string;
@@ -827,7 +845,7 @@ module credo-telemetry {
         }
         config false;
         description
-          "The cage's 0-based module index, the same number on every
+          "The interface's 0-based index, the same number on every
            platform.
 
            Deviation: on the wire this is not a leaf but a second key on
@@ -854,10 +872,9 @@ module credo-telemetry {
            waits for it to finish (about 2 seconds). Takes exactly one
            interface.";
         leaf telemetry-version {
-          type int8;
+          type string;
           description
-            "Credo telemetry spec major version the check ran with (1 or
-             2).";
+            "Credo telemetry version the check ran with: '0.8' or '1.0'.";
         }
         leaf status {
           type int16 {
@@ -873,12 +890,12 @@ module credo-telemetry {
              digits). Each byte:
                0x00 not initialised
                0x01 success
-               0x02 VDD error (telemetry 2.x only)
+               0x02 VDD error (telemetry 1.0 only)
                0x04 VSS error
                0x08 check error
                0x10 input signal error
                0x20 PLL error
-               0x40 PLL timeout (telemetry 2.x only)";
+               0x40 PLL timeout (telemetry 1.0 only)";
         }
         leaf media {
           type hex-bytes;
@@ -891,12 +908,12 @@ module credo-telemetry {
           description
             "Which DSP slice and lane each host lane in host maps to: eight
              bytes, lane 0 first, each the slice in the top 3 bits and the
-             lane in the low 5; 0xFF = lane unused. Telemetry 2.x only.";
+             lane in the low 5; 0xFF = lane unused. Telemetry 1.0 only.";
         }
         leaf media-rx {
           type hex-bytes;
           description
-            "As host-rx, for the media lanes in media. Telemetry 2.x
+            "As host-rx, for the media lanes in media. Telemetry 1.0
              only.";
         }
       }
@@ -938,7 +955,7 @@ module credo-telemetry {
           credo:gnmi-set "none";
           description
             "Run the time-sync routine now on the interface. Telemetry
-             2.x modules sync the local module and every remote end
+             1.0 modules sync the local module and every remote end
              together. Answers job[id][links].";
         }
       }
@@ -1109,7 +1126,7 @@ module credo-telemetry {
             action sync-time {
               credo:gnmi-set "none";
               description
-                "Set the module clock now. Telemetry 2.x modules sync the
+                "Set the module clock now. Telemetry 1.0 modules sync the
                  local module and every remote end together, unless the
                  path selects target[target=local]. A dport or side key is
                  rejected. Synchronous; answers links[count].";
@@ -1258,7 +1275,7 @@ module credo-telemetry {
       leaf present {
         type boolean;
         description
-          "A module occupies the cage. This and the inventory leaves
+          "A module is plugged into the interface. This and the inventory leaves
            below are absent until the module has been checked once.";
       }
       leaf credo {
@@ -1304,9 +1321,12 @@ module credo-telemetry {
         }
       }
       leaf telemetry-version {
-        type int8;
+        type string;
         description
-          "Credo modules only.";
+          "The module's Credo telemetry version: '0.8' or '1.0', or
+           'unknown (N)' for a telemetry-version register value N zf-gnmi
+           has no dialect for. Credo modules only, and only once the
+           version has been read.";
       }
       leaf event-log-revision {
         type int8;

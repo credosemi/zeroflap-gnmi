@@ -38,7 +38,7 @@ func u32(v int) []byte {
 }
 
 // download sends a whole image through EPL blocks of 2 KB; remote2 > -1 sends
-// the 2.x far-end forms for that dport.
+// the 1.0 far-end forms for that dport.
 func (h *fwHost) download(img []byte, remote2 int) byte {
 	start, write, complete := cmdFwStart, cmdFwWriteEPL, cmdFwComplete
 	var tail []byte
@@ -210,11 +210,11 @@ func TestFwRemote2x(t *testing.T) {
 
 func TestFwRemote1xAndInfo(t *testing.T) {
 	h := newFwHost(t, "X@fw0.5.15")
-	// 1.x far-end start for dport 0: 0x8101.
+	// 0.8 far-end start for dport 0: 0x8101.
 	if st := h.cmd(0x8101, u32(100), 0); st != statusSuccess || h.info(0).Download == nil {
-		t.Fatalf("1.x far-end start 0x%02x", st)
+		t.Fatalf("0.8 far-end start 0x%02x", st)
 	}
-	// 1.x far-end Get FW Info: 0x8100.
+	// 0.8 far-end Get FW Info: 0x8100.
 	if st := h.cmd(0x8100, nil, 0); st != statusSuccess {
 		t.Fatalf("far-end info 0x%02x", st)
 	}

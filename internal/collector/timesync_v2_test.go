@@ -46,16 +46,16 @@ func TestRemoteFwInfoUsesDialect(t *testing.T) {
 	v2.v2 = true
 	_, _ = newModuleSession(v2, 0, cableInfo{tlmVersion: 2}).fwInfoOnce(ctx, true, 3)
 	if got := int(v2.lastCmd[0])<<8 | int(v2.lastCmd[1]); got != cmdRemoteFwInfoV2 {
-		t.Errorf("2.x remote fw info CMDID = %#04x, want %#04x", got, cmdRemoteFwInfoV2)
+		t.Errorf("1.0 remote fw info CMDID = %#04x, want %#04x", got, cmdRemoteFwInfoV2)
 	}
 	if v2.lastCmd[4] != 1 || v2.lastCmd[8] != 3 {
-		t.Errorf("2.x remote fw info len/dport = %d/%d, want 1/3", v2.lastCmd[4], v2.lastCmd[8])
+		t.Errorf("1.0 remote fw info len/dport = %d/%d, want 1/3", v2.lastCmd[4], v2.lastCmd[8])
 	}
 
 	v1 := newFakeTransport()
 	_, _ = newModuleSession(v1, 0, cableInfo{tlmVersion: 1}).fwInfoOnce(ctx, true, 3)
 	if got := int(v1.lastCmd[0])<<8 | int(v1.lastCmd[1]); got != 0x8100|3<<12 {
-		t.Errorf("1.x remote fw info CMDID = %#04x, want %#04x (dport in the CMDID)", got, 0x8100|3<<12)
+		t.Errorf("0.8 remote fw info CMDID = %#04x, want %#04x (dport in the CMDID)", got, 0x8100|3<<12)
 	}
 
 	local := newFakeTransport()
@@ -141,7 +141,7 @@ func TestBackgroundTimeSyncV1IsPerLink(t *testing.T) {
 			syncTimes++
 		}
 		if id == cmdSetTimeV2 {
-			t.Fatal("a 1.x module must never get SET_MODULE_TIME")
+			t.Fatal("a 0.8 module must never get SET_MODULE_TIME")
 		}
 	}
 	// Local dport 0 + one remote representative = 2 links.

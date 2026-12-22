@@ -3,8 +3,8 @@ package fakemodule
 // CMIS firmware management, as Credo modules answered it on hardware: Get
 // Firmware Management Features (0x0041), Enter Password
 // (0x0001), Start / Write LPL / Write EPL / Complete / Run / Commit / Abort
-// (0x0101..0x010A, 0x0102), Credo's far-end forms (1.x: 0x81xx | dport<<12;
-// 2.x: 0x8031..0x8036 with the dport in the payload), Get FW Info from the bank
+// (0x0101..0x010A, 0x0102), Credo's far-end forms (0.8: 0x81xx | dport<<12;
+// 1.0: 0x8031..0x8036 with the dport in the payload), Get FW Info from the bank
 // state, and the far-end CMIS byte read (0x8020) the collector uses to check the
 // far end's identity.
 //
@@ -163,7 +163,7 @@ func (m *Module) runFirmware(cmdid int, v2 bool) (handled bool, status byte) {
 }
 
 // fwDecode maps a CMDID to its local firmware opcode, the target, and (for far
-// ends) the dport: 1.x carries it in the CMDID, 2.x as a payload byte.
+// ends) the dport: 0.8 carries it in the CMDID, 1.0 as a payload byte.
 func fwDecode(cmdid int, cmd []byte, v2 bool) (op int, remote bool, dport int, ok bool) {
 	switch {
 	case cmdid == cmdFwMgmtFeatures || cmdid == cmdEnterPassword:

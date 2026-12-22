@@ -222,10 +222,12 @@ type ModuleInventory struct {
 	RemoteCount     int         // distinct far-end (remote) modules the cable fans out to; 1 = straight
 	DportsPerModule int         // datapaths mapped to each far-end module (dportCount/RemoteCount)
 	// TelemetryVersion is the Credo telemetry version (page 1 byte 191; 0 on
-	// modules that predate the register, treated as 1.x) and EventLogRevision the
-	// event-log entry format (page 0xF9 byte 240). Credo modules only.
+	// modules that predate the register, treated as 0.8) and EventLogRevision the
+	// event-log entry format (page 0xF9 byte 240). Credo modules only, and
+	// meaningful only when VersionsKnown: a failed first read leaves both 0.
 	TelemetryVersion int
 	EventLogRevision int
+	VersionsKnown    bool
 	// FaultCause is CMIS page 0 byte 41, read only while State is fault (0
 	// otherwise). FaultCauseAutoShutdown means the module shut itself down.
 	FaultCause int

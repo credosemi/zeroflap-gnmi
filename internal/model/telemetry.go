@@ -4,8 +4,24 @@ package model
 
 import (
 	"encoding/json"
+	"fmt"
 	"time"
 )
+
+// TelemetryVersionName names a module's Credo telemetry version from its raw
+// telemetry-version register (page 1 byte 191): "0.8" below 2 (0 on modules
+// that predate the register), "1.0" for 2, and "unknown (N)" for a value
+// zf-gnmi has no dialect for. This is the value served on gNMI.
+func TelemetryVersionName(raw int) string {
+	switch {
+	case raw < 2:
+		return "0.8"
+	case raw == 2:
+		return "1.0"
+	default:
+		return fmt.Sprintf("unknown (%d)", raw)
+	}
+}
 
 // Telemetry mirrors the telemetry object decoded from the Credo CDB RLP.
 // Optional fields use pointers so absent keys (offline links, host side, etc.)
@@ -17,9 +33,10 @@ type Telemetry struct {
 	Dport      int  `json:"port"`
 	LinkStatus bool `json:"link_status"`
 
-	// TelemetryVersion is the Credo telemetry spec major version the sample was
-	// read and decoded with: 1 (1.x) or 2 (2.x). The fields a module reports,
-	// and their meaning, differ between versions, so consumers filter on it.
+	// TelemetryVersion is the CDB dialect the sample was read and decoded with:
+	// 1 (telemetry 0.8) or 2 (telemetry 1.0); TelemetryVersionName gives the
+	// served name. The fields a module reports, and their meaning, differ
+	// between versions, so consumers filter on it.
 	TelemetryVersion int `json:"telemetry_version"`
 
 	RatingScore          *int64          `json:"rating_score"`
@@ -47,7 +64,7 @@ type Telemetry struct {
 	Temperature *float64 `json:"temperature"`
 	Voltage     *float64 `json:"voltage"`
 	// LaserTemperature is the media-side laser temperature in C, reported by
-	// telemetry 2.x modules only.
+	// telemetry 1.0 modules only.
 	LaserTemperature *float64 `json:"laser_temperature"`
 
 	OpticalTxPowerMin *float64 `json:"optical_tx_power_min"`
