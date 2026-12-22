@@ -53,8 +53,10 @@ module credo-telemetry {
        on inventory 'unknown (N)' for a register value N zf-gnmi has no
        dialect for; inventory sends it (and event-log-revision) only once
        read. Breaking for clients that read it as an integer.
-       Descriptions name the versions 0.8 and 1.0 (formerly 1.x and
-       2.x).";
+       Descriptions name the versions 0.8 and 1.0 (formerly 0.8 and
+       1.0). esd-diagnostic is disruptive: the check restarts the
+       link, so the Get runs only on an interface in debug and is refused
+       otherwise; the job carries disruptive true.";
     reference
       "credo-telemetry 0.2.0";
   }
@@ -870,7 +872,8 @@ module credo-telemetry {
           "Get-only. Runs the module's self ESD (electrostatic
            discharge) check and returns what the DSP detected; the Get
            waits for it to finish (about 2 seconds). Takes exactly one
-           interface.";
+           interface. Disruptive: the check restarts the link, so it
+           runs only on an interface in debug.";
         leaf telemetry-version {
           type string;
           description

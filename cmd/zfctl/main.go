@@ -111,7 +111,7 @@ func newRootCmd() *cobra.Command {
 	pf.StringVar(&common.logLevel, "log-level", envOr("CREDO_LOG_LEVEL", "warn"), "log verbosity: debug, info, warn, error")
 	pf.StringVarP(&common.portIDs, "port-id", "p", "", "select interfaces by port_id (0-based interface index), e.g. 3, 0-7 or 0,4,8; "+
 		"replaces the interface argument, or must name the same interfaces when both are given")
-	root.AddCommand(newTelemetryCmd(), newEventlogsCmd(), newTimeCmd(), newStateCmd(), newInventoryCmd(), newFirmwareCmd(), newJobsCmd(), newSchedulesCmd(), newASDCmd())
+	root.AddCommand(newTelemetryCmd(), newEventlogsCmd(), newTimeCmd(), newStateCmd(), newInventoryCmd(), newFirmwareCmd(), newJobsCmd(), newSchedulesCmd(), newASDCmd(), newESDCmd())
 	return root
 }
 

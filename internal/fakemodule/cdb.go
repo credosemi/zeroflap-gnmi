@@ -110,9 +110,9 @@ func (e Engine) RunCDB(m *Module, index int) {
 }
 
 // runV1 serves the 0.8 command set: telemetry (0x8000), reset counters
-// (0x8001), event log read/wipe (0x8010), event-log sync time (0x8011) and Get
-// FW Info (0x0100 local, 0x8100|dport<<12 remote). It reports whether it
-// recognised the command.
+// (0x8001), event log read/wipe (0x8010), event-log sync time (0x8011), Get
+// FW Info (0x0100 local, 0x8100|dport<<12 remote) and the ESD self-check
+// (0x8030). It reports whether it recognised the command.
 func (e Engine) runV1(m *Module, index, cmdid int, cmd []byte) bool {
 	switch {
 	case cmdid == cmdTelemetry:
@@ -131,6 +131,8 @@ func (e Engine) runV1(m *Module, index, cmdid int, cmd []byte) bool {
 		m.postEmpty()
 	case cmdid&0x0FFF == cmdLocalFwInfo: // the remote datapath rides in the CMDID
 		m.postReply(e.firmwareInfo(m, cmdid&0x8000 != 0, (cmdid>>12)&0x7))
+	case cmdid == cmdESDV1:
+		m.postReply(m.esdReply())
 	default:
 		return false
 	}
@@ -150,9 +152,10 @@ func (m *Module) resetCounters(remote bool) {
 }
 
 // runV2 serves the 1.0 command set: capability (0x8000), telemetry (0x8001),
-// reset counters (0x8002), event log (0x8010), set module time (0x0006) and Get
-// FW Info (0x0100 local, 0x8030 remote with the dport in the payload). It
-// reports whether it recognised the command.
+// reset counters (0x8002), event log (0x8010), set module time (0x0006), Get
+// FW Info (0x0100 local, 0x8030 remote with the dport in the payload), auto-
+// shutdown (0x8005) and the ESD self-check (0x8040). It reports whether it
+// recognised the command.
 func (e Engine) runV2(m *Module, index, cmdid int, cmd []byte) bool {
 	switch cmdid {
 	case cmdCapV2:
@@ -185,6 +188,8 @@ func (e Engine) runV2(m *Module, index, cmdid int, cmd []byte) bool {
 			st = 1
 		}
 		m.postReply([]byte{st})
+	case cmdESDV2:
+		m.postReply(m.esdReply())
 	default:
 		return false
 	}

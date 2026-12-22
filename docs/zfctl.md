@@ -67,6 +67,7 @@ and `--side host|media` (or `--host` / `--media`). Each defaults to all.
 | `zfctl asd enable <ifs>` / `disable <ifs>` | Set the interfaces' desired [auto-shutdown](#auto-shutdown) and apply it (waits up to `--wait` 30 s; `--no-wait` to only record it) |
 | `zfctl asd check <ifs>` | Read and re-apply auto-shutdown now |
 | `zfctl firmware read <ifs>` | Re-read firmware now, local and remote ends (changes nothing on the module) |
+| `zfctl esd <ifs>` | Run the modules' [ESD self-check](#esd-self-check) and show pass or fail per lane |
 | `zfctl schedules disable <name>` / `enable <name>` | Pause or resume a schedule (`telemetry`, `event-log`, `time-sync`, `auto-shutdown`) until restart |
 | `zfctl jobs cancel <id>` | Cancel a running job |
 
@@ -97,6 +98,33 @@ zfctl asd check swp1               # read and re-apply now, as a job
 ```
 
 `zfctl state` shows a faulted module's cause in the MODULE column (`fault (auto-shutdown)`).
+
+## ESD self-check
+
+`zfctl esd` asks each interface's **local** module for the ESD (electrostatic discharge) status its DSP detected. It
+takes about 2 s per module and **restarts the link**, which drops for some seconds, so zf-gnmi runs it only on an
+interface in `debug` (`zfctl state set-mode <ifs> debug`) and refuses it otherwise. The module reports a status byte
+and a result code for each of its eight host and eight media lanes: `success`, `uninit`, `vdd-err`, `vss-err`,
+`chk-err`, `input-signal-err`, `pll-err` or `pll-timeout`. On telemetry 1.0 it also gives each lane's DSP slice and
+lane (`--lanes`, or `dsp` in `--json`: slice in the top 3 bits, lane in the low 5).
+
+**Pass or fail is decided by the lanes.** The restart takes the host input away while the check runs, so a module on
+a working link reports `input-signal-err` on every host lane and a fail status (`0x00`). zfctl passes a module when
+every **media** lane reports `success` and every **host** lane `success` or `input-signal-err`; anything else fails it,
+whatever the status byte says. The table shows the module's own status in MODULE STATUS, and HOST LANES and MEDIA LANES
+list only the lanes that fail this rule.
+
+`all` checks every interface in `debug` with a ready Credo module, eight at a time. The command exits non-zero when
+any module fails or can't run the check. Run again within a few seconds, a module reports `uninit` on every lane:
+wait before repeating a check.
+
+```bash
+zfctl state set-mode swp1-8 debug  # the check restarts the link: debug only
+zfctl esd swp1                     # one interface: RESULT, MODULE STATUS, and the lanes that fail
+zfctl esd all                      # every ready Credo module in debug
+zfctl esd swp1-8 --lanes           # every lane's code (and DSP slice/lane on 1.0)
+zfctl esd all --json
+```
 
 ## Onboarding
 
