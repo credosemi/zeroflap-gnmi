@@ -2,7 +2,7 @@
 """Telemetry Events: the flag changes and link flaps telegraf/telemetry_events.star
 detects."""
 
-from common import GREEN, ORANGE, OUT_EVENTS, RED, UID_TELEMETRY_EVENTS, YELLOW, dashboard, override, write
+from common import GREEN, ORANGE, OUT_MISC, RED, UID_TELEMETRY_EVENTS, YELLOW, dashboard, override, write
 from eventlog import EVENT_SEL, event_table, event_vars, with_port_link
 from pager import page_of, pager, pager_vars
 
@@ -44,8 +44,7 @@ def telemetry_events():
     # scrolls a page's rows inside itself.
     panels = [event_table(0, 0, 24, 20, page_of(expr), order, names, hidden, "Detected At", overrides),
               *pager_panels]
-    # Numbered (see telemetry.py).
-    return dashboard(UID_TELEMETRY_EVENTS, "3.2 - Event Logs: Telemetry", panels, variables, time_from="now-6h")
+    return dashboard(UID_TELEMETRY_EVENTS, "1 - Telemetry Events", panels, variables, time_from="now-6h")
 
 
 def colored(column, rules, none=None):
@@ -66,7 +65,7 @@ def colored(column, rules, none=None):
     return override("byName", column, custom__cellOptions={"type": "color-text"}, mappings=mappings)
 
 
-PAGES = [(OUT_EVENTS, "telemetry-events.json", telemetry_events)]
+PAGES = [(OUT_MISC, "telemetry-events.json", telemetry_events)]
 
 
 if __name__ == "__main__":

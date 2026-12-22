@@ -109,13 +109,13 @@ services:
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - ./grafana/dashboards-misc:/var/lib/grafana/dashboards-misc:ro
       - ./grafana/dashboards-eventlogs:/var/lib/grafana/dashboards-eventlogs:ro
-      - ./grafana/dashboards-analytics:/var/lib/grafana/dashboards-analytics:ro
       - grafana-data:/var/lib/grafana
     ports:
       - '${GRAFANA_BIND:-127.0.0.1}:${GRAFANA_PORT:-3009}:3000'
     restart: unless-stopped
 
-  # One-shot: move the provisioned "." folder under the main dashboard folder.
+  # One-shot: move/rename the provisioned Example Dashboards folder under the
+  # main dashboard folder.
   grafana-folders:
     image: curlimages/curl:8.17.0
     depends_on:

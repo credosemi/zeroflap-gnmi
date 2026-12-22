@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Generate the dashboards: System Overview, Datacenter, Event Logs, Link
-Finder, Link Level Metrics and Switch Level Metrics in the main folder itself,
-numbered to list in that order; Switch View and Port (Media, Host) in the .
-folder, unnumbered and out of that list on purpose.
+"""Generate the dashboards: System Overview, Datacenter and Event Logs in the
+main folder; Telemetry Events, Link Finder, Analytics, Switch View and Port
+(Media, Host) in the Example Dashboards subfolder.
 
 The port grids and the cable diagram are Canvas panels with hundreds of
 positioned elements, which is why the JSON is generated rather than written by
@@ -10,7 +9,7 @@ hand.
 
     python deploy/monitoring/grafana/gen/generate.py [page ...]
 
-writes every page, or only the named modules' (generate.py telemetry port);
+writes every page, or only the named modules' (generate.py telemetry_events port);
 running a page's module on its own writes just that one. Commit the JSON and
 regenerate after changing the scripts; don't edit the JSON directly.
 
@@ -34,9 +33,10 @@ import home
 import linkfinder
 import port
 import system
+import telemetry_events
 from common import write
 
-MODULES = [system, home, datacenter, port, device_events, linkfinder, analytics]
+MODULES = [system, home, datacenter, port, device_events, telemetry_events, linkfinder, analytics]
 
 
 def main(names):

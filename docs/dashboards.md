@@ -46,9 +46,10 @@ into another folder.
 | 1 - System Overview | `system.py` | `dashboards/credo-system.json` |
 | 2 - Datacenter | `home.py` | `dashboards/home.json` |
 | 3 - Event Logs | `device_events.py` | `dashboards-eventlogs/device-events.json` |
-| 4 - Link Finder | `linkfinder.py` | `dashboards/link-finder.json` |
-| 5.1 / 5.2 - Analytics: Link / Switch | `analytics.py` | `dashboards-analytics/{link,switch}-level-metrics.json` |
-| Switch View | `datacenter.py` | `dashboards-misc/datacenter.json` |
-| Port View (Media), Port View (Host) | `port.py` | `dashboards-misc/port-{media,host}.json` |
+| Example Dashboards / 1 - Telemetry Events | `telemetry_events.py` | `dashboards-misc/telemetry-events.json` |
+| Example Dashboards / 2 - Link Finder | `linkfinder.py` | `dashboards-misc/link-finder.json` |
+| Example Dashboards / 3.1 / 3.2 - Analytics: Link / Switch | `analytics.py` | `dashboards-misc/{link,switch}-level-metrics.json` |
+| Example Dashboards / Switch View | `datacenter.py` | `dashboards-misc/datacenter.json` |
+| Example Dashboards / Port View (Media), Port View (Host) | `port.py` | `dashboards-misc/port-{media,host}.json` |
 
 A new dashboard is a new module with a `PAGES` list, added to `MODULES` in `generate.py`.

@@ -2,6 +2,7 @@
   "uid": "credo-dc-switch",
   "title": "Switch View",
   "editable": true,
+  "hideControls": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
   "version": 1,
@@ -205,7 +206,7 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 23,
+        "w": 24,
         "h": 2
       },
       "targets": [],
@@ -217,101 +218,6 @@
     },
     {
       "id": 2,
-      "type": "stat",
-      "title": "",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 23,
-        "y": 0,
-        "w": 1,
-        "h": 2
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "round(quantile(0.5, max by (interface) (credo:dc:operation_mode{source=~\"$switch\"})))",
-          "legendFormat": "mode",
-          "instant": true,
-          "range": false,
-          "format": "time_series"
-        }
-      ],
-      "transparent": true,
-      "fieldConfig": {
-        "defaults": {
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "DWN",
-                  "color": "#ef5350",
-                  "index": 0
-                },
-                "1": {
-                  "text": "PRV",
-                  "color": "#9e9e9e",
-                  "index": 1
-                },
-                "2": {
-                  "text": "DBG",
-                  "color": "#fb8c00",
-                  "index": 2
-                },
-                "3": {
-                  "text": "STG",
-                  "color": "#42a5f5",
-                  "index": 3
-                },
-                "4": {
-                  "text": "PRD",
-                  "color": "#4caf50",
-                  "index": 4
-                }
-              }
-            }
-          ],
-          "color": {
-            "mode": "thresholds"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#9e9e9e",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "background_solid",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "textMode": "value",
-        "text": {
-          "valueSize": 18
-        },
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        }
-      }
-    },
-    {
-      "id": 3,
       "type": "canvas",
       "title": "Local",
       "datasource": {
@@ -791,7 +697,7 @@
       }
     },
     {
-      "id": 4,
+      "id": 3,
       "type": "canvas",
       "title": "Remote",
       "datasource": {
@@ -1271,7 +1177,7 @@
       }
     },
     {
-      "id": 5,
+      "id": 4,
       "type": "row",
       "title": "Cumulative Trends",
       "collapsed": false,
@@ -1284,7 +1190,7 @@
       "panels": []
     },
     {
-      "id": 6,
+      "id": 5,
       "type": "stat",
       "title": "Rating Score",
       "datasource": {
@@ -1419,7 +1325,7 @@
       }
     },
     {
-      "id": 7,
+      "id": 6,
       "type": "timeseries",
       "title": "",
       "datasource": {
@@ -1555,7 +1461,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 7,
       "type": "stat",
       "title": "Temperature (\u00b0C)",
       "datasource": {
@@ -1671,7 +1577,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 8,
       "type": "timeseries",
       "title": "",
       "datasource": {
@@ -1788,7 +1694,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 9,
       "type": "stat",
       "title": "Pre-FEC BER",
       "datasource": {
@@ -1923,7 +1829,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 10,
       "type": "timeseries",
       "title": "",
       "datasource": {
@@ -2139,7 +2045,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 11,
       "type": "stat",
       "title": "FEC Bin",
       "datasource": {
@@ -2274,7 +2180,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 12,
       "type": "timeseries",
       "title": "",
       "datasource": {
@@ -2410,7 +2316,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 13,
       "type": "text",
       "title": "",
       "datasource": {
@@ -2431,7 +2337,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 14,
       "type": "stat",
       "title": "SNR (dB)",
       "datasource": {
@@ -2566,7 +2472,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 15,
       "type": "timeseries",
       "title": "",
       "datasource": {
@@ -2702,7 +2608,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 16,
       "type": "stat",
       "title": "MPI",
       "datasource": {
@@ -2818,7 +2724,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 17,
       "type": "timeseries",
       "title": "",
       "datasource": {
@@ -2935,7 +2841,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 18,
       "type": "stat",
       "title": "Optical Rx Power (dBm)",
       "datasource": {
@@ -3118,7 +3024,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 19,
       "type": "timeseries",
       "title": "",
       "datasource": {
@@ -3302,7 +3208,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 20,
       "type": "stat",
       "title": "Link Flaps (total)",
       "datasource": {
@@ -3401,7 +3307,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 21,
       "type": "timeseries",
       "title": "",
       "datasource": {

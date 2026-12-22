@@ -1,7 +1,8 @@
 {
   "uid": "credo-dc-link-finder",
-  "title": "4 - Link Finder",
+  "title": "2 - Link Finder",
   "editable": true,
+  "hideControls": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
   "version": 1,
