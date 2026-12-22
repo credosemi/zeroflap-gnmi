@@ -174,7 +174,7 @@ func (t *sonicTransport) write(context.Context, int, int, int, []byte) error {
 	return &transportError{"sonic: standalone writes are not supported; use a CDB conversation"}
 }
 
-// asdV1Write runs the 1.x auto-shutdown write (asdV1Transport): Enter
+// asdV1Write runs the 0.8 auto-shutdown write (asdV1Transport): Enter
 // Password, then a read-modify-write of bit 0 of lower page byte 65, then the
 // byte read back. Byte 65 is a Credo vendor control, not one of the registers
 // xcvrd's CMIS state machine owns (byte 26, pages 0x10/0x11), so this narrow

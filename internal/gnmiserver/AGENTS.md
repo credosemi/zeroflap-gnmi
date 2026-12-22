@@ -14,7 +14,7 @@ serves or accepts (a path, leaf, key, action, job kind or Set value) updates the
 | `paths.go` | Builds notifications (`notificationFor`, `eventNotificationFor`, `firmwareNotificationFor`); parses Set paths; renders the Get-only views (`link-state`, `jobs`, `schedules`) |
 | `selector.go` | Which kinds, records and leaves a Get or Subscribe path selects |
 | `state_store.go` | The `state-store` Get view |
-| `system.go` | The `system` Get view: `system/version`, the daemon's build version (`SetVersion`) |
+| `system.go` | The `system` Get view: `system/version`, the server's build version (`SetVersion`) |
 | `ports.go` | `port_id`: added beside every `interface[name]` key on the way out, resolved to `name` on the way in (collector's `PortID`/`Interface`) |
 | `firmware.go` | Firmware-update Set actions (`…/firmware/{update,run-image,commit}`) and the `firmware-images` Get view over the image cache (`SetFirmwareImages`). Image upload is gNOI File, in `../gnoiserver`, on the same gRPC server |
 
@@ -60,7 +60,7 @@ serves or accepts (a path, leaf, key, action, job kind or Set value) updates the
   subscription ends with `Unavailable`, so a connected client never holds shutdown open. Clients reconnect. In-flight
   Gets and Sets get `stop-timeout` (10 s) before the server stops hard.
 - **Module access** (`moduleaccess.go`, for interactive register access) is the exception: a Get on
-  `…/target/module/cmis[page][address][length]` (or `[unit=page]`) reads the module's registers, local or the far-end
+  `…/target/module/cmis[page][address][length]` (or `[unit=page]`) reads the module's registers, local or the remote-end
   module `module[module=M]` of `target[remote]` (a `dport` key is rejected), and a
   Get on `interface[name]/esd-diagnostic` runs the self ESD detection. Both run as user jobs on the interface's worker,
   so the Get waits for it. A Set on `…/cmis[page][address]` writes (`bytes_val`, or a hex `string_val`); a write is

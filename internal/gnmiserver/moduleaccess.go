@@ -182,7 +182,7 @@ func (s *Server) getESD(ctx context.Context, iface string) (*gpb.GetResponse, er
 		return nil, moduleAccessError("esd diagnostic", err)
 	}
 	b := &updateBuilder{}
-	b.add(leaf("telemetry-version"), intVal(int64(res.TelemetryVersion)))
+	b.add(leaf("telemetry-version"), strVal(model.TelemetryVersionName(res.TelemetryVersion)))
 	b.add(leaf("status"), intVal(int64(res.Status)))
 	for _, l := range []struct {
 		name string

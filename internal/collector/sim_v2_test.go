@@ -41,8 +41,8 @@ func simV2Collector(t *testing.T, modules string) (*Collector, *store.Store, reg
 	return c, st, tp
 }
 
-// TestSimMixedFleetSweep sweeps one 2.x and one 1.x cable together: both decode
-// fully, and only the 2.x module reports a laser temperature.
+// TestSimMixedFleetSweep sweeps one 1.0 and one 0.8 cable together: both decode
+// fully, and only the 1.0 module reports a laser temperature.
 func TestSimMixedFleetSweep(t *testing.T) {
 	c, st, _ := simV2Collector(t, "0:CFZ8D8S2M12BA1HW@v2,1:CFZ4D4S1M12EA1OR")
 	c.sweep(context.Background(), false)
@@ -58,28 +58,28 @@ func TestSimMixedFleetSweep(t *testing.T) {
 		}
 		media := strings.EqualFold(s.Side, "media")
 		switch s.Interface {
-		case "swp1": // 2.x
+		case "swp1": // 1.0
 			if media && (tel.LaserTemperature == nil || *tel.LaserTemperature < 45) {
 				t.Errorf("swp1 %s: laser temperature = %v, want ~52", s.Side, tel.LaserTemperature)
 			}
 			if media && (tel.MPI == nil || *tel.MPI != 0.65) {
-				t.Errorf("swp1 %s: MPI = %v, want 0.65 (2.x u16/1000)", s.Side, tel.MPI)
+				t.Errorf("swp1 %s: MPI = %v, want 0.65 (1.0 u16/1000)", s.Side, tel.MPI)
 			}
 			if tel.ShuffleDataPathID != nil {
-				t.Errorf("swp1: 2.x reported a shuffle data-path id")
+				t.Errorf("swp1: 1.0 reported a shuffle data-path id")
 			}
-		case "swp2": // 1.x
+		case "swp2": // 0.8
 			if tel.LaserTemperature != nil {
-				t.Errorf("swp2: 1.x reported a laser temperature")
+				t.Errorf("swp2: 0.8 reported a laser temperature")
 			}
 			if tel.ShuffleDataPathID == nil {
-				t.Errorf("swp2: 1.x lost its shuffle data-path id")
+				t.Errorf("swp2: 0.8 lost its shuffle data-path id")
 			}
 		}
 	}
 }
 
-// TestSimV2ClearResetsCounters guards the false-success clear: a clear on a 2.x
+// TestSimV2ClearResetsCounters guards the false-success clear: a clear on a 1.0
 // module must actually zero its link-down counter.
 func TestSimV2ClearResetsCounters(t *testing.T) {
 	c, st, _ := simV2Collector(t, "0:CFZ8D8S2M12BA1HW@v2,1:CFZ4D4S1M12EA1OR")

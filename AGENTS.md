@@ -15,7 +15,7 @@ configuration, architecture, development). Keep them in step with behavior chang
 
 | Path | What it is |
 | --- | --- |
-| `cmd/zf-gnmi` | The daemon: wires collector, store, gNMI server, TLS (`-tls-cert`/`-tls-key`), single-instance lock |
+| `cmd/zf-gnmi` | The server: wires collector, store, gNMI server, TLS (`-tls-cert`/`-tls-key`), single-instance lock |
 | `cmd/zfctl` | CLI client (`state`, `inventory`, `telemetry`, `jobs`, `set-mode`, clears, time sync, `firmware update/run/commit/abort/images` in `firmware.go`). `telemetry`, `eventlogs` and `firmware` Get only their kind, scoped to the interfaces/target/module (and dport/side) asked for |
 | `cmd/mlxreg-sim` | Stand-in for mstflint's `mlxreg`, backed by fake modules |
 | `internal/collector` | Per-module workers and schedules (telemetry `poll-interval` 15 s, event logs 10 min, time sync 1 h, auto-shutdown check 5 min), transports, CDB decode, operator jobs |
@@ -95,8 +95,8 @@ configuration, architecture, development). Keep them in step with behavior chang
   restart doesn't re-send older ones.
 - **Managed mode (`managed`, default on):** onboarding is in `internal/collector/onboard.go`. It runs inline on the
   module's worker, which can't `fanOut` onto its own queue (that deadlocks). It clears counters at both ends (the
-  switch owns its far ends; `onboard-far-end`), never event logs. A far end it can't reach is owed in the ledger and
-  cleared from the telemetry pass that first sees it up (`settleFarEnds`). The e2e launcher passes `-managed=false` unless a test opts in, so the older
-  tests keep their provisioning and seeded-counter assumptions.
+  switch owns its remote ends; `onboard-far-end`), never event logs. A remote end it can't reach is owed in the
+  ledger and cleared from the telemetry pass that first sees it up (`settleFarEnds`). The e2e launcher passes
+  `-managed=false` unless a test opts in, so the older tests keep their provisioning and seeded-counter assumptions.
 - **Clearing event logs:** the `event-log/clear` job wipes the device log, resets zf-gnmi's cursor, and deletes those
   entries from what it serves. Clients that keep their own copy rely on all three.

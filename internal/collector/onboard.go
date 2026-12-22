@@ -345,7 +345,7 @@ func (w *moduleWorker) onboardAttempt(ctx context.Context, info cableInfo) (onbo
 // is returned in farEnd, with the far-end modules it missed in missed, and the
 // periodic time sync tries it again.
 //
-// A 2.x module has no remote-only command: when remotes are polled it gets
+// A 1.0 module has no remote-only command: when remotes are polled it gets
 // SET_MODULE_TIME for local + all remotes, and if that fails, one for the
 // local end alone, whose result decides local. Every far end counts as missed.
 func (w *moduleWorker) onboardTimeSync(ctx context.Context, info cableInfo) (local, farEnd linkTally, missed map[int]bool) {
@@ -363,7 +363,7 @@ func (w *moduleWorker) onboardTimeSync(ctx context.Context, info cableInfo) (loc
 				local.ok++
 				return local, farEnd, missed
 			}
-			farEnd.err = fmt.Errorf("%s (2.x set module time, local + all remotes): %w", w.iface, err)
+			farEnd.err = fmt.Errorf("%s (telemetry 1.0 set module time, local + all remotes): %w", w.iface, err)
 			for _, l := range c.moduleLinksAt(info, "Remote") {
 				missed[l.module] = true
 			}
@@ -371,7 +371,7 @@ func (w *moduleWorker) onboardTimeSync(ctx context.Context, info cableInfo) (loc
 				"interface", w.iface, "err", err)
 		}
 		if err := setTime(setTimeLocal); err != nil {
-			local.fail(fmt.Errorf("%s (2.x set module time, local): %w", w.iface, err))
+			local.fail(fmt.Errorf("%s (telemetry 1.0 set module time, local): %w", w.iface, err))
 			return local, farEnd, missed
 		}
 		// The one planned link succeeded at the local end: a far-end miss is
@@ -478,7 +478,7 @@ func (w *moduleWorker) onboardFarEnd(ctx context.Context, info cableInfo, l modu
 		"far_module", l.module, "serial", serial)
 }
 
-// onboardSyncLinks are the 1.x links onboarding syncs the time on: the local
+// onboardSyncLinks are the 0.8 links onboarding syncs the time on: the local
 // end always (its clear and event log depend on it), and the remote ends when
 // they are polled.
 func (c *Collector) onboardSyncLinks(info cableInfo) []moduleLink {
@@ -490,7 +490,7 @@ func (c *Collector) onboardSyncLinks(info cableInfo) []moduleLink {
 }
 
 // onboardSyncPlanned is the time sync's share of the job's planned links: one
-// SET_MODULE_TIME on 2.x, one per module link on 1.x.
+// SET_MODULE_TIME on 1.0, one per module link on 0.8.
 func (c *Collector) onboardSyncPlanned(info cableInfo) int {
 	if info.dialect() == dialectV2 {
 		return 1

@@ -66,8 +66,8 @@ var categoryBits = []string{
 	"FLAGS",
 }
 
-// decodeTelemetry decodes a validated Credo telemetry 1.x RLP into
-// model.Telemetry. Byte offsets and transforms follow the 1.x CDB reply layout;
+// decodeTelemetry decodes a validated Credo telemetry 0.8 RLP into
+// model.Telemetry. Byte offsets and transforms follow the 0.8 CDB reply layout;
 // offsets are register minus 136.
 func decodeTelemetry(rlp []byte, remote, media bool, dport int) *model.Telemetry {
 	be := binary.BigEndian
@@ -109,8 +109,8 @@ func decodeTelemetry(rlp []byte, remote, media bool, dport int) *model.Telemetry
 	return t
 }
 
-// decodeTelemetryV2 decodes a validated Credo telemetry 2.x RLP. Regs 136-183
-// match 1.x; reg 165 is reserved, Tx power moves to 184/186, MPI becomes a u16
+// decodeTelemetryV2 decodes a validated Credo telemetry 1.0 RLP. Regs 136-183
+// match 0.8; reg 165 is reserved, Tx power moves to 184/186, MPI becomes a u16
 // at 188 scaled /1000, a laser temperature (s16, 1/256 C) is added at 190,
 // Pre/Post-FEC move to 198/200 and the FEC bins to 204-255. The shuffle
 // data-path fields are gone.
@@ -134,7 +134,7 @@ func decodeTelemetryV2(rlp []byte, remote, media bool, dport int) *model.Telemet
 		} else {
 			t.MPI = ptrF64(float64(mpi) / 1000)
 		}
-		// 2.x floors a zero (or no) Tx reading at -40 dBm, as Rx always was.
+		// 1.0 floors a zero (or no) Tx reading at -40 dBm, as Rx always was.
 		t.OpticalTxPowerMin = ptrF64(dbmOrFloor(txPowerMin))
 		t.OpticalTxPowerMax = ptrF64(dbmOrFloor(txPowerMax))
 		t.LaserTemperature = ptrF64(float64(int16(laserTemp)) / 256)
@@ -146,8 +146,8 @@ func decodeTelemetryV2(rlp []byte, remote, media bool, dport int) *model.Telemet
 	return t
 }
 
-// decodeTelemetryHead decodes the part of the telemetry RLP shared by 1.x and
-// 2.x (regs 136-183): link status, rating, serial, link counters, flags, SNR,
+// decodeTelemetryHead decodes the part of the telemetry RLP shared by 0.8 and
+// 1.0 (regs 136-183): link status, rating, serial, link counters, flags, SNR,
 // LTP, eye heights, module temperature, voltage and Rx power. A link that is down
 // carries nothing else.
 func decodeTelemetryHead(rlp []byte, remote, media bool, dport int) *model.Telemetry {
@@ -262,8 +262,8 @@ var eventDescriptions = map[int]string{
 	0x0108: "DSP pre FEC BER",
 	0x0109: "DSP FEC Bin",
 	0x010A: "DSP MPI",
-	0x010B: "DSP_POSTFEC_ERR", // telemetry 2.x
-	0x010C: "DSP_WATCHDOG",    // telemetry 2.x
+	0x010B: "DSP_POSTFEC_ERR", // telemetry 1.0
+	0x010C: "DSP_WATCHDOG",    // telemetry 1.0
 	0x0200: "Firmware Update",
 	0x8001: "Boot Fail",
 }
@@ -278,7 +278,7 @@ var eventDescriptions = map[int]string{
 //     (u32), padding
 //
 // Records whose timestamp marks an empty slot are skipped. v2 selects the Credo
-// telemetry 2.x detail descriptions. The caller fills in Port/Dport/Target.
+// telemetry 1.0 detail descriptions. The caller fills in Port/Dport/Target.
 func decodeEventLog(rpl []byte, rev int, v2 bool) []model.EventLogEntry {
 	if len(rpl) == 0 {
 		return nil
@@ -345,7 +345,7 @@ func decodeEventLog(rpl []byte, rev int, v2 bool) []model.EventLogEntry {
 	return out
 }
 
-// Credo telemetry 2.x event-detail tables.
+// Credo telemetry 1.0 event-detail tables.
 // Flag tables are checked in order; the first set bit wins.
 var (
 	tempFlagsV2 = []flagDesc{{0x02, "Alarm_L"}, {0x04, "Warn_H"}, {0x08, "Warn_L"}, {0x01, "Alarm_H"}}
@@ -353,11 +353,11 @@ var (
 )
 
 // describeEventDetailsV2 renders detail strings for an event-log entry from a
-// Credo telemetry 2.x module. rev is the event-log revision: revision 2 adds
+// Credo telemetry 1.0 module. rev is the event-log revision: revision 2 adds
 // readings that live in detail2-4.
 func describeEventDetailsV2(eventID int, detail1, detail2, detail3, detail4 uint32, rev int) (d1, d2, d3, d4 string) {
 	switch eventID {
-	case 0x0004, 0x0005, 0x0106, 0x0107, 0x0200: // unchanged from 1.x
+	case 0x0004, 0x0005, 0x0106, 0x0107, 0x0200: // unchanged from 0.8
 		d1, d2 = describeEventDetails(eventID, detail1, detail2)
 		return d1, d2, "", ""
 	case 0x0008: // MCU Temperature: signed 1/256 C
@@ -424,7 +424,7 @@ func resetMode(detail1 uint32) string {
 	return "****"
 }
 
-// sidePort renders the DSP side/port byte of 2.x DSP threshold events: bit 4
+// sidePort renders the DSP side/port byte of 1.0 DSP threshold events: bit 4
 // set = Media, bits 0-3 = datapath port.
 func sidePort(v uint32) string {
 	side := "Host"
@@ -448,7 +448,7 @@ func fecBinBitmap(v uint32) string {
 var (
 	prbsTypes  = map[uint32]string{0: "PRBS 9", 1: "PRBS 15", 2: "PRBS 23", 3: "PRBS 31"}
 	resetModes = map[uint32]string{0x434C: "COLD", 0x5752: "WARM", 0x4F47: "WDOG", 0x524F: "ERRO", 0x5357: "SOFT"}
-	// Telemetry 1.x alarm/warning bit tables.
+	// Telemetry 0.8 alarm/warning bit tables.
 	tempFlags         = []flagDesc{{0x10, "Alarm_L"}, {0x20, "Warn_H"}, {0x40, "Warn_L"}, {0x80, "Alarm_H"}}
 	vccFlags          = []flagDesc{{0x10, "Warn_L"}, {0x20, "Warn_H"}, {0x40, "Alarm_L"}, {0x80, "Alarm_H"}}
 	opticalAlarmFlags = []flagDesc{{0x1, "H"}, {0x2, "L"}, {0x10, "H"}, {0x20, "L"}}
@@ -460,7 +460,7 @@ type flagDesc struct {
 }
 
 // describeEventDetails renders human-readable detail strings for a telemetry
-// 1.x event-log entry. Returns empty strings for events that carry no decoded
+// 0.8 event-log entry. Returns empty strings for events that carry no decoded
 // detail.
 func describeEventDetails(eventID int, detail1, detail2 uint32) (d1, d2 string) {
 	switch eventID {

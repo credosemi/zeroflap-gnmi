@@ -8,7 +8,7 @@ package collector
 //
 // Opcodes by target:
 //
-//	step            local    remote 1.x            remote 2.x
+//	step            local    remote 0.8            remote 1.0
 //	start download  0x0101   0x8101 | dport<<12    0x8031 (+dport)
 //	abort download  0x0102   none                  0x8032 (+dport)
 //	write LPL       0x0103   none                  none
@@ -56,7 +56,7 @@ const (
 	lplMaxData = lplMaxPayload - lplAddrLen // 116
 )
 
-// fwRemote2x maps a local firmware opcode to its Credo telemetry 2.x remote
+// fwRemote2x maps a local firmware opcode to its Credo telemetry 1.0 remote
 // form. Write LPL has none.
 var fwRemote2x = map[int]int{
 	cmdFwStart:    0x8031,
@@ -82,7 +82,7 @@ func (t fwTarget) String() string {
 }
 
 // fwOpcode returns the CMDID for a local firmware opcode at target, and whether
-// the dport rides as a trailing payload byte (2.x remote).
+// the dport rides as a trailing payload byte (1.0 remote).
 func (s *cdbSession) fwOpcode(local int, tgt fwTarget) (cmdid int, dportByte bool, err error) {
 	if !tgt.remote {
 		return local, false, nil
@@ -93,13 +93,13 @@ func (s *cdbSession) fwOpcode(local int, tgt fwTarget) (cmdid int, dportByte boo
 	if s.v2() {
 		id, ok := fwRemote2x[local]
 		if !ok {
-			return 0, false, fmt.Errorf("opcode 0x%04x has no remote form on telemetry 2.x", local)
+			return 0, false, fmt.Errorf("opcode 0x%04x has no remote form on telemetry 1.0", local)
 		}
 		return id, true, nil
 	}
 	switch local {
 	case cmdFwAbort, cmdFwWriteLPL:
-		return 0, false, fmt.Errorf("opcode 0x%04x has no remote form on telemetry 1.x", local)
+		return 0, false, fmt.Errorf("opcode 0x%04x has no remote form on telemetry 0.8", local)
 	}
 	return 0x8000 | local | tgt.dport<<12, false, nil
 }
@@ -134,7 +134,7 @@ func (s *cdbSession) fwExchange(ctx context.Context, cmd []byte, wantReply bool)
 }
 
 // fwBuild builds a firmware command: the opcode for tgt, the given fields, and
-// the dport byte where the 2.x remote form takes one.
+// the dport byte where the 1.0 remote form takes one.
 func (s *cdbSession) fwBuild(local int, tgt fwTarget, fields []byte, eplLen int) ([]byte, error) {
 	id, dportByte, err := s.fwOpcode(local, tgt)
 	if err != nil {
@@ -273,7 +273,7 @@ func (s *cdbSession) fwComplete(ctx context.Context, tgt fwTarget) error {
 
 // fwRun sends Run Firmware Image. mode is the CMIS reset mode (0 = reset to the
 // inactive image, 1 = hitless to the inactive image, 2/3 the same for the
-// running image) and delayMs the delay before the reset. On 2.x remote the
+// running image) and delayMs the delay before the reset. On 1.0 remote the
 // dport replaces byte 136 (reserved in the local form) rather than trailing.
 //
 // When skipPoll is set the status is not waited for: the module resets under

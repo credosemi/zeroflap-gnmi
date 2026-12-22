@@ -38,14 +38,14 @@ type Module struct {
 	RemoteEventLogs map[int][]Event `json:"remote_event_logs,omitempty"`
 
 	// TlmVersion is the Credo telemetry version the firmware speaks (0 or 1 =
-	// 1.x, 2 = 2.x; anything else answers no telemetry command) and ElogRev the
+	// 0.8, 2 = 1.0; anything else answers no telemetry command) and ElogRev the
 	// event-log entry revision (2 = 32-byte nanosecond entries, else 18-byte).
 	// SetVersions also writes them to their CMIS registers.
 	TlmVersion int `json:"tlm_version"`
 	ElogRev    int `json:"elog_rev"`
 
 	// Time-sync bookkeeping, so tests can count commands: SyncTimeCount for the
-	// 1.x per-link 0x8011, SetTimeCount/SetTimeTarget/SetTimeNs for 2.x 0x0006.
+	// 0.8 per-link 0x8011, SetTimeCount/SetTimeTarget/SetTimeNs for 1.0 0x0006.
 	SyncTimeCount int   `json:"sync_time_count"`
 	SetTimeCount  int   `json:"set_time_count"`
 	SetTimeTarget int   `json:"set_time_target"`
@@ -58,9 +58,9 @@ type Module struct {
 	ResetCount       int `json:"reset_count"`
 	RemoteResetCount int `json:"remote_reset_count"`
 
-	// Auto-shutdown. A 2.x module keeps the setting in AutoShutdown (CMD
+	// Auto-shutdown. A 1.0 module keeps the setting in AutoShutdown (CMD
 	// 0x8005; ASDConfigCount counts configure commands, NoAutoShutdown makes
-	// the module reject 0x8005 as unknown); a 1.x module in Lower[65] bit 0,
+	// the module reject 0x8005 as unknown); a 0.8 module in Lower[65] bit 0,
 	// behind Enter Password (PasswordCount, when the module has no firmware
 	// state). A hard reset clears both.
 	AutoShutdown   bool `json:"auto_shutdown,omitempty"`
@@ -113,11 +113,11 @@ func NewBlank() *Module {
 // NewSim returns the simulator's module for index: a ZeroFlap module described by
 // spec with a non-zero link-down counter (so a clear is observable) and a small
 // deterministic event-log backlog. spec is a part number, optionally followed by
-// firmware suffixes: "@v2" for Credo telemetry 2.x, "@v<N>" for any other
+// firmware suffixes: "@v2" for Credo telemetry 1.0, "@v<N>" for any other
 // telemetry version register value, "@elog2" for revision-2 event logs, and
 // "@bo<N>" (N = 2 or 4) for a 1:N breakout cable, e.g.
 // "CFZ8D8S2M12BA1HW@v2@elog2". Without suffixes the cable is straight and speaks
-// 1.x with revision-1 event logs. Firmware management (firmware.go) is off
+// 0.8 with revision-1 event logs. Firmware management (firmware.go) is off
 // unless "@fw<a.b.c>" is given; "@pid<maj.min>", "@lpl", "@fwfail<step>" and
 // "@lpstuck" refine it.
 func NewSim(index int, spec string) *Module {

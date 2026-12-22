@@ -224,8 +224,8 @@ func (w *moduleWorker) eventLogRoutine(ctx context.Context, info cableInfo, reco
 }
 
 // timeSyncRoutine sets the module's event-log clock(s) to the server's time. A
-// 2.x module takes one SET_MODULE_TIME for the local end and, when remote
-// targets are polled, every remote; a 1.x module one sync per event-log link.
+// 1.0 module takes one SET_MODULE_TIME for the local end and, when remote
+// targets are polled, every remote; a 0.8 module one sync per event-log link.
 func (w *moduleWorker) timeSyncRoutine(ctx context.Context, info cableInfo, record func(bool, string)) linkTally {
 	c := w.c
 	iface := w.iface
@@ -239,7 +239,7 @@ func (w *moduleWorker) timeSyncRoutine(ctx context.Context, info cableInfo, reco
 		w.at(0, "Local", "")
 		err := w.tx(ctx, func() error { return sess.setModuleTime(ctx, target, time.Now().UnixNano(), c.cfg.Attempts) })
 		if err != nil {
-			reason := fmt.Sprintf("%s (2.x set module time, %s): %v", iface, scope, err)
+			reason := fmt.Sprintf("%s (telemetry 1.0 set module time, %s): %v", iface, scope, err)
 			tally.fail(fmt.Errorf("%s", reason))
 			if record != nil {
 				record(false, reason)

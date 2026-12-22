@@ -147,33 +147,33 @@ func TestParseCable(t *testing.T) {
 	}
 }
 
-// A 2.x module answers the 2.x command set and fails the 1.x-only commands.
+// A 1.0 module answers the 1.0 command set and fails the 0.8-only commands.
 func TestV2Dialect(t *testing.T) {
 	m := NewSim(0, "X@v2")
 	if status, rlp := send(t, Engine{}, m, 0, []byte{0x80, 0x01, 10: 1}); status != statusSuccess || len(rlp) != 120 {
-		t.Errorf("2.x telemetry: status %#x len %d, want success and 120", status, len(rlp))
+		t.Errorf("1.0 telemetry: status %#x len %d, want success and 120", status, len(rlp))
 	}
 	if status, _ := send(t, Engine{}, m, 0, []byte{0x80, 0x02}); status != statusSuccess || m.LinkDown != 0 {
-		t.Errorf("2.x reset: status %#x linkDown %d", status, m.LinkDown)
+		t.Errorf("1.0 reset: status %#x linkDown %d", status, m.LinkDown)
 	}
 	set := []byte{0x00, 0x06, 8: 0, 0, 0, 0, 0, 0, 0x10, 0x00, 17: 1}
 	if status, _ := send(t, Engine{}, m, 0, set); status != statusSuccess || m.SetTimeCount != 1 || m.SetTimeNs != 0x1000 || m.SetTimeTarget != 1 {
 		t.Errorf("set time: status %#x count %d ns %#x target %d", status, m.SetTimeCount, m.SetTimeNs, m.SetTimeTarget)
 	}
 	if status, rlp := send(t, Engine{}, m, 0, []byte{0x80, 0x30, 8: 1}); status != statusSuccess || !bytes.Equal(rlp, SimFirmware()) {
-		t.Errorf("2.x remote fw info: status %#x", status)
+		t.Errorf("1.0 remote fw info: status %#x", status)
 	}
 	if status, rlp := send(t, Engine{}, m, 0, []byte{0x80, 0x00, 8: 1}); status != statusSuccess || len(rlp) != 2 {
 		t.Errorf("capability: status %#x len %d", status, len(rlp))
 	}
-	for _, id := range [][]byte{{0x80, 0x11}, {0x91, 0x00}} { // 1.x sync time, 1.x remote fw info
+	for _, id := range [][]byte{{0x80, 0x11}, {0x91, 0x00}} { // 0.8 sync time, 0.8 remote fw info
 		if status, _ := send(t, Engine{}, m, 0, id); status != statusFailed {
-			t.Errorf("1.x command %#x on a 2.x module: status %#x, want %#x", id, status, statusFailed)
+			t.Errorf("0.8 command %#x on a 1.0 module: status %#x, want %#x", id, status, statusFailed)
 		}
 	}
 	v1 := NewSim(0, "X")
 	if status, _ := send(t, Engine{}, v1, 0, set); status != statusFailed {
-		t.Errorf("2.x set time on a 1.x module: status %#x, want %#x", status, statusFailed)
+		t.Errorf("1.0 set time on a 0.8 module: status %#x, want %#x", status, statusFailed)
 	}
 }
 

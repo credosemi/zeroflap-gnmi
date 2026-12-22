@@ -98,10 +98,10 @@ func TestFwStartLayouts(t *testing.T) {
 	}{
 		// cmdStartFwDownload: 12 bytes, CMD length 4, size big-endian at 136.
 		{"local", dialectV2, fwLocal, []byte{0x01, 0x01, 0, 0, 0x04, 0, 0, 0, 0x00, 0x04, 0xCA, 0xA0}},
-		// 1.x remote: the datapath rides in the CMDID (0x8101 | dport<<12).
-		{"remote 1.x dport 2", dialectV1, fwTarget{true, 2}, []byte{0xA1, 0x01, 0, 0, 0x04, 0, 0, 0, 0x00, 0x04, 0xCA, 0xA0}},
-		// 2.x remote: 0x8031, CMD length 5, dport after the size.
-		{"remote 2.x dport 3", dialectV2, fwTarget{true, 3}, []byte{0x80, 0x31, 0, 0, 0x05, 0, 0, 0, 0x00, 0x04, 0xCA, 0xA0, 0x03}},
+		// 0.8 remote: the datapath rides in the CMDID (0x8101 | dport<<12).
+		{"remote 0.8 dport 2", dialectV1, fwTarget{true, 2}, []byte{0xA1, 0x01, 0, 0, 0x04, 0, 0, 0, 0x00, 0x04, 0xCA, 0xA0}},
+		// 1.0 remote: 0x8031, CMD length 5, dport after the size.
+		{"remote 1.0 dport 3", dialectV2, fwTarget{true, 3}, []byte{0x80, 0x31, 0, 0, 0x05, 0, 0, 0, 0x00, 0x04, 0xCA, 0xA0, 0x03}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -243,11 +243,11 @@ func TestFwNoPayloadCommands(t *testing.T) {
 		{"complete local", dialectV2, fwLocal, (*cdbSession).fwCompleteT, []byte{0x01, 0x07, 0, 0, 0, 0}},
 		{"commit local", dialectV2, fwLocal, (*cdbSession).fwCommitT, []byte{0x01, 0x0A, 0, 0, 0, 0}},
 		{"abort local", dialectV1, fwLocal, (*cdbSession).fwAbortT, []byte{0x01, 0x02, 0, 0, 0, 0}},
-		{"complete remote 1.x", dialectV1, fwTarget{true, 1}, (*cdbSession).fwCompleteT, []byte{0x91, 0x07, 0, 0, 0, 0}},
-		{"commit remote 1.x", dialectV1, fwTarget{true, 3}, (*cdbSession).fwCommitT, []byte{0xB1, 0x0A, 0, 0, 0, 0}},
-		{"complete remote 2.x", dialectV2, fwTarget{true, 2}, (*cdbSession).fwCompleteT, []byte{0x80, 0x34, 0, 0, 0x01, 0, 0, 0, 0x02}},
-		{"commit remote 2.x", dialectV2, fwTarget{true, 2}, (*cdbSession).fwCommitT, []byte{0x80, 0x36, 0, 0, 0x01, 0, 0, 0, 0x02}},
-		{"abort remote 2.x", dialectV2, fwTarget{true, 5}, (*cdbSession).fwAbortT, []byte{0x80, 0x32, 0, 0, 0x01, 0, 0, 0, 0x05}},
+		{"complete remote 0.8", dialectV1, fwTarget{true, 1}, (*cdbSession).fwCompleteT, []byte{0x91, 0x07, 0, 0, 0, 0}},
+		{"commit remote 0.8", dialectV1, fwTarget{true, 3}, (*cdbSession).fwCommitT, []byte{0xB1, 0x0A, 0, 0, 0, 0}},
+		{"complete remote 1.0", dialectV2, fwTarget{true, 2}, (*cdbSession).fwCompleteT, []byte{0x80, 0x34, 0, 0, 0x01, 0, 0, 0, 0x02}},
+		{"commit remote 1.0", dialectV2, fwTarget{true, 2}, (*cdbSession).fwCommitT, []byte{0x80, 0x36, 0, 0, 0x01, 0, 0, 0, 0x02}},
+		{"abort remote 1.0", dialectV2, fwTarget{true, 5}, (*cdbSession).fwAbortT, []byte{0x80, 0x32, 0, 0, 0x01, 0, 0, 0, 0x05}},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -274,9 +274,9 @@ func TestFwRunLayouts(t *testing.T) {
 	}{
 		// cmdRunFwDownload: byte 136 reserved (0), 137 reset mode, 138-139 delay ms.
 		{"local", dialectV2, fwLocal, []byte{0x01, 0x09, 0, 0, 0x04, 0, 0, 0, 0x00, 0x01, 0x01, 0x2C}},
-		{"remote 1.x", dialectV1, fwTarget{true, 2}, []byte{0xA1, 0x09, 0, 0, 0x04, 0, 0, 0, 0x00, 0x01, 0x01, 0x2C}},
-		// 2.x remote: the dport takes byte 136.
-		{"remote 2.x", dialectV2, fwTarget{true, 2}, []byte{0x80, 0x35, 0, 0, 0x04, 0, 0, 0, 0x02, 0x01, 0x01, 0x2C}},
+		{"remote 0.8", dialectV1, fwTarget{true, 2}, []byte{0xA1, 0x09, 0, 0, 0x04, 0, 0, 0, 0x00, 0x01, 0x01, 0x2C}},
+		// 1.0 remote: the dport takes byte 136.
+		{"remote 1.0", dialectV2, fwTarget{true, 2}, []byte{0x80, 0x35, 0, 0, 0x04, 0, 0, 0, 0x02, 0x01, 0x01, 0x2C}},
 	}
 	for _, c := range cases {
 		for _, skip := range []bool{false, true} {
@@ -317,9 +317,9 @@ func TestFwOpcodeRefusals(t *testing.T) {
 		local   int
 		tgt     fwTarget
 	}{
-		{"abort remote 1.x", dialectV1, cmdFwAbort, fwTarget{true, 0}},
-		{"LPL remote 1.x", dialectV1, cmdFwWriteLPL, fwTarget{true, 0}},
-		{"LPL remote 2.x", dialectV2, cmdFwWriteLPL, fwTarget{true, 0}},
+		{"abort remote 0.8", dialectV1, cmdFwAbort, fwTarget{true, 0}},
+		{"LPL remote 0.8", dialectV1, cmdFwWriteLPL, fwTarget{true, 0}},
+		{"LPL remote 1.0", dialectV2, cmdFwWriteLPL, fwTarget{true, 0}},
 		{"dport 8", dialectV2, cmdFwStart, fwTarget{true, 8}},
 		{"dport -1", dialectV1, cmdFwStart, fwTarget{true, -1}},
 	}

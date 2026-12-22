@@ -43,7 +43,7 @@ in-progress bit clears, read the reply block. ``eplcdb`` is a firmware Write EPL
 block: the same conversation with the block's data written first to the EPL
 pages 0xA0..0xAF (upper half), the only pages this worker ever writes outside a
 command. ``read`` serves the module-identity probe. ``asd1`` is the telemetry
-1.x auto-shutdown write: the Enter Password command (a whole command block
+0.8 auto-shutdown write: the Enter Password command (a whole command block
 from the Go side), then bit 0 of lower page byte 65 set or cleared with its
 other bits kept; it returns the password status and byte 65 read back. Byte
 65 is a Credo vendor control, not one of xcvrd's CMIS control registers, and
@@ -75,7 +75,7 @@ _CDB_POLL = 0.02
 # clobber it.
 _BUSY_WAIT = 2.0
 _CMDID_LEN = 2
-# asd1: CDB Enter Password, the command page and status register, and the 1.x
+# asd1: CDB Enter Password, the command page and status register, and the 0.8
 # auto-shutdown control (lower page byte 65, bit 0).
 _CMD_ENTER_PASSWORD = b"\x00\x01"
 _CDB_PAGE = 0x9F
@@ -203,7 +203,7 @@ class Worker:
         return self._read(page, offset, length)
 
     def asd1(self, pw_cmd, enable):
-        """1.x auto-shutdown write; return (password status, byte 65 after)."""
+        """0.8 auto-shutdown write; return (password status, byte 65 after)."""
         if pw_cmd[:_CMDID_LEN] != _CMD_ENTER_PASSWORD:
             raise ValueError("asd1 takes an Enter Password command")
         status, _ = self.cdb(_CDB_PAGE, _UPPER_BASE, pw_cmd, _CDB_STATUS_REG, _UPPER_BASE, 8)

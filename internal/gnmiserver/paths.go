@@ -57,7 +57,7 @@ func notificationFor(s model.Sample, ts time.Time) *gpb.Notification {
 	}
 	b.boolLeaf("link-status", t.LinkStatus)
 	if t.TelemetryVersion > 0 {
-		b.add(leaf("telemetry-version"), intVal(int64(t.TelemetryVersion)))
+		b.add(leaf("telemetry-version"), strVal(model.TelemetryVersionName(t.TelemetryVersion)))
 	}
 	b.intLeaf("rating-score", t.RatingScore)
 	b.intLeaf("link-down-counter", t.LinkDownCounter)
@@ -563,8 +563,8 @@ func linkStateNotifications(states []model.LinkState) []*gpb.Notification {
 			if inv.DportsPerModule > 0 {
 				b.add(leaf("dports-per-module"), intVal(int64(inv.DportsPerModule)))
 			}
-			if inv.IsCredo && inv.Present {
-				b.add(leaf("telemetry-version"), intVal(int64(inv.TelemetryVersion)))
+			if inv.IsCredo && inv.Present && inv.VersionsKnown {
+				b.add(leaf("telemetry-version"), strVal(model.TelemetryVersionName(inv.TelemetryVersion)))
 				b.add(leaf("event-log-revision"), intVal(int64(inv.EventLogRevision)))
 			}
 			if inv.FaultCause != 0 {

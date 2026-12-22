@@ -2,7 +2,7 @@
 
 ## Build and test
 
-You need Go 1.25+. The Linux binaries are fully static (`CGO_ENABLED=0`), so they drop straight on a switch.
+You need Go 1.25+. The Linux binaries are fully static (`CGO_ENABLED=0`), so they can run on a switch without external dependencies.
 
 ```bash
 make build        # static dist/zf-gnmi-linux-amd64 and dist/zfctl-linux-amd64 (GOARCH=arm64 for ARM switches)
@@ -48,7 +48,7 @@ make sim     # dist/{zf-gnmi,zfctl,mlxreg-sim,zf-gnmi-simsysfs}
 
 | Variable | Purpose |
 | --- | --- |
-| `CREDO_SIM_MODULES` | The simulated modules, `index:part-number` pairs. Append `@v2` for a telemetry 2.x module, `@elog2` for revision-2 event logs: `0:CFZ8D8S2M12BA1HW@v2@elog2,1:CFZ4D4S1M12EA1OR` |
+| `CREDO_SIM_MODULES` | The simulated modules, `index:part-number` pairs. Append `@v2` for a telemetry 1.0 module, `@elog2` for revision-2 event logs: `0:CFZ8D8S2M12BA1HW@v2@elog2,1:CFZ4D4S1M12EA1OR` |
 | `CREDO_SIM_STATE` | mlxreg-sim's state file (default `<tmp>/credo-mlxreg-sim.json`); delete it to reset. The simsysfs build keeps state in memory |
 | `CREDO_SIM_FAIL_FILE` | Module indexes listed here fail every register op, re-read on every op so you can toggle faults live (default `$CREDO_SIM_STATE.fail`) |
 | `CREDO_SIM_LOG` | Simulator log level |
@@ -59,7 +59,7 @@ The [monitoring stack](monitoring.md) runs the same simulator with 64 modules (`
 
 | Path | What it is |
 | --- | --- |
-| `cmd/zf-gnmi`, `cmd/zfctl`, `cmd/mlxreg-sim` | The daemon, the CLI, the `mlxreg` stand-in |
+| `cmd/zf-gnmi`, `cmd/zfctl`, `cmd/mlxreg-sim` | The server, the CLI, the `mlxreg` stand-in |
 | `internal/collector` | Workers, routines, jobs' tasks, transports (`transport_*.go`), CDB (`cdb.go`), discovery |
 | `internal/gnmiserver` | The gNMI service |
 | `internal/gnoiserver`, `internal/fwimage`, `internal/fwcache` | gNOI File for firmware uploads; image parsing and checks; the uploaded-image cache |

@@ -1460,11 +1460,11 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max(credo_telemetry_telemetry_version{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"})",
-          "legendFormat": "tv",
+          "expr": "max by (tv) (label_replace(credo_telemetry_link_status{source=~\"$switch\", interface=\"$interface\", id=\"$dport\", side=\"$side\", target=\"$target\"}, \"tv\", \"$1\", \"telemetry_version\", \"(.*)\"))",
+          "legendFormat": "",
           "instant": true,
           "range": false,
-          "format": "time_series"
+          "format": "table"
         },
         {
           "refId": "FW",
@@ -1641,32 +1641,6 @@
               {
                 "id": "decimals",
                 "value": 0
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "tv"
-            },
-            "properties": [
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "1": {
-                        "text": "1.x",
-                        "index": 0
-                      },
-                      "2": {
-                        "text": "2.x",
-                        "index": 1
-                      }
-                    }
-                  }
-                ]
               }
             ]
           },

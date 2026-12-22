@@ -1,6 +1,6 @@
 # Updating firmware
 
-`zfctl firmware` updates module firmware through the daemon, so collection on the other modules carries on.
+`zfctl firmware` updates module firmware through the server, so collection on the other modules carries on.
 
 ```bash
 zfctl firmware update swp6 IMAGE.bin                    # download into the inactive bank only (link stays up)
@@ -23,19 +23,20 @@ zfctl firmware images rm 8b7a2a41                       # delete one no job is u
   also after a failure or Ctrl-C. With `-n` it starts the job and exits without restoring modes. If the session drops
   mid-job, the job still finishes on the switch but the modes aren't restored: set them back with
   `zfctl state set-mode`.
-- **The image:** `zfctl` checks it locally, then uploads it once (gNOI `File.Put`) unless the switch already has
-  it. The daemon checks it again and keeps it by SHA-256 in `zf-gnmi-data/firmware/`. Plain images and `PACK`
+- **The image:** `zfctl` checks it locally, then uploads it once (via gNOI `File.Put`) unless the switch already has
+  it. The server checks it again and keeps it by SHA-256 in `zf-gnmi-data/firmware/`. Plain images and `PACK`
   bundles are accepted; from a bundle, each module gets the entry matching its product ID.
 - **What a module gets:** a module already running and committed at the image's version is skipped (`--force`
   downloads anyway). The image's product ID must match the module's. A download or run is refused while the running
   image isn't committed, and `zfctl firmware` marks such a module `uncommitted: commit before the next update or
   run`.
-- **Far ends:** `--remote` updates the link's far-end module(s) instead (`--far-module N` for one), for far ends no
-  zf-gnmi manages, such as a NIC. A far end that is another module on the same switch is refused: update it from
-  its own interface.
-- **Checking afterwards:** a far end's firmware is re-read when its link comes back (up again, restarted, or another
-  serial), so a far end its host reset onto another image shows up within a telemetry pass (15 s). `zfctl firmware read
-  <ifs>` re-reads now.
+- **Remote ends:** `--remote` updates the link's remote-end module(s) instead (`--far-module N` for one), for remote
+  ends no zf-gnmi manages, such as a NIC. A remote end that is another module on the same switch is refused: update it
+  from its own interface.
+- **Checking afterwards:** zf-gnmi re-reads a remote end's firmware whenever it sees that end come back: the link is
+  up again, the module restarted, or a different module (another serial) is now there. If the remote device
+  resets its module onto another image, the new version shows up within one telemetry poll (15 s).
+  `zfctl firmware read <interfaces>` re-reads it right away.
 - **Results:** one line per module in the job output (`downloaded 0.5.19 (was running 0.5.17) in 9m51s; running
   0.5.19; committed`), progress every 10%, and `zfctl jobs --id N --interfaces` afterwards.
 - **Duration per module:** Cumulus about 13 s. SONiC about 6.5 min alone, about 17.5 min each with four at once
@@ -55,7 +56,7 @@ At most `firmware-concurrency` modules (default 4) update at once, and uploaded 
   `cumulus-firmware-commit-before-reset: false` turns this off. Modules that come back by themselves are
   unaffected.
 - **SONiC:** the job makes two CONFIG_DB changes, running config only. Each is recorded in `state.db` first, put back
-  only if still as the job set it (an operator's change wins), and restored at startup if the daemon stopped mid-job.
+  only if still as the job set it (an operator's change wins), and restored at startup if the server stopped mid-job.
   - During the download the module's ports get `dom_polling: disabled`, so xcvrd's once-a-minute firmware read
     doesn't land in the middle of a block, which fails the download with "CMDID changed under us". xcvrd's DOM values
     for the module go stale meanwhile. `sonic-firmware-pause-dom: false` turns it off.

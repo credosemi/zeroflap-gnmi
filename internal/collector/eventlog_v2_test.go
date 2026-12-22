@@ -69,7 +69,7 @@ func TestDecodeEventLogRev1Unchanged(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 	if got[0].Detail1Desc != "> 1e-5" {
-		t.Errorf("1.x pre-FEC description = %q, want the 1.x text", got[0].Detail1Desc)
+		t.Errorf("0.8 pre-FEC description = %q, want the 0.8 text", got[0].Detail1Desc)
 	}
 }
 
@@ -86,7 +86,7 @@ func TestDescribeEventDetailsV2(t *testing.T) {
 		{"module reset", 0x000A, 0x0100434C, 0x01024142, 0, 2, "Slot 1 COLD", "AB 1.2", ""},
 		{"optical power rev2", 0x000B, 0x11, 0x00000064, 0x000000C8, 2, "Tx:H Rx:H", "TxH:10.0uW", "RxH:20.0uW"},
 		{"pre-FEC rev2", 0x0108, 100 | 16<<11, 0x13, 0, 2, "1.0e-06", "Media Port3", ""},
-		{"pre-FEC rev1 on a 2.x module", 0x0108, 100 | 16<<11, 0x13, 0, 1, "", "", ""},
+		{"pre-FEC rev1 on a 1.0 module", 0x0108, 100 | 16<<11, 0x13, 0, 1, "", "", ""},
 		{"FEC bin rev1", 0x0109, 0x80, 0x01, 0, 1, "Bin 15", "Host Port1", ""},
 		{"LOS unchanged", 0x0106, 0, 0, 0, 2, "Tx(Host)", "Rx(Media)", ""},
 	} {

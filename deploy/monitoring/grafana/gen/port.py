@@ -169,7 +169,9 @@ def status_panel(x, y, L, side, height=9):
         # The part number rides on the firmware reading, as for the cable diagram.
         target("PN", (f'max by (pn) (label_replace(credo_firmware_status_flags{{source=~"$switch", interface="$interface", target="$target"}}, '
                       f'"pn", "$1", "part_number", " *(.*?) *"))'), fmt="table"),
-        target("TV", f"max(credo_telemetry_telemetry_version{{{L}}})", "tv"),
+        # The Credo telemetry version ("0.8" or "1.0") arrives as a string, which
+        # Telegraf exports as the telemetry_version label.
+        target("TV", f'max by (tv) (label_replace(credo_telemetry_link_status{{{L}}}, "tv", "$1", "telemetry_version", "(.*)"))', fmt="table"),
         target("FW", (f'max by (fw) (label_replace(credo_firmware_status_flags{{source=~"$switch", interface="$interface", target="$target", operational="a"}}, "fw", "$1", "image_a", "(.*)")'
                       f' or label_replace(credo_firmware_status_flags{{source=~"$switch", interface="$interface", target="$target", operational="b"}}, "fw", "$1", "image_b", "(.*)"))'), fmt="table"),
     ]
@@ -177,9 +179,7 @@ def status_panel(x, y, L, side, height=9):
         override("byName", "status", mappings=[{"type": "value", "options": {"1": {"text": "Connected", "color": GREEN, "index": 0}, "0": {"text": "Down", "color": RED, "index": 1}}}]),
         override("byName", "uptime", unit="dtdhms"),
         override("byName", "flaps", decimals=0),
-        # The Credo telemetry spec major version the link is read with.
-        override("byName", "tv", mappings=[{"type": "value", "options": {
-            "1": {"text": "1.x", "index": 0}, "2": {"text": "2.x", "index": 1}}}]),    ]
+    ]
     quiet = "#6f6f6f"
     for i, (category, chip, optical) in enumerate(RATING_CHIPS):
         if optical > (side == "media"):

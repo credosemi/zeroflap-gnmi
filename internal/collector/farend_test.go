@@ -10,7 +10,7 @@ import (
 	"github.com/credosemi/zf-gnmi/internal/model"
 )
 
-// farEndSim is a fake 2.x cable whose far end the test can take away and bring
+// farEndSim is a fake 1.0 cable whose far end the test can take away and bring
 // back between telemetry passes: down answers remote telemetry with the link
 // down; upTime and serial are what an up far end reports.
 type farEndSim struct {

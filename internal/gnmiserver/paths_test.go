@@ -66,13 +66,13 @@ func TestNotificationPrefixShapes(t *testing.T) {
 	}
 }
 
-// TestLinkStateCountsAreInts: the four inventory counts are int_val, not
-// strings (schema revision 2).
+// TestLinkStateCountsAreInts: the three inventory counts are int_val, not
+// strings (schema revision 2), and telemetry-version is the version's name.
 func TestLinkStateCountsAreInts(t *testing.T) {
 	n := linkStateNotifications([]model.LinkState{{
 		Interface: "swp1",
 		Inventory: model.ModuleInventory{Probed: true, Present: true, IsCredo: true, RemoteCount: 2, DportsPerModule: 2,
-			TelemetryVersion: 2, EventLogRevision: 2},
+			TelemetryVersion: 2, EventLogRevision: 2, VersionsKnown: true},
 	}})
 	if len(n) != 1 {
 		t.Fatalf("got %d notifications, want 1", len(n))
@@ -81,15 +81,34 @@ func TestLinkStateCountsAreInts(t *testing.T) {
 	for _, u := range n[0].GetUpdate() {
 		name := u.GetPath().GetElem()[0].GetName()
 		switch name {
-		case "remote-count", "dports-per-module", "telemetry-version", "event-log-revision":
+		case "remote-count", "dports-per-module", "event-log-revision":
 			seen[name] = true
 			if _, ok := u.GetVal().GetValue().(*gpb.TypedValue_IntVal); !ok || u.GetVal().GetIntVal() != 2 {
 				t.Errorf("%s = %v, want int_val 2", name, u.GetVal())
+			}
+		case "telemetry-version":
+			seen[name] = true
+			if got := u.GetVal().GetStringVal(); got != "1.0" {
+				t.Errorf("%s = %v, want string_val \"1.0\"", name, u.GetVal())
 			}
 		}
 	}
 	if len(seen) != 4 {
 		t.Errorf("count leaves seen = %v, want all four", seen)
+	}
+}
+
+// A Credo module whose versions were never read gets no telemetry-version or
+// event-log-revision, rather than "0.8" from the unread zero.
+func TestLinkStateVersionsOnlyOnceRead(t *testing.T) {
+	n := linkStateNotifications([]model.LinkState{{
+		Interface: "swp1",
+		Inventory: model.ModuleInventory{Probed: true, Present: true, IsCredo: true},
+	}})
+	for _, u := range n[0].GetUpdate() {
+		if name := u.GetPath().GetElem()[0].GetName(); name == "telemetry-version" || name == "event-log-revision" {
+			t.Errorf("%s = %v sent before the versions were read", name, u.GetVal())
+		}
 	}
 }
 
@@ -110,8 +129,8 @@ func TestNotificationTelemetryVersion(t *testing.T) {
 	n := notificationFor(s, time.Now())
 	for _, u := range n.GetUpdate() {
 		if el := u.GetPath().GetElem(); el[len(el)-1].Name == "telemetry-version" {
-			if got := u.GetVal().GetIntVal(); got != 2 {
-				t.Errorf("telemetry-version = %d, want 2", got)
+			if got := u.GetVal().GetStringVal(); got != "1.0" {
+				t.Errorf("telemetry-version = %q, want \"1.0\"", got)
 			}
 			return
 		}

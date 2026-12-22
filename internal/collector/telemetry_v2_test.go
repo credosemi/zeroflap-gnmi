@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// buildTestRLPv2 builds a telemetry 2.x reply (offsets = register - 136).
+// buildTestRLPv2 builds a telemetry 1.0 reply (offsets = register - 136).
 func buildTestRLPv2() []byte {
 	be := binary.BigEndian
 	rlp := make([]byte, 120)
@@ -18,7 +18,7 @@ func buildTestRLPv2() []byte {
 	be.PutUint32(rlp[22:26], 3600) // link-up time
 	rlp[27] = 1                    // optical power flag
 	rlp[28] = 2                    // optical laser bias flag
-	rlp[29] = 0xEE                 // reg 165: reserved in 2.x, must be ignored
+	rlp[29] = 0xEE                 // reg 165: reserved in 1.0, must be ignored
 
 	be.PutUint16(rlp[30:32], 25*256)                // SNR 25.0
 	be.PutUint16(rlp[32:34], 12*256)                // LTP 12.0
@@ -79,7 +79,7 @@ func TestDecodeTelemetryV2Layout(t *testing.T) {
 		t.Errorf("fec bins = %v", tel.FecHistogram)
 	}
 	if tel.ShuffleDataPathID != nil || tel.ShuffleIbDetectionStatus != nil {
-		t.Error("2.x has no shuffle data-path fields; they must stay nil")
+		t.Error("1.0 has no shuffle data-path fields; they must stay nil")
 	}
 }
 
@@ -93,13 +93,13 @@ func TestDecodeTelemetryV2HostSideOmitsMediaFields(t *testing.T) {
 func TestDecodeTelemetryV1Unchanged(t *testing.T) {
 	tel := decodeTelemetry(buildTestRLP(), false, true, 3)
 	if tel.LaserTemperature != nil {
-		t.Error("1.x has no laser temperature")
+		t.Error("0.8 has no laser temperature")
 	}
 	if tel.ShuffleDataPathID == nil || *tel.ShuffleDataPathID != 3 {
-		t.Errorf("1.x shuffle data-path id = %v, want 3", tel.ShuffleDataPathID)
+		t.Errorf("0.8 shuffle data-path id = %v, want 3", tel.ShuffleDataPathID)
 	}
 	if !near(*tel.MPI, 128.0/255*0.75+0.5) {
-		t.Errorf("1.x MPI = %v, want the byte-165 formula", *tel.MPI)
+		t.Errorf("0.8 MPI = %v, want the byte-165 formula", *tel.MPI)
 	}
 }
 
@@ -120,7 +120,7 @@ func TestTelemetrySessionUsesDialect(t *testing.T) {
 		t.Errorf("v2 payload = % x, want remote=1 media=1 dport=2", v2.lastCmd[8:11])
 	}
 	if tel.LaserTemperature == nil {
-		t.Error("v2 session did not use the 2.x decoder")
+		t.Error("v2 session did not use the 1.0 decoder")
 	}
 	if tel.TelemetryVersion != 2 {
 		t.Errorf("v2 sample TelemetryVersion = %d, want 2", tel.TelemetryVersion)
@@ -139,8 +139,8 @@ func TestTelemetrySessionUsesDialect(t *testing.T) {
 	}
 }
 
-// TestResetCounterUsesDialect guards the false-success clear: on a 2.x module
-// the reset must be 0x8002, never 0x8001 (a 2.x telemetry read).
+// TestResetCounterUsesDialect guards the false-success clear: on a 1.0 module
+// the reset must be 0x8002, never 0x8001 (a 1.0 telemetry read).
 func TestResetCounterUsesDialect(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range []struct {
@@ -165,20 +165,20 @@ func TestResetCounterUsesDialect(t *testing.T) {
 func TestV2TelemetryRejectsShortReply(t *testing.T) {
 	f := newFakeTransport()
 	f.v2 = true
-	f.shortLen = 112 // a 1.x-sized reply is too short for the 2.x layout
+	f.shortLen = 112 // a 0.8-sized reply is too short for the 1.0 layout
 	_, err := newModuleSession(f, 0, cableInfo{tlmVersion: 2}).telemetryOnce(context.Background(), false, true, 0)
 	if _, ok := err.(*cdbError); !ok {
-		t.Errorf("err = %v, want a cdbError for a 112-byte 2.x reply", err)
+		t.Errorf("err = %v, want a cdbError for a 112-byte 1.0 reply", err)
 	}
 }
 
-// TestV1CommandOnV2ModuleFails confirms the fake models real 2.x firmware: a
-// 1.x-only command gets a non-success status rather than a silent success.
+// TestV1CommandOnV2ModuleFails confirms the fake models real 1.0 firmware: a
+// 0.8-only command gets a non-success status rather than a silent success.
 func TestV1CommandOnV2ModuleFails(t *testing.T) {
 	f := newFakeTransport()
 	f.v2 = true
-	_, err := newCDBSession(f, 0).telemetryOnce(context.Background(), false, true, 0) // 1.x session
+	_, err := newCDBSession(f, 0).telemetryOnce(context.Background(), false, true, 0) // 0.8 session
 	if _, ok := err.(*cdbError); !ok {
-		t.Errorf("err = %v, want a CDB status error for 0x8000 on a 2.x module", err)
+		t.Errorf("err = %v, want a CDB status error for 0x8000 on a 1.0 module", err)
 	}
 }

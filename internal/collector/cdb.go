@@ -14,22 +14,22 @@ import (
 const (
 	cdbSuccess  = 0x01
 	cdbLPLPage  = 0x9F // standard CMIS CDB command/reply page (spec-fixed, not custom)
-	rlpMinLen   = 112  // smallest telemetry 1.x reply the decoder needs
-	rlpMinLenV2 = 120  // telemetry 2.x reply: the FEC bins run to reg 255
+	rlpMinLen   = 112  // smallest telemetry 0.8 reply the decoder needs
+	rlpMinLenV2 = 120  // telemetry 1.0 reply: the FEC bins run to reg 255
 
-	// Credo telemetry CMDIDs per dialect. The 2.x set renumbers them; 0x8000 on a
-	// 2.x module is the capability advertisement, not a telemetry read.
+	// Credo telemetry CMDIDs per dialect. The 1.0 set renumbers them; 0x8000 on a
+	// 1.0 module is the capability advertisement, not a telemetry read.
 	cmdTelemetryV1    = 0x8000
 	cmdTelemetryV2    = 0x8001
 	cmdResetCounterV1 = 0x8001
 	cmdResetCounterV2 = 0x8002
-	// Telemetry counter mask: which counters the rating score leaves out. 2.x
+	// Telemetry counter mask: which counters the rating score leaves out. 1.0
 	// moved it to 0x8003, since its 0x8002 is the counter reset.
 	cmdCounterMaskV1  = 0x8002
 	cmdCounterMaskV2  = 0x8003
 	cmdRemoteFwInfoV2 = 0x8030
 	cmdEventLog       = 0x8010 // event-log read/wipe; the same in both dialects
-	cmdSyncTimeV1     = 0x8011 // event-log sync time, per (target, dport); removed in 2.x
+	cmdSyncTimeV1     = 0x8011 // event-log sync time, per (target, dport); removed in 1.0
 	cmdSetTimeV2      = 0x0006 // SET_MODULE_TIME: local only, or local + all remotes
 
 	// SET_MODULE_TIME targets.
@@ -68,7 +68,7 @@ type cdbSession struct {
 	statusTimeout time.Duration
 }
 
-// newCDBSession opens a session that speaks telemetry 1.x with revision-1 event
+// newCDBSession opens a session that speaks telemetry 0.8 with revision-1 event
 // logs. Collector code uses newModuleSession, which picks the module's dialect.
 func newCDBSession(t registerTransport, module int) *cdbSession {
 	return &cdbSession{t: t, module: module, dialect: dialectV1, elogRev: 1}
@@ -76,7 +76,7 @@ func newCDBSession(t registerTransport, module int) *cdbSession {
 
 // newModuleSession opens a session in the dialect the module's characterization
 // reported (telemetry version and event-log revision). Callers only open sessions
-// on ready() modules, and ready() excludes unsupported versions, so the 1.x
+// on ready() modules, and ready() excludes unsupported versions, so the 0.8
 // default below is never used to talk to a module of unknown dialect.
 func newModuleSession(t registerTransport, module int, info cableInfo) *cdbSession {
 	s := newCDBSession(t, module)
@@ -93,7 +93,7 @@ func putCmdID(cmd []byte, id int) {
 	cmd[0], cmd[1] = byte(id>>8), byte(id)
 }
 
-// v2 reports whether the session speaks the Credo telemetry 2.x command set.
+// v2 reports whether the session speaks the Credo telemetry 1.0 command set.
 func (s *cdbSession) v2() bool { return s.dialect == dialectV2 }
 
 // eventBatch clamps a requested event-log batch size to what one reply can hold
@@ -287,7 +287,7 @@ func (s *cdbSession) telemetryOnce(ctx context.Context, remote, media bool, dpor
 		return nil, &cdbError{fmt.Sprintf("short RLP (%d bytes)", len(rlp))}
 	}
 	tel := decode(rlp, remote, media, dport)
-	tel.TelemetryVersion = s.dialect // dialectV1 = 1, dialectV2 = 2: the spec major version
+	tel.TelemetryVersion = s.dialect // dialectV1 = 1 (telemetry 0.8), dialectV2 = 2 (telemetry 1.0)
 	return tel, nil
 }
 
@@ -330,8 +330,8 @@ func (s *cdbSession) validateReply(cmd, buf []byte) ([]byte, error) {
 // fwInfoOnce issues Credo CDB Get FW Info for one module and decodes the firmware
 // image status reply. Local is 0x0100 in both dialects, with no payload (command
 // block regs 128..133); local reads ignore dport, since the local module has a
-// single firmware image set. Remote is 0x8100|dport<<12 on 1.x (the datapath rides
-// in the CMDID) and 0x8030 on 2.x (the datapath is a 1-byte payload at reg 136).
+// single firmware image set. Remote is 0x8100|dport<<12 on 0.8 (the datapath rides
+// in the CMDID) and 0x8030 on 1.0 (the datapath is a 1-byte payload at reg 136).
 // The reply layout is the same either way.
 func (s *cdbSession) fwInfoOnce(ctx context.Context, remote bool, dport int) (*model.FirmwareInfo, error) {
 	s.page = cdbLPLPage
@@ -339,13 +339,13 @@ func (s *cdbSession) fwInfoOnce(ctx context.Context, remote bool, dport int) (*m
 	cmd := make([]byte, 6) // the local command has no payload: CMD length (reg 132) stays 0
 	switch {
 	case remote && s.v2():
-		// 2.x moves the remote variant to 0x8030 with the datapath as a 1-byte payload.
+		// 1.0 moves the remote variant to 0x8030 with the datapath as a 1-byte payload.
 		cmdid = cmdRemoteFwInfoV2
 		cmd = make([]byte, 9)
 		cmd[4] = 0x01
 		cmd[8] = byte(dport & 0xFF)
 	case remote:
-		cmdid = 0x8100 | (dport << 12) // 1.x remote variant carries the datapath in the CMDID
+		cmdid = 0x8100 | (dport << 12) // 0.8 remote variant carries the datapath in the CMDID
 	}
 	putCmdID(cmd, cmdid)
 	cmd[5] = byte(chkcode(cmd, false)) // command check-code (reg 133)
@@ -438,7 +438,7 @@ func fwRole(fw *model.FirmwareInfo, aBit, bBit int) string {
 func (s *cdbSession) resetCounterOnce(ctx context.Context, remote, media bool, dport int) error {
 	s.page = cdbLPLPage
 	cmd := make([]byte, 11)
-	// On a 2.x module 0x8001 is a telemetry read, which would "succeed" without
+	// On a 1.0 module 0x8001 is a telemetry read, which would "succeed" without
 	// clearing anything, so the dialect decides the CMDID.
 	cmdid := cmdResetCounterV1
 	if s.v2() {
@@ -492,7 +492,7 @@ const (
 )
 
 // counterMaskOnce issues the Credo telemetry counter-mask CDB command (0x8002
-// on 1.x, 0x8003 on 2.x) for one (target, dport). The layout is
+// on 0.8, 0x8003 on 1.0) for one (target, dport). The layout is
 // resetCounterOnce's with a fourth payload byte: target, a reserved 0, the
 // datapath, then the mask.
 func (s *cdbSession) counterMaskOnce(ctx context.Context, remote bool, dport int, mask byte) error {
@@ -643,8 +643,8 @@ func (s *cdbSession) syncEventLogTime(ctx context.Context, remote bool, dport in
 	})
 }
 
-// setModuleTimeOnce issues the Credo telemetry 2.x SET_MODULE_TIME command
-// (0x0006), which replaces 1.x's per-link 0x8011: an absolute time in
+// setModuleTimeOnce issues the Credo telemetry 1.0 SET_MODULE_TIME command
+// (0x0006), which replaces 0.8's per-link 0x8011: an absolute time in
 // nanoseconds (s64, big-endian, regs 136-143), is_increment = 0 (reg 144) and a
 // target (reg 145): setTimeLocal for the local module only, or setTimeAllRemote
 // for the local module and every remote end at once. There is no per-remote

@@ -1,6 +1,6 @@
 # Using zfctl
 
-`zfctl` talks to the daemon over gNMI, so it runs on the switch or anywhere that can reach it.
+`zfctl` talks to the server over gNMI, so it runs on the switch or anywhere that can reach it.
 
 ## Getting zfctl
 
@@ -27,7 +27,7 @@ The TLS options are described in [Installing: TLS](install.md#tls). Firmware upd
 | Command | Shows |
 | --- | --- |
 | `zfctl state` | Each interface's mode, `port_id`, its module's onboarding, and its last telemetry / event-log / time-sync results |
-| `zfctl inventory` | Module identity per cage: vendor, part number, serial, telemetry version (`1.x`/`2.x`), breakout fan-out |
+| `zfctl inventory` | Module identity per interface: vendor, part number, serial, telemetry version (`0.8`/`1.0`), breakout fan-out |
 | `zfctl telemetry` | The latest telemetry: link status, rating, SNR, pre/post-FEC, temperature, … |
 | `zfctl eventlogs` | Captured module event-log entries |
 | `zfctl firmware` | Firmware per module: both banks, which image is running and which is committed |
@@ -46,9 +46,9 @@ Cumulus, `EthernetN` on EOS and SONiC).
 ```bash
 zfctl telemetry swp17                   # one interface
 zfctl telemetry swp1-8,12,20-22         # ranges; bare numbers borrow the previous prefix
-zfctl telemetry -p 0-7                  # by port_id (the 0-based cage index) instead of name
-zfctl telemetry swp17 --remote --media  # the far end, media side
-zfctl eventlogs swp17 --remote -m 1     # far-end module 1 of a breakout
+zfctl telemetry -p 0-7                  # by port_id (the 0-based interface index) instead of name
+zfctl telemetry swp17 --remote --media  # the remote end, media side
+zfctl eventlogs swp17 --remote -m 1     # remote-end module 1 of a breakout
 ```
 
 Narrow further with `--target local|remote` (or `--local` / `--remote`), `-m/--module`, and for telemetry `--dport`
@@ -66,7 +66,7 @@ and `--side host|media` (or `--host` / `--media`). Each defaults to all.
 | `zfctl time sync <ifs>` | Set the modules' event-log clocks to the switch's UTC |
 | `zfctl asd enable <ifs>` / `disable <ifs>` | Set the interfaces' desired [auto-shutdown](#auto-shutdown) and apply it (waits up to `--wait` 30 s; `--no-wait` to only record it) |
 | `zfctl asd check <ifs>` | Read and re-apply auto-shutdown now |
-| `zfctl firmware read <ifs>` | Re-read firmware now, local and far ends (changes nothing on the module) |
+| `zfctl firmware read <ifs>` | Re-read firmware now, local and remote ends (changes nothing on the module) |
 | `zfctl schedules disable <name>` / `enable <name>` | Pause or resume a schedule (`telemetry`, `event-log`, `time-sync`, `auto-shutdown`) until restart |
 | `zfctl jobs cancel <id>` | Cancel a running job |
 
@@ -85,7 +85,7 @@ set get `auto-shutdown-default`) and re-applies it to the **local** module:
 - right after the desired value changes, even with the schedule disabled;
 - every `auto-shutdown-interval` (5 min), which bounds how long a reset zf-gnmi didn't see leaves it off.
 
-It writes modules only in a collecting mode (`staging`, `production`, `debug`); the far end is left to the switch it
+It writes modules only in a collecting mode (`staging`, `production`, `debug`); the remote end is left to the switch it
 is plugged into. Getting a module out of an auto-shutdown fault is an operator action (a reset or power cycle): zf-gnmi
 never does it, and the reset clears the setting until the next check re-applies it.
 
@@ -104,8 +104,8 @@ With `managed` on (the default), zf-gnmi onboards each module the first time it 
 module's clock, clears its counters at both ends, then collects from it. Onboarded serials are kept in `state.db`,
 so a restart onboards nothing again while a swapped-in module is onboarded like a new one.
 
-A far end that can't be reached (its host off, the link down) doesn't hold onboarding up: it is cleared the first
-time telemetry sees it up, even after a restart. Far ends are left alone with `onboard-far-end: false` or when
+A remote end that can't be reached (its host off, the link down) doesn't hold onboarding up: it is cleared the first
+time telemetry sees it up, even after a restart. Remote ends are left alone with `onboard-far-end: false` or when
 `targets` leaves out `Remote`.
 
 Onboarding leaves alone:
@@ -118,7 +118,7 @@ Onboarding leaves alone:
 | --- | --- |
 | `pending` | Waiting for a collecting mode or its next attempt |
 | `running` | Onboarding now |
-| `done` | Onboarded (`far end not cleared yet` while a far end is still to be cleared) |
+| `done` | Onboarded (`far end not cleared yet` while a remote end is still to be cleared) |
 | `failed (…)` | Gave up after 10 minutes of retries; collected anyway, never retried |
 | `skipped (no serial)` | The module reports no serial |
 | `skipped (no state store)` | `state.db` couldn't be opened (see the startup log) |

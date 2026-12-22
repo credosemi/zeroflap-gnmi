@@ -13,8 +13,8 @@
 // "0:CFZ8D8S2M12BA1HW,1:CFZ4D4S1M12EA1OR". State lives in $CREDO_SIM_STATE
 // (default <tmp>/credo-mlxreg-sim.json); delete it to reset.
 //
-// A cable speaks Credo telemetry 1.x by default. Suffixes select other firmware:
-// "@v2" for telemetry 2.x opcodes and reply layouts, "@v<N>" for any other
+// A cable speaks Credo telemetry 0.8 by default. Suffixes select other firmware:
+// "@v2" for telemetry 1.0 opcodes and reply layouts, "@v<N>" for any other
 // telemetry version register value, "@elog2" for revision-2 (32-byte,
 // nanosecond) event-log entries, and "@bo<N>" (N = 2 or 4) for a 1:N breakout
 // cable whose far-end modules each keep their own event log, e.g.
