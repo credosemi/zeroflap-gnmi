@@ -4,8 +4,8 @@ package collector
 // the local module or through it on the far end, and the self ESD diagnostic.
 // Each runs as a user job on the interface's worker, so it waits behind
 // collection instead of interleaving with it, and an interface whose mode
-// blocks user jobs refuses it. A write is disruptive and needs the interface in
-// debug. The commands are the Credo CDB library's (cmdLocalCmisAccess,
+// blocks user jobs refuses it. A write and the ESD diagnostic are disruptive
+// and need the interface in debug. The commands are the Credo CDB library's (cmdLocalCmisAccess,
 // cmdRemoteCmisByteAccess, cmdRemoteCmisPageAccess, cmdEsdDiagnostic).
 
 import (
@@ -74,12 +74,13 @@ func (c *Collector) WriteCMIS(ctx context.Context, a model.CMISAccess) error {
 }
 
 // ESDDiagnostic runs the module's self ESD detection and returns the result.
-// It is not disruptive: the CDB app notes describe 0x8030 (0.8) and 0x8040
-// (1.0) as querying the ESD status the DSP detected (about 2 s), with no
-// traffic impact noted.
+// It is disruptive, so it runs only on an interface in debug: the CDB app
+// notes describe 0x8030 (0.8) and 0x8040 (1.0) as querying the ESD status the
+// DSP detected (about 2 s), but on hardware (0.8 ZFL and 1.0 ZFR modules) each
+// run restarts the link, which drops for some seconds.
 func (c *Collector) ESDDiagnostic(ctx context.Context, iface string) (model.ESDResult, error) {
 	var res model.ESDResult
-	op := moduleOp{kind: model.OpESDDiagnostic, target: "Local"}
+	op := moduleOp{kind: model.OpESDDiagnostic, target: "Local", disruptive: true}
 	err := c.moduleTask(ctx, iface, op, func(ctx context.Context, sess *cdbSession, _ cableInfo) (string, error) {
 		var e error
 		res, e = sess.esdDiagnostic(ctx)

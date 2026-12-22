@@ -123,7 +123,13 @@ what an update does.
 
 **Module register access.** `Get …/target[target=T]/module[module=M]/cmis[page=P][address=A][length=L]` reads raw
 CMIS registers (hex), on either end of the link (`[unit=page]` reads a whole page). `Get …/interface[name]/esd-diagnostic`
-runs the module's ESD self-check. Writes are disruptive and only accepted on an interface in `debug`. On SONiC, local
+runs the local module's ESD self-check (one interface per Get, about 2 s; it restarts the link, so it's disruptive and
+needs the interface in `debug`) and answers `telemetry-version`, `status`
+(1 = pass, 0 = fail) and, as hex strings with one byte per lane 0–7, the result codes `host` and `media` (`01` success,
+`00` uninit, `02` VDD, `04` VSS, `08` check, `10` input signal, `20` PLL, `40` PLL timeout), plus on 1.0 each lane's DSP
+slice/lane in `host-rx` and `media-rx`. Because the check restarts the link, a module on a working link answers
+`status` 0 with `10` on every host lane and `01` on every media lane; `zfctl esd` decodes the reply and counts that as a
+pass (every media lane `01`, every host lane `01` or `10`). Writes are disruptive and only accepted on an interface in `debug`. On SONiC, local
 writes are refused because `xcvrd` owns the module's control registers.
 
 **Telemetry 0.8 and 1.0.** zf-gnmi detects each module's Credo telemetry version and speaks the matching command

@@ -63,8 +63,9 @@ serves or accepts (a path, leaf, key, action, job kind or Set value) updates the
   `…/target/module/cmis[page][address][length]` (or `[unit=page]`) reads the module's registers, local or the remote-end
   module `module[module=M]` of `target[remote]` (a `dport` key is rejected), and a
   Get on `interface[name]/esd-diagnostic` runs the self ESD detection. Both run as user jobs on the interface's worker,
-  so the Get waits for it. A Set on `…/cmis[page][address]` writes (`bytes_val`, or a hex `string_val`); a write is
-  disruptive, so it runs only on an interface in `debug` and fails as blocked otherwise. Bank 0 only.
+  so the Get waits for it. A Set on `…/cmis[page][address]` writes (`bytes_val`, or a hex `string_val`). A write and
+  the ESD check are disruptive (the check restarts the link), so they run only on an interface in `debug` and fail as
+  blocked otherwise. Bank 0 only.
 - **Set handles one action per request,** returning on the first recognised one. The actions, their values and
   scope keys are the [Actions table](../../docs/gnmi.md#actions-set). What that table doesn't say:
   - `dport` or `side` on an event-log or firmware action is `InvalidArgument`; on firmware actions `target[local]` is

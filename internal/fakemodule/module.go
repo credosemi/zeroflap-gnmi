@@ -68,6 +68,11 @@ type Module struct {
 	NoAutoShutdown bool `json:"no_auto_shutdown,omitempty"`
 	PasswordCount  int  `json:"password_count,omitempty"`
 
+	// ESD self-check (esd.go): ESDCount counts the commands, and ESDFail makes
+	// the module report a failure instead of a pass.
+	ESDCount int  `json:"esd_count,omitempty"`
+	ESDFail  bool `json:"esd_fail,omitempty"`
+
 	// Firmware is the CMIS firmware-management state (firmware.go); nil keeps
 	// the fixed Get FW Info reply and answers no firmware-management command.
 	// RemoteFirmware is the far end's, keyed like RemoteEventLogs. ProductID is
@@ -119,12 +124,16 @@ func NewBlank() *Module {
 // "CFZ8D8S2M12BA1HW@v2@elog2". Without suffixes the cable is straight and speaks
 // 0.8 with revision-1 event logs. Firmware management (firmware.go) is off
 // unless "@fw<a.b.c>" is given; "@pid<maj.min>", "@lpl", "@fwfail<step>" and
-// "@lpstuck" refine it.
+// "@lpstuck" refine it. "@esdfail" makes the ESD self-check report a failure.
 func NewSim(index int, spec string) *Module {
 	part, tlm, elog := ParseCable(spec)
 	m := NewBlank()
 	m.SetCable("CREDO", part, fmt.Sprintf("SIMSN%09d", index))
 	m.SetVersions(tlm, elog)
+	if tlm == 2 {
+		m.SetESDLaneMap()
+	}
+	m.ESDFail = hasOption(spec, "esdfail")
 	m.LinkDown = uint16(index + 1)
 	m.EventLog = seedEventLog(index)
 	if n := ParseBreakout(spec); n > 1 {
@@ -143,6 +152,16 @@ func NewSim(index int, spec string) *Module {
 		m.Firmware.StuckLowPower = stuck
 	}
 	return m
+}
+
+// hasOption reports whether a cable spec carries the bare "@<name>" suffix.
+func hasOption(spec, name string) bool {
+	for _, f := range strings.Split(strings.TrimSpace(spec), "@")[1:] {
+		if f == name {
+			return true
+		}
+	}
+	return false
 }
 
 // ParseBreakout returns the far-end fan-out a cable spec's "@bo<N>" suffix

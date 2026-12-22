@@ -16,7 +16,7 @@ configuration, architecture, development). Keep them in step with behavior chang
 | Path | What it is |
 | --- | --- |
 | `cmd/zf-gnmi` | The server: wires collector, store, gNMI server, TLS (`-tls-cert`/`-tls-key`), single-instance lock |
-| `cmd/zfctl` | CLI client (`state`, `inventory`, `telemetry`, `jobs`, `set-mode`, clears, time sync, `firmware update/run/commit/abort/images` in `firmware.go`). `telemetry`, `eventlogs` and `firmware` Get only their kind, scoped to the interfaces/target/module (and dport/side) asked for |
+| `cmd/zfctl` | CLI client (`state`, `inventory`, `telemetry`, `jobs`, `set-mode`, clears, time sync, `firmware update/run/commit/abort/images` in `firmware.go`, `asd` in `asd.go`, the ESD self-check `esd` in `esd.go`). `telemetry`, `eventlogs` and `firmware` Get only their kind, scoped to the interfaces/target/module (and dport/side) asked for |
 | `cmd/mlxreg-sim` | Stand-in for mstflint's `mlxreg`, backed by fake modules |
 | `internal/collector` | Per-module workers and schedules (telemetry `poll-interval` 15 s, event logs 10 min, time sync 1 h, auto-shutdown check 5 min), transports, CDB decode, operator jobs |
 | `internal/gnmiserver` | The gNMI service (see its `AGENTS.md`) |
