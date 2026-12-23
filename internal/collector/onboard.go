@@ -478,7 +478,7 @@ func (w *moduleWorker) onboardFarEnd(ctx context.Context, info cableInfo, l modu
 		"far_module", l.module, "serial", serial)
 }
 
-// onboardSyncLinks are the 0.8 links onboarding syncs the time on: the local
+// onboardSyncLinks are the 0.9 links onboarding syncs the time on: the local
 // end always (its clear and event log depend on it), and the remote ends when
 // they are polled.
 func (c *Collector) onboardSyncLinks(info cableInfo) []moduleLink {
@@ -490,7 +490,7 @@ func (c *Collector) onboardSyncLinks(info cableInfo) []moduleLink {
 }
 
 // onboardSyncPlanned is the time sync's share of the job's planned links: one
-// SET_MODULE_TIME on 1.0, one per module link on 0.8.
+// SET_MODULE_TIME on 1.0, one per module link on 0.9.
 func (c *Collector) onboardSyncPlanned(info cableInfo) int {
 	if info.dialect() == dialectV2 {
 		return 1

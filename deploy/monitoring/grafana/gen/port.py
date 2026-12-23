@@ -169,7 +169,7 @@ def status_panel(x, y, L, side, height=9):
         # The part number rides on the firmware reading, as for the cable diagram.
         target("PN", (f'max by (pn) (label_replace(credo_firmware_status_flags{{source=~"$switch", interface="$interface", target="$target"}}, '
                       f'"pn", "$1", "part_number", " *(.*?) *"))'), fmt="table"),
-        # The Credo telemetry version ("0.8" or "1.0") arrives as a string, which
+        # The Credo telemetry version ("0.9" or "1.0") arrives as a string, which
         # Telegraf exports as the telemetry_version label.
         target("TV", f'max by (tv) (label_replace(credo_telemetry_link_status{{{L}}}, "tv", "$1", "telemetry_version", "(.*)"))', fmt="table"),
         target("FW", (f'max by (fw) (label_replace(credo_firmware_status_flags{{source=~"$switch", interface="$interface", target="$target", operational="a"}}, "fw", "$1", "image_a", "(.*)")'

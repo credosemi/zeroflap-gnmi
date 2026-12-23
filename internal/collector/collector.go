@@ -737,7 +737,7 @@ func (c *Collector) telemetryLinksFor(dports []int) int {
 
 // timeSyncLinksFor is the planned link count for one module's background time
 // sync: a telemetry 1.0 module takes a single SET_MODULE_TIME for the local and
-// all remote ends, a 0.8 module one sync per module link (moduleLinksFor).
+// all remote ends, a 0.9 module one sync per module link (moduleLinksFor).
 func (c *Collector) timeSyncLinksFor(info cableInfo) int {
 	if info.dialect() == dialectV2 {
 		return 1
@@ -757,7 +757,7 @@ func (c *Collector) pollsRemote() bool {
 }
 
 // moduleLinksFor is the planned module-link count for one cable (event-log
-// capture or 0.8 time sync): one per module at each configured target. Shared by
+// capture or 0.9 time sync): one per module at each configured target. Shared by
 // the progress denominator and the skip tally to keep Total reconciled with the
 // loop.
 func (c *Collector) moduleLinksFor(info cableInfo) int {

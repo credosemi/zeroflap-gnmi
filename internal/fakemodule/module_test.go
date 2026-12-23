@@ -147,7 +147,7 @@ func TestParseCable(t *testing.T) {
 	}
 }
 
-// A 1.0 module answers the 1.0 command set and fails the 0.8-only commands.
+// A 1.0 module answers the 1.0 command set and fails the 0.9-only commands.
 func TestV2Dialect(t *testing.T) {
 	m := NewSim(0, "X@v2")
 	if status, rlp := send(t, Engine{}, m, 0, []byte{0x80, 0x01, 10: 1}); status != statusSuccess || len(rlp) != 120 {
@@ -166,14 +166,14 @@ func TestV2Dialect(t *testing.T) {
 	if status, rlp := send(t, Engine{}, m, 0, []byte{0x80, 0x00, 8: 1}); status != statusSuccess || len(rlp) != 2 {
 		t.Errorf("capability: status %#x len %d", status, len(rlp))
 	}
-	for _, id := range [][]byte{{0x80, 0x11}, {0x91, 0x00}} { // 0.8 sync time, 0.8 remote fw info
+	for _, id := range [][]byte{{0x80, 0x11}, {0x91, 0x00}} { // 0.9 sync time, 0.9 remote fw info
 		if status, _ := send(t, Engine{}, m, 0, id); status != statusFailed {
-			t.Errorf("0.8 command %#x on a 1.0 module: status %#x, want %#x", id, status, statusFailed)
+			t.Errorf("0.9 command %#x on a 1.0 module: status %#x, want %#x", id, status, statusFailed)
 		}
 	}
 	v1 := NewSim(0, "X")
 	if status, _ := send(t, Engine{}, v1, 0, set); status != statusFailed {
-		t.Errorf("1.0 set time on a 0.8 module: status %#x, want %#x", status, statusFailed)
+		t.Errorf("1.0 set time on a 0.9 module: status %#x, want %#x", status, statusFailed)
 	}
 }
 

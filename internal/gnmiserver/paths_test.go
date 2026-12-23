@@ -99,7 +99,7 @@ func TestLinkStateCountsAreInts(t *testing.T) {
 }
 
 // A Credo module whose versions were never read gets no telemetry-version or
-// event-log-revision, rather than "0.8" from the unread zero.
+// event-log-revision, rather than "0.9" from the unread zero.
 func TestLinkStateVersionsOnlyOnceRead(t *testing.T) {
 	n := linkStateNotifications([]model.LinkState{{
 		Interface: "swp1",

@@ -1178,7 +1178,7 @@ type linkState struct {
 	Cable           string  `json:"cable_type,omitempty"`
 	Remotes         int     `json:"remote_count,omitempty"`       // far-end modules the cable fans out to; >1 = breakout
 	DportsPerModule int     `json:"dports_per_module,omitempty"`  // datapaths mapped to each far-end module
-	TelemetryVer    *string `json:"telemetry_version,omitempty"`  // Credo telemetry version: "0.8" or "1.0"
+	TelemetryVer    *string `json:"telemetry_version,omitempty"`  // Credo telemetry version: "0.9" or "1.0"
 	EventLogRev     *int    `json:"event_log_revision,omitempty"` // event-log entry format revision
 	FaultCause      *int    `json:"fault_cause,omitempty"`        // CMIS fault cause while in fault; 0x26 = auto-shutdown
 	// ASDDesired is the interface's desired auto-shutdown setting, ASDActual
@@ -3118,7 +3118,7 @@ func portColumn(l linkState) string {
 }
 
 // inventoryTelemetry renders the telemetry-version cell: the version the server
-// names ("0.8", "1.0", or "unknown (N)" for one it has no dialect for), and "-"
+// names ("0.9", "1.0", or "unknown (N)" for one it has no dialect for), and "-"
 // when unknown or not a ZeroFlap module.
 func inventoryTelemetry(l linkState) string {
 	if l.TelemetryVer == nil {

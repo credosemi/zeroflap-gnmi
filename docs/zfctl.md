@@ -27,7 +27,7 @@ The TLS options are described in [Installing: TLS](install.md#tls). Firmware upd
 | Command | Shows |
 | --- | --- |
 | `zfctl state` | Each interface's mode, `port_id`, its module's onboarding, and its last telemetry / event-log / time-sync results |
-| `zfctl inventory` | Module identity per interface: vendor, part number, serial, telemetry version (`0.8`/`1.0`), breakout fan-out |
+| `zfctl inventory` | Module identity per interface: vendor, part number, serial, telemetry version (`0.9`/`1.0`), breakout fan-out |
 | `zfctl telemetry` | The latest telemetry: link status, rating, SNR, pre/post-FEC, temperature, … |
 | `zfctl eventlogs` | Captured module event-log entries |
 | `zfctl firmware` | Firmware per module: both banks, which image is running and which is committed |

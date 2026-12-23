@@ -55,7 +55,7 @@ func TestRemoteFwInfoUsesDialect(t *testing.T) {
 	v1 := newFakeTransport()
 	_, _ = newModuleSession(v1, 0, cableInfo{tlmVersion: 1}).fwInfoOnce(ctx, true, 3)
 	if got := int(v1.lastCmd[0])<<8 | int(v1.lastCmd[1]); got != 0x8100|3<<12 {
-		t.Errorf("0.8 remote fw info CMDID = %#04x, want %#04x (dport in the CMDID)", got, 0x8100|3<<12)
+		t.Errorf("0.9 remote fw info CMDID = %#04x, want %#04x (dport in the CMDID)", got, 0x8100|3<<12)
 	}
 
 	local := newFakeTransport()
@@ -141,7 +141,7 @@ func TestBackgroundTimeSyncV1IsPerLink(t *testing.T) {
 			syncTimes++
 		}
 		if id == cmdSetTimeV2 {
-			t.Fatal("a 0.8 module must never get SET_MODULE_TIME")
+			t.Fatal("a 0.9 module must never get SET_MODULE_TIME")
 		}
 	}
 	// Local dport 0 + one remote representative = 2 links.

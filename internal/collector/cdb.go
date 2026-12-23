@@ -14,7 +14,7 @@ import (
 const (
 	cdbSuccess  = 0x01
 	cdbLPLPage  = 0x9F // standard CMIS CDB command/reply page (spec-fixed, not custom)
-	rlpMinLen   = 112  // smallest telemetry 0.8 reply the decoder needs
+	rlpMinLen   = 112  // smallest telemetry 0.9 reply the decoder needs
 	rlpMinLenV2 = 120  // telemetry 1.0 reply: the FEC bins run to reg 255
 
 	// Credo telemetry CMDIDs per dialect. The 1.0 set renumbers them; 0x8000 on a
@@ -68,7 +68,7 @@ type cdbSession struct {
 	statusTimeout time.Duration
 }
 
-// newCDBSession opens a session that speaks telemetry 0.8 with revision-1 event
+// newCDBSession opens a session that speaks telemetry 0.9 with revision-1 event
 // logs. Collector code uses newModuleSession, which picks the module's dialect.
 func newCDBSession(t registerTransport, module int) *cdbSession {
 	return &cdbSession{t: t, module: module, dialect: dialectV1, elogRev: 1}
@@ -76,7 +76,7 @@ func newCDBSession(t registerTransport, module int) *cdbSession {
 
 // newModuleSession opens a session in the dialect the module's characterization
 // reported (telemetry version and event-log revision). Callers only open sessions
-// on ready() modules, and ready() excludes unsupported versions, so the 0.8
+// on ready() modules, and ready() excludes unsupported versions, so the 0.9
 // default below is never used to talk to a module of unknown dialect.
 func newModuleSession(t registerTransport, module int, info cableInfo) *cdbSession {
 	s := newCDBSession(t, module)
@@ -287,7 +287,7 @@ func (s *cdbSession) telemetryOnce(ctx context.Context, remote, media bool, dpor
 		return nil, &cdbError{fmt.Sprintf("short RLP (%d bytes)", len(rlp))}
 	}
 	tel := decode(rlp, remote, media, dport)
-	tel.TelemetryVersion = s.dialect // dialectV1 = 1 (telemetry 0.8), dialectV2 = 2 (telemetry 1.0)
+	tel.TelemetryVersion = s.dialect // dialectV1 = 1 (telemetry 0.9), dialectV2 = 2 (telemetry 1.0)
 	return tel, nil
 }
 
@@ -330,7 +330,7 @@ func (s *cdbSession) validateReply(cmd, buf []byte) ([]byte, error) {
 // fwInfoOnce issues Credo CDB Get FW Info for one module and decodes the firmware
 // image status reply. Local is 0x0100 in both dialects, with no payload (command
 // block regs 128..133); local reads ignore dport, since the local module has a
-// single firmware image set. Remote is 0x8100|dport<<12 on 0.8 (the datapath rides
+// single firmware image set. Remote is 0x8100|dport<<12 on 0.9 (the datapath rides
 // in the CMDID) and 0x8030 on 1.0 (the datapath is a 1-byte payload at reg 136).
 // The reply layout is the same either way.
 func (s *cdbSession) fwInfoOnce(ctx context.Context, remote bool, dport int) (*model.FirmwareInfo, error) {
@@ -345,7 +345,7 @@ func (s *cdbSession) fwInfoOnce(ctx context.Context, remote bool, dport int) (*m
 		cmd[4] = 0x01
 		cmd[8] = byte(dport & 0xFF)
 	case remote:
-		cmdid = 0x8100 | (dport << 12) // 0.8 remote variant carries the datapath in the CMDID
+		cmdid = 0x8100 | (dport << 12) // 0.9 remote variant carries the datapath in the CMDID
 	}
 	putCmdID(cmd, cmdid)
 	cmd[5] = byte(chkcode(cmd, false)) // command check-code (reg 133)
@@ -492,7 +492,7 @@ const (
 )
 
 // counterMaskOnce issues the Credo telemetry counter-mask CDB command (0x8002
-// on 0.8, 0x8003 on 1.0) for one (target, dport). The layout is
+// on 0.9, 0x8003 on 1.0) for one (target, dport). The layout is
 // resetCounterOnce's with a fourth payload byte: target, a reserved 0, the
 // datapath, then the mask.
 func (s *cdbSession) counterMaskOnce(ctx context.Context, remote bool, dport int, mask byte) error {
@@ -644,7 +644,7 @@ func (s *cdbSession) syncEventLogTime(ctx context.Context, remote bool, dport in
 }
 
 // setModuleTimeOnce issues the Credo telemetry 1.0 SET_MODULE_TIME command
-// (0x0006), which replaces 0.8's per-link 0x8011: an absolute time in
+// (0x0006), which replaces 0.9's per-link 0x8011: an absolute time in
 // nanoseconds (s64, big-endian, regs 136-143), is_increment = 0 (reg 144) and a
 // target (reg 145): setTimeLocal for the local module only, or setTimeAllRemote
 // for the local module and every remote end at once. There is no per-remote

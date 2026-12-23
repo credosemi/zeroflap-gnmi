@@ -222,7 +222,7 @@ type ModuleInventory struct {
 	RemoteCount     int         // distinct far-end (remote) modules the cable fans out to; 1 = straight
 	DportsPerModule int         // datapaths mapped to each far-end module (dportCount/RemoteCount)
 	// TelemetryVersion is the Credo telemetry version (page 1 byte 191; 0 on
-	// modules that predate the register, treated as 0.8) and EventLogRevision the
+	// modules that predate the register, treated as 0.9) and EventLogRevision the
 	// event-log entry format (page 0xF9 byte 240). Credo modules only, and
 	// meaningful only when VersionsKnown: a failed first read leaves both 0.
 	TelemetryVersion int

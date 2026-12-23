@@ -20,7 +20,7 @@ import (
 const (
 	cmdRemoteCMISByte = 0x8020 // remote CMIS byte read/write, both dialects
 	cmdRemoteCMISPage = 0x8021 // remote CMIS page read, returned through the EPL pages
-	cmdESDV1          = 0x8030 // self ESD detection on 0.8 (0x8030 on 1.0 is remote fw-info)
+	cmdESDV1          = 0x8030 // self ESD detection on 0.9 (0x8030 on 1.0 is remote fw-info)
 	cmdESDV2          = 0x8040 // self ESD detection on 1.0
 	eplFirstPage      = 0xA0   // first extended-payload page a remote page read comes back on
 	esdLanePage       = 0xEA   // 1.0: each lane's DSP slice/lane, for the ESD report
@@ -75,8 +75,8 @@ func (c *Collector) WriteCMIS(ctx context.Context, a model.CMISAccess) error {
 
 // ESDDiagnostic runs the module's self ESD detection and returns the result.
 // It is disruptive, so it runs only on an interface in debug: the CDB app
-// notes describe 0x8030 (0.8) and 0x8040 (1.0) as querying the ESD status the
-// DSP detected (about 2 s), but on hardware (0.8 ZFL and 1.0 ZFR modules) each
+// notes describe 0x8030 (0.9) and 0x8040 (1.0) as querying the ESD status the
+// DSP detected (about 2 s), but on hardware (0.9 ZFL and 1.0 ZFR modules) each
 // run restarts the link, which drops for some seconds.
 func (c *Collector) ESDDiagnostic(ctx context.Context, iface string) (model.ESDResult, error) {
 	var res model.ESDResult

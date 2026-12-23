@@ -26,7 +26,7 @@ type fakeTransport struct {
 	corruptChk     bool  // flip the stored RLP check-code so it will mismatch
 	shortLen       int   // if > 0, truncate the telemetry RLP to this many bytes
 	// remoteStatus, if set, is the CDB status byte for time syncs and counter
-	// resets that reach a far end (0.8 sync with the remote flag, 1.0 set time
+	// resets that reach a far end (0.9 sync with the remote flag, 1.0 set time
 	// for all remotes, a reset with the remote flag), as when the far end is not
 	// there. Set it with setRemoteStatus once the worker runs.
 	remoteStatus *byte
@@ -48,7 +48,7 @@ type fakeTransport struct {
 }
 
 // reachesFarEnd reports whether a CDB command block is a time sync addressed
-// to a far end: 0.8 sync time with the remote flag (reg 142), or 1.0 set
+// to a far end: 0.9 sync time with the remote flag (reg 142), or 1.0 set
 // module time for local + all remotes (reg 145).
 func reachesFarEnd(hdr []byte) bool {
 	switch int(hdr[0])<<8 | int(hdr[1]) {

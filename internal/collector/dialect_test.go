@@ -24,7 +24,7 @@ func TestDialectFromTelemetryVersion(t *testing.T) {
 		version int
 		want    int
 	}{
-		{0, dialectV1}, // modules predating the register; the 0.8 tools accept it
+		{0, dialectV1}, // modules predating the register; the 0.9 tools accept it
 		{1, dialectV1},
 		{2, dialectV2},
 		{3, dialectUnsupported},

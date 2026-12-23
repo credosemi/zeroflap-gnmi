@@ -8,7 +8,7 @@ package collector
 //
 // Opcodes by target:
 //
-//	step            local    remote 0.8            remote 1.0
+//	step            local    remote 0.9            remote 1.0
 //	start download  0x0101   0x8101 | dport<<12    0x8031 (+dport)
 //	abort download  0x0102   none                  0x8032 (+dport)
 //	write LPL       0x0103   none                  none
@@ -99,7 +99,7 @@ func (s *cdbSession) fwOpcode(local int, tgt fwTarget) (cmdid int, dportByte boo
 	}
 	switch local {
 	case cmdFwAbort, cmdFwWriteLPL:
-		return 0, false, fmt.Errorf("opcode 0x%04x has no remote form on telemetry 0.8", local)
+		return 0, false, fmt.Errorf("opcode 0x%04x has no remote form on telemetry 0.9", local)
 	}
 	return 0x8000 | local | tgt.dport<<12, false, nil
 }

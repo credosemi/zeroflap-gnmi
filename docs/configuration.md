@@ -44,7 +44,7 @@ Settings are `key: value` lines in `zf-gnmi-data/config.yaml`, in the directory 
 | `log-format` | `text` | `text` or `json` (for log shipping) |
 | `firmware-concurrency` | `4` | Max modules updating firmware at once |
 | `firmware-cache-size` | `64MiB` | Bound on the uploaded-image cache in `zf-gnmi-data/firmware/`; least recently used images are evicted |
-| `firmware-password` | `0x00001011` | CDB host password, sent before firmware commands to modules below CMIS 5.0 and before auto-shutdown writes to telemetry 0.8 modules |
+| `firmware-password` | `0x00001011` | CDB host password, sent before firmware commands to modules below CMIS 5.0 and before auto-shutdown writes to telemetry 0.9 modules |
 | `sonic-firmware-port-toggle` | `true` | SONiC: admin-toggle a module's ports after a firmware run so xcvrd brings it back |
 | `sonic-firmware-pause-dom` | `true` | SONiC: set `dom_polling` disabled on a module's ports during a firmware download |
 | `cumulus-firmware-commit-before-reset` | `true` | Cumulus: when a module stays in low power after a firmware run, commit and reset it (verified, rolled back on failure) |
