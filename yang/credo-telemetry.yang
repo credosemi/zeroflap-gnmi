@@ -49,14 +49,13 @@ module credo-telemetry {
     description
       "telemetry-version (telemetry samples, esd-diagnostic and
        link-state inventory) is now a string naming the Credo telemetry
-       version: '0.8' (formerly reported as 1) or '1.0' (formerly 2), and
+       version: '0.9' (formerly reported as 1) or '1.0' (formerly 2), and
        on inventory 'unknown (N)' for a register value N zf-gnmi has no
        dialect for; inventory sends it (and event-log-revision) only once
        read. Breaking for clients that read it as an integer.
-       Descriptions name the versions 0.8 and 1.0 (formerly 0.8 and
-       1.0). esd-diagnostic is disruptive: the check restarts the
-       link, so the Get runs only on an interface in debug and is refused
-       otherwise; the job carries disruptive true.";
+       esd-diagnostic is disruptive: the check restarts the link, so the
+       Get runs only on an interface in debug and is refused otherwise;
+       the job carries disruptive true.";
     reference
       "credo-telemetry 0.2.0";
   }
@@ -486,7 +485,7 @@ module credo-telemetry {
     leaf telemetry-version {
       type string;
       description
-        "Credo telemetry version the sample was decoded with: '0.8' or
+        "Credo telemetry version the sample was decoded with: '0.9' or
          '1.0'. Which fields appear, and their meaning, depend on it.";
     }
     leaf rating-score {
@@ -557,7 +556,7 @@ module credo-telemetry {
       description
         "Multipath interference indicator. 0 means the module is still
          computing it. The scale differs by telemetry version: 0.5 to
-         1.25 on 0.8, the module's value / 1000 on 1.0. Media side
+         1.25 on 0.9, the module's value / 1000 on 1.0. Media side
          only.";
     }
     leaf snr {
@@ -596,7 +595,7 @@ module credo-telemetry {
       units "dBm";
       description
         "Lowest optical Tx power across the module's channels. A zero
-         reading is sent as -40 on telemetry 1.0 and omitted on 0.8.
+         reading is sent as -40 on telemetry 1.0 and omitted on 0.9.
          Media side only.";
     }
     leaf optical-tx-power-max {
@@ -643,12 +642,12 @@ module credo-telemetry {
     leaf shuffle-data-path-id {
       type int64;
       description
-        "Telemetry 0.8 only.";
+        "Telemetry 0.9 only.";
     }
     leaf shuffle-ib-detection-status {
       type string;
       description
-        "Hex string, e.g. 0x3. Telemetry 0.8 only.";
+        "Hex string, e.g. 0x3. Telemetry 0.9 only.";
     }
 
     list eye-height {
@@ -877,7 +876,7 @@ module credo-telemetry {
         leaf telemetry-version {
           type string;
           description
-            "Credo telemetry version the check ran with: '0.8' or '1.0'.";
+            "Credo telemetry version the check ran with: '0.9' or '1.0'.";
         }
         leaf status {
           type int16 {
@@ -1326,7 +1325,7 @@ module credo-telemetry {
       leaf telemetry-version {
         type string;
         description
-          "The module's Credo telemetry version: '0.8' or '1.0', or
+          "The module's Credo telemetry version: '0.9' or '1.0', or
            'unknown (N)' for a telemetry-version register value N zf-gnmi
            has no dialect for. Credo modules only, and only once the
            version has been read.";

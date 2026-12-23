@@ -1,6 +1,6 @@
 package fakemodule
 
-// ESD self-check: CMD 0x8030 on 0.8 and 0x8040 on 1.0 (on 1.0, 0x8030 is the
+// ESD self-check: CMD 0x8030 on 0.9 and 0x8040 on 1.0 (on 1.0, 0x8030 is the
 // remote end's Get FW Info). The reply is the overall status (0x01 pass, 0x00
 // fail), then one result code for each of the eight host lanes and each of the
 // eight media lanes. A 1.0 module also maps each lane to its DSP slice and lane

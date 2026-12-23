@@ -66,8 +66,8 @@ var categoryBits = []string{
 	"FLAGS",
 }
 
-// decodeTelemetry decodes a validated Credo telemetry 0.8 RLP into
-// model.Telemetry. Byte offsets and transforms follow the 0.8 CDB reply layout;
+// decodeTelemetry decodes a validated Credo telemetry 0.9 RLP into
+// model.Telemetry. Byte offsets and transforms follow the 0.9 CDB reply layout;
 // offsets are register minus 136.
 func decodeTelemetry(rlp []byte, remote, media bool, dport int) *model.Telemetry {
 	be := binary.BigEndian
@@ -110,7 +110,7 @@ func decodeTelemetry(rlp []byte, remote, media bool, dport int) *model.Telemetry
 }
 
 // decodeTelemetryV2 decodes a validated Credo telemetry 1.0 RLP. Regs 136-183
-// match 0.8; reg 165 is reserved, Tx power moves to 184/186, MPI becomes a u16
+// match 0.9; reg 165 is reserved, Tx power moves to 184/186, MPI becomes a u16
 // at 188 scaled /1000, a laser temperature (s16, 1/256 C) is added at 190,
 // Pre/Post-FEC move to 198/200 and the FEC bins to 204-255. The shuffle
 // data-path fields are gone.
@@ -146,7 +146,7 @@ func decodeTelemetryV2(rlp []byte, remote, media bool, dport int) *model.Telemet
 	return t
 }
 
-// decodeTelemetryHead decodes the part of the telemetry RLP shared by 0.8 and
+// decodeTelemetryHead decodes the part of the telemetry RLP shared by 0.9 and
 // 1.0 (regs 136-183): link status, rating, serial, link counters, flags, SNR,
 // LTP, eye heights, module temperature, voltage and Rx power. A link that is down
 // carries nothing else.
@@ -357,7 +357,7 @@ var (
 // readings that live in detail2-4.
 func describeEventDetailsV2(eventID int, detail1, detail2, detail3, detail4 uint32, rev int) (d1, d2, d3, d4 string) {
 	switch eventID {
-	case 0x0004, 0x0005, 0x0106, 0x0107, 0x0200: // unchanged from 0.8
+	case 0x0004, 0x0005, 0x0106, 0x0107, 0x0200: // unchanged from 0.9
 		d1, d2 = describeEventDetails(eventID, detail1, detail2)
 		return d1, d2, "", ""
 	case 0x0008: // MCU Temperature: signed 1/256 C
@@ -448,7 +448,7 @@ func fecBinBitmap(v uint32) string {
 var (
 	prbsTypes  = map[uint32]string{0: "PRBS 9", 1: "PRBS 15", 2: "PRBS 23", 3: "PRBS 31"}
 	resetModes = map[uint32]string{0x434C: "COLD", 0x5752: "WARM", 0x4F47: "WDOG", 0x524F: "ERRO", 0x5357: "SOFT"}
-	// Telemetry 0.8 alarm/warning bit tables.
+	// Telemetry 0.9 alarm/warning bit tables.
 	tempFlags         = []flagDesc{{0x10, "Alarm_L"}, {0x20, "Warn_H"}, {0x40, "Warn_L"}, {0x80, "Alarm_H"}}
 	vccFlags          = []flagDesc{{0x10, "Warn_L"}, {0x20, "Warn_H"}, {0x40, "Alarm_L"}, {0x80, "Alarm_H"}}
 	opticalAlarmFlags = []flagDesc{{0x1, "H"}, {0x2, "L"}, {0x10, "H"}, {0x20, "L"}}
@@ -460,7 +460,7 @@ type flagDesc struct {
 }
 
 // describeEventDetails renders human-readable detail strings for a telemetry
-// 0.8 event-log entry. Returns empty strings for events that carry no decoded
+// 0.9 event-log entry. Returns empty strings for events that carry no decoded
 // detail.
 func describeEventDetails(eventID int, detail1, detail2 uint32) (d1, d2 string) {
 	switch eventID {

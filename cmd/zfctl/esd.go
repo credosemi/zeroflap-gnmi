@@ -46,7 +46,7 @@ const (
 func hostLaneOK(code int) bool  { return code == esdLaneSuccess || code == esdLaneInputSignal }
 func mediaLaneOK(code int) bool { return code == esdLaneSuccess }
 
-// esdLaneCodes names a lane's result code (Credo telemetry 0.8 and 1.0; VDD
+// esdLaneCodes names a lane's result code (Credo telemetry 0.9 and 1.0; VDD
 // and PLL timeout are 1.0 only).
 var esdLaneCodes = map[byte]string{
 	0x00: "uninit",

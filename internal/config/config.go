@@ -231,7 +231,7 @@ type Config struct {
 	FirmwareDir string
 	// FirmwarePassword is the CDB host password (the value Credo's own
 	// firmware-update tools send), sent before firmware commands to modules whose
-	// CMIS revision is below 5.0 and before every auto-shutdown write to a 0.8
+	// CMIS revision is below 5.0 and before every auto-shutdown write to a 0.9
 	// (telemetry version) module.
 	FirmwarePassword uint32
 	// SonicFirmwarePortToggle lets a SONiC firmware job admin-toggle the
@@ -327,7 +327,7 @@ func load(args []string, d loadDeps) (*Config, error) {
 	fs.StringVar(&c.StateFile, "state-file", StateFileName, "on-disk state store; relative to the data folder")
 	fs.IntVar(&c.FirmwareConcurrency, "firmware-concurrency", 4, "max modules updating firmware at once")
 	fs.StringVar(&fwCache, "firmware-cache-size", "64MiB", "uploaded firmware image cache bound, e.g. 64MiB")
-	fs.StringVar(&fwPassword, "firmware-password", "0x00001011", "CDB host password: firmware commands on modules below CMIS 5.0, auto-shutdown on telemetry 0.8 modules")
+	fs.StringVar(&fwPassword, "firmware-password", "0x00001011", "CDB host password: firmware commands on modules below CMIS 5.0, auto-shutdown on telemetry 0.9 modules")
 	fs.BoolVar(&c.SonicFirmwarePortToggle, "sonic-firmware-port-toggle", true, "SONiC: admin-toggle a module's ports after a firmware Run so xcvrd re-initialises it")
 	fs.BoolVar(&c.CumulusFirmwareCommitBeforeReset, "cumulus-firmware-commit-before-reset", true, "Cumulus: when a module stays in low power after a firmware Run, commit the new image and reset the module (verified, rolled back on failure)")
 	fs.BoolVar(&c.SonicFirmwarePauseDOM, "sonic-firmware-pause-dom", true, "SONiC: set dom_polling disabled on a module's ports during a firmware download so xcvrd's reads do not collide with it")

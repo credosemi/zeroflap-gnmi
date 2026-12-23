@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// TestESDV1CommandAndReply: a 0.8 module gets CMD 0x8030 with an empty LPL, and
-// the reply decodes into the status and each lane's code; 0.8 has no lane map.
+// TestESDV1CommandAndReply: a 0.9 module gets CMD 0x8030 with an empty LPL, and
+// the reply decodes into the status and each lane's code; 0.9 has no lane map.
 func TestESDV1CommandAndReply(t *testing.T) {
 	f := newFakeTransport()
 	f.mod.ESDFail = true
@@ -31,7 +31,7 @@ func TestESDV1CommandAndReply(t *testing.T) {
 		t.Errorf("host/media = % x / % x, want % x / % x", res.Host, res.Media, wantHost, wantMedia)
 	}
 	if res.HostRx != nil || res.MediaRx != nil {
-		t.Errorf("0.8 read a lane map: % x / % x", res.HostRx, res.MediaRx)
+		t.Errorf("0.9 read a lane map: % x / % x", res.HostRx, res.MediaRx)
 	}
 	if f.mod.ESDCount != 1 {
 		t.Errorf("ESD commands = %d, want 1", f.mod.ESDCount)

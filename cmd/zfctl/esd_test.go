@@ -61,8 +61,8 @@ func TestESDHostInputSignalPasses(t *testing.T) {
 		t.Fatalf("result = %+v (verdict %s), want a pass with module status 0", r, r.verdict())
 	}
 	// An older server sends the raw register value; zfctl names it.
-	if r.TelemetryVersion != "0.8" {
-		t.Errorf("telemetry version = %q, want 0.8 from int_val 1", r.TelemetryVersion)
+	if r.TelemetryVersion != "0.9" {
+		t.Errorf("telemetry version = %q, want 0.9 from int_val 1", r.TelemetryVersion)
 	}
 	if h, m := laneSummary(r.Host, hostLaneOK), laneSummary(r.Media, mediaLaneOK); h != "ok" || m != "ok" {
 		t.Errorf("summaries = %q / %q, want ok / ok", h, m)

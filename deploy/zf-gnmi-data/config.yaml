@@ -65,7 +65,7 @@
 # firmware-concurrency: 4          # modules updating at once
 # firmware-cache-size: 64MiB
 # firmware-password: 0x00001011    # CDB host password: firmware on modules below CMIS 5.0,
-#                                  # and auto-shutdown on 0.8 modules
+#                                  # and auto-shutdown on 0.9 modules
 # On SONiC a module stays in low power after a firmware Run until xcvrd
 # re-initialises it; zf-gnmi admin-toggles the module's ports to trigger that.
 # Turn it off where something else owns CONFIG_DB: the job then stops after Run

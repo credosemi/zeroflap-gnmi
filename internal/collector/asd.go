@@ -14,7 +14,7 @@
 //   - 1.0: CDB 0x8005. LPL byte 136 is the operation (0 retrieve, 1 configure),
 //     byte 137 the control (0 disable, 1 enable); the reply's RLP byte 136 is
 //     the module's current setting.
-//   - 0.8: Enter Password (0x0001, the host password), then lower page byte 65
+//   - 0.9: Enter Password (0x0001, the host password), then lower page byte 65
 //     bit 0 = 1 / 0. The setting reads back from byte 65 with no password.
 //
 // Recovering a module from an ASD fault is an operator action, not done here.
@@ -34,7 +34,7 @@ const (
 	asdOpRetrieve     = 0x00
 	asdOpConfigure    = 0x01
 
-	// asdControlReg is the 0.8 control: lower page byte 65, bit 0. The other
+	// asdControlReg is the 0.9 control: lower page byte 65, bit 0. The other
 	// bits are reserved and kept as read.
 	asdControlReg = 65
 	asdControlBit = 0x01
@@ -50,7 +50,7 @@ var errASDUnsupported = errors.New("module does not support auto-shutdown")
 
 // asdV1Transport is implemented by a transport that refuses standalone writes
 // (SONiC's xcvrd-owned control registers, EOS cmisReg's per-conversation diag
-// hold) but can run the whole 0.8 write as one operation: the Enter Password
+// hold) but can run the whole 0.9 write as one operation: the Enter Password
 // command pw (a complete CDB command block), then a read-modify-write of bit 0
 // of lower page byte 65 to enable, keeping the other bits. It returns byte 65
 // as read back afterwards. Byte 65 is the only lower-page byte it writes.
@@ -89,7 +89,7 @@ func asdV1Reply(who string, r workerReply, err error) (byte, error) {
 	return b[0], nil
 }
 
-// asdControlByte returns b with the 0.8 control bit set to enable.
+// asdControlByte returns b with the 0.9 control bit set to enable.
 func asdControlByte(b byte, enable bool) byte {
 	if enable {
 		return b | asdControlBit
@@ -97,7 +97,7 @@ func asdControlByte(b byte, enable bool) byte {
 	return b &^ asdControlBit
 }
 
-// asdFromBit maps a 0.8 control byte (bit 0) to a setting.
+// asdFromBit maps a 0.9 control byte (bit 0) to a setting.
 func asdFromBit(b byte) model.AutoShutdown {
 	if b&asdControlBit != 0 {
 		return model.ASDEnabled
@@ -143,7 +143,7 @@ func (s *cdbSession) asdRead(ctx context.Context) (model.AutoShutdown, error) {
 }
 
 // asdWrite sets the local module's auto-shutdown to want and returns what the
-// module reports afterwards. password is the host password a 0.8 module needs
+// module reports afterwards. password is the host password a 0.9 module needs
 // before the write.
 func (s *cdbSession) asdWrite(ctx context.Context, password uint32, want model.AutoShutdown) (model.AutoShutdown, error) {
 	enable := want == model.ASDEnabled

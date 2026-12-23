@@ -24,7 +24,7 @@ byte until the in-progress bit clears, read the reply block. ``eplcdb`` is the
 same conversation preceded, inside the same diag hold, by writing the EPL
 payload to pages <epl_page>, <epl_page>+1, ... (128 bytes each): a firmware
 Write EPL block, one worker run per block. ``read``
-serves the module-identity probe. ``asd1`` is the telemetry 0.8 auto-shutdown
+serves the module-identity probe. ``asd1`` is the telemetry 0.9 auto-shutdown
 write, under one diag hold: the Enter Password command (a whole command block
 from the Go side), then bit 0 of lower page byte 65 set or cleared with its
 other bits kept; it returns the password status and byte 65 read back. Byte 65
@@ -53,7 +53,7 @@ _CDB_POLL = 0.02
 _BLOCK_MIN_LEN = 8
 _BLOCK_TIMEOUT = 2.0
 _BLOCK_POLL = 0.002
-# asd1: CDB Enter Password, the command page and status register, and the 0.8
+# asd1: CDB Enter Password, the command page and status register, and the 0.9
 # auto-shutdown control (lower page byte 65, bit 0).
 _CMD_ENTER_PASSWORD = b"\x00\x01"
 _CDB_PAGE = 0x9F
@@ -143,7 +143,7 @@ class Worker:
             self._exit_diag()
 
     def asd1(self, pw_cmd, enable):
-        """0.8 auto-shutdown write under one diag hold; return (password
+        """0.9 auto-shutdown write under one diag hold; return (password
         status, byte 65 after)."""
         if pw_cmd[:2] != _CMD_ENTER_PASSWORD:
             raise ValueError("asd1 takes an Enter Password command")

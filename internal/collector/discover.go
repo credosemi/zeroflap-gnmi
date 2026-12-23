@@ -70,8 +70,8 @@ type cableInfo struct {
 	versionsKnown bool
 }
 
-// Telemetry dialects. A module's telemetry version selects one; the Credo 0.8
-// tools accept any version below 2, so 0 (unset) is treated as 0.8.
+// Telemetry dialects. A module's telemetry version selects one; the Credo 0.9
+// tools accept any version below 2, so 0 (unset) is treated as 0.9.
 const (
 	dialectUnsupported = 0
 	dialectV1          = 1

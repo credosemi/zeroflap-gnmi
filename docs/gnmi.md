@@ -132,7 +132,7 @@ slice/lane in `host-rx` and `media-rx`. Because the check restarts the link, a m
 pass (every media lane `01`, every host lane `01` or `10`). Writes are disruptive and only accepted on an interface in `debug`. On SONiC, local
 writes are refused because `xcvrd` owns the module's control registers.
 
-**Telemetry 0.8 and 1.0.** zf-gnmi detects each module's Credo telemetry version and speaks the matching command
+**Telemetry 0.9 and 1.0.** zf-gnmi detects each module's Credo telemetry version and speaks the matching command
 set, so both can share a switch. One visible difference: 1.0 firmware can only set the clock on the local module alone
 or on the local module and every remote end together, so a time sync that includes a remote end syncs all of that
 link's remotes.

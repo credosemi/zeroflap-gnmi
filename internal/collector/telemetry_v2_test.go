@@ -93,13 +93,13 @@ func TestDecodeTelemetryV2HostSideOmitsMediaFields(t *testing.T) {
 func TestDecodeTelemetryV1Unchanged(t *testing.T) {
 	tel := decodeTelemetry(buildTestRLP(), false, true, 3)
 	if tel.LaserTemperature != nil {
-		t.Error("0.8 has no laser temperature")
+		t.Error("0.9 has no laser temperature")
 	}
 	if tel.ShuffleDataPathID == nil || *tel.ShuffleDataPathID != 3 {
-		t.Errorf("0.8 shuffle data-path id = %v, want 3", tel.ShuffleDataPathID)
+		t.Errorf("0.9 shuffle data-path id = %v, want 3", tel.ShuffleDataPathID)
 	}
 	if !near(*tel.MPI, 128.0/255*0.75+0.5) {
-		t.Errorf("0.8 MPI = %v, want the byte-165 formula", *tel.MPI)
+		t.Errorf("0.9 MPI = %v, want the byte-165 formula", *tel.MPI)
 	}
 }
 
@@ -165,7 +165,7 @@ func TestResetCounterUsesDialect(t *testing.T) {
 func TestV2TelemetryRejectsShortReply(t *testing.T) {
 	f := newFakeTransport()
 	f.v2 = true
-	f.shortLen = 112 // a 0.8-sized reply is too short for the 1.0 layout
+	f.shortLen = 112 // a 0.9-sized reply is too short for the 1.0 layout
 	_, err := newModuleSession(f, 0, cableInfo{tlmVersion: 2}).telemetryOnce(context.Background(), false, true, 0)
 	if _, ok := err.(*cdbError); !ok {
 		t.Errorf("err = %v, want a cdbError for a 112-byte 1.0 reply", err)
@@ -173,11 +173,11 @@ func TestV2TelemetryRejectsShortReply(t *testing.T) {
 }
 
 // TestV1CommandOnV2ModuleFails confirms the fake models real 1.0 firmware: a
-// 0.8-only command gets a non-success status rather than a silent success.
+// 0.9-only command gets a non-success status rather than a silent success.
 func TestV1CommandOnV2ModuleFails(t *testing.T) {
 	f := newFakeTransport()
 	f.v2 = true
-	_, err := newCDBSession(f, 0).telemetryOnce(context.Background(), false, true, 0) // 0.8 session
+	_, err := newCDBSession(f, 0).telemetryOnce(context.Background(), false, true, 0) // 0.9 session
 	if _, ok := err.(*cdbError); !ok {
 		t.Errorf("err = %v, want a CDB status error for 0x8000 on a 1.0 module", err)
 	}

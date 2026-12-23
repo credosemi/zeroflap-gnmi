@@ -225,7 +225,7 @@ func (w *moduleWorker) eventLogRoutine(ctx context.Context, info cableInfo, reco
 
 // timeSyncRoutine sets the module's event-log clock(s) to the server's time. A
 // 1.0 module takes one SET_MODULE_TIME for the local end and, when remote
-// targets are polled, every remote; a 0.8 module one sync per event-log link.
+// targets are polled, every remote; a 0.9 module one sync per event-log link.
 func (w *moduleWorker) timeSyncRoutine(ctx context.Context, info cableInfo, record func(bool, string)) linkTally {
 	c := w.c
 	iface := w.iface

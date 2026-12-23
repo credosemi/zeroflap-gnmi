@@ -78,8 +78,8 @@ func TestESDCheck(t *testing.T) {
 	}
 
 	fail := byIface["swp2"]
-	if fail.Error != "" || fail.TelemetryVersion != "0.8" || fail.Pass == nil || *fail.Pass {
-		t.Errorf("swp2 = %+v, want a 0.8 fail", fail)
+	if fail.Error != "" || fail.TelemetryVersion != "0.9" || fail.Pass == nil || *fail.Pass {
+		t.Errorf("swp2 = %+v, want a 0.9 fail", fail)
 	}
 	if len(fail.Host) != 8 || len(fail.Media) != 8 {
 		t.Fatalf("swp2 lanes = %d host / %d media, want 8 / 8", len(fail.Host), len(fail.Media))
@@ -89,7 +89,7 @@ func TestESDCheck(t *testing.T) {
 			fail.Host[2].Result, fail.Media[5].Result)
 	}
 	if fail.Host[0].DSP != nil {
-		t.Errorf("swp2 (0.8) reports a DSP slice/lane: %d", *fail.Host[0].DSP)
+		t.Errorf("swp2 (0.9) reports a DSP slice/lane: %d", *fail.Host[0].DSP)
 	}
 
 	if out, err := exec.Command(ctlBin, "esd", "swp1", "--addr", addr).CombinedOutput(); err != nil {

@@ -69,7 +69,7 @@ func TestDecodeEventLogRev1Unchanged(t *testing.T) {
 		t.Fatalf("got %+v", got)
 	}
 	if got[0].Detail1Desc != "> 1e-5" {
-		t.Errorf("0.8 pre-FEC description = %q, want the 0.8 text", got[0].Detail1Desc)
+		t.Errorf("0.9 pre-FEC description = %q, want the 0.9 text", got[0].Detail1Desc)
 	}
 }
 

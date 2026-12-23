@@ -66,7 +66,7 @@ func (a *CMISAccess) Check(write bool) error {
 }
 
 // ESDResult is a module's self ESD detection (Credo CDB 0x8030 on telemetry
-// 0.8, 0x8040 on 1.0).
+// 0.9, 0x8040 on 1.0).
 type ESDResult struct {
 	TelemetryVersion int
 	Status           byte

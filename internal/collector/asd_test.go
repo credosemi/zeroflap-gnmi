@@ -86,7 +86,7 @@ func TestASDV1PasswordThenControlBit(t *testing.T) {
 }
 
 // fakeV1Writer stands in for a transport that refuses plain writes but runs
-// the 0.8 sequence as one operation (SONiC, EOS cmisReg).
+// the 0.9 sequence as one operation (SONiC, EOS cmisReg).
 type fakeV1Writer struct {
 	*fakeTransport
 	calls  int

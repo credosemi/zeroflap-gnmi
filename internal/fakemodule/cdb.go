@@ -13,7 +13,7 @@ import (
 const (
 	lplPage = 0x9F // CDB local payload page
 
-	// Telemetry 0.8 commands.
+	// Telemetry 0.9 commands.
 	cmdTelemetry = 0x8000
 	cmdReset     = 0x8001
 	cmdEventLog  = 0x8010 // same in 1.0
@@ -29,7 +29,7 @@ const (
 
 	cmdLocalFwInfo = 0x0100 // both versions
 
-	// asdControlReg is the 0.8 auto-shutdown control: lower page byte 65 bit 0.
+	// asdControlReg is the 0.9 auto-shutdown control: lower page byte 65 bit 0.
 	asdControlReg = 65
 
 	statusSuccess = 0x01
@@ -51,7 +51,7 @@ type TelemetryFunc func(m *Module, index, dport int, remote, media bool) []byte
 // Engine is the module firmware. Its zero value behaves like the simulator:
 // time-varying synthetic telemetry and a fixed firmware-info reply.
 type Engine struct {
-	Telemetry   TelemetryFunc    // 0.8 telemetry reply; nil: SimTelemetry at Now()
+	Telemetry   TelemetryFunc    // 0.9 telemetry reply; nil: SimTelemetry at Now()
 	TelemetryV2 TelemetryFunc    // 1.0 telemetry reply; nil: SimTelemetryV2 at Now()
 	Firmware    func() []byte    // nil: SimFirmware
 	Now         func() time.Time // nil: time.Now
@@ -109,7 +109,7 @@ func (e Engine) RunCDB(m *Module, index int) {
 	m.Lower[37] = status // command no longer in progress
 }
 
-// runV1 serves the 0.8 command set: telemetry (0x8000), reset counters
+// runV1 serves the 0.9 command set: telemetry (0x8000), reset counters
 // (0x8001), event log read/wipe (0x8010), event-log sync time (0x8011), Get
 // FW Info (0x0100 local, 0x8100|dport<<12 remote) and the ESD self-check
 // (0x8030). It reports whether it recognised the command.
@@ -125,7 +125,7 @@ func (e Engine) runV1(m *Module, index, cmdid int, cmd []byte) bool {
 		m.SyncTimeCount++
 		m.postEmpty()
 	case cmdid == cmdEnterPassword:
-		// Unlocks the auto-shutdown control (byte 65) on a 0.8 module. A module
+		// Unlocks the auto-shutdown control (byte 65) on a 0.9 module. A module
 		// with firmware state takes it in runFirmware instead.
 		m.PasswordCount++
 		m.postEmpty()
@@ -139,7 +139,7 @@ func (e Engine) runV1(m *Module, index, cmdid int, cmd []byte) bool {
 	return true
 }
 
-// resetCounters serves a reset-counter command (0.8 0x8001, 1.0 0x8002): it
+// resetCounters serves a reset-counter command (0.9 0x8001, 1.0 0x8002): it
 // zeroes the counters and records which end the command addressed.
 func (m *Module) resetCounters(remote bool) {
 	m.LinkDown, m.PostFec = 0, 0
@@ -397,10 +397,10 @@ func SimTelemetry(m *Module, index, dport int, now time.Time) []byte {
 }
 
 // SimTelemetryV2 is SimTelemetry in the 1.0 reply layout (120 bytes; offsets
-// are register minus 136). Regs 136-183 match 0.8 except reg 165 (reserved);
+// are register minus 136). Regs 136-183 match 0.9 except reg 165 (reserved);
 // then Tx power min/max (184/186), MPI as u16/1000 (188), laser temperature
 // s16/256 (190), Pre-FEC BER (198), Post-FEC errors (200) and the FEC bins
-// (204-255). The 0.8 shuffle data-path / in-band detection bytes are gone.
+// (204-255). The 0.9 shuffle data-path / in-band detection bytes are gone.
 func SimTelemetryV2(m *Module, index, dport int, now time.Time) []byte {
 	rlp := make([]byte, 120)
 	be := binary.BigEndian

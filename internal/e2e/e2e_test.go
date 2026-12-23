@@ -796,7 +796,7 @@ func TestDiscoveryShowsUnpopulatedModule(t *testing.T) {
 }
 
 // TestMixedTelemetryVersions runs a switch with one Credo telemetry 1.0 cable and
-// one 0.8 cable. Both decode fully through zfctl; only the 1.0 cable reports a
+// one 0.9 cable. Both decode fully through zfctl; only the 1.0 cable reports a
 // laser temperature, and inventory shows each module's telemetry version.
 func TestMixedTelemetryVersions(t *testing.T) {
 	addr := startServer(t, "0-1", "0:CFZ8D8S2M12BA1HW@v2,1:CFZ4D4S1M12EA1OR")
@@ -809,12 +809,12 @@ func TestMixedTelemetryVersions(t *testing.T) {
 		case s.Interface == "swp1" && media && !hasLaser:
 			t.Errorf("%s: 1.0 media sample has no laser-temperature", s.key())
 		case s.Interface == "swp2" && hasLaser:
-			t.Errorf("%s: 0.8 sample reports a laser-temperature", s.key())
+			t.Errorf("%s: 0.9 sample reports a laser-temperature", s.key())
 		}
 		if v, ok := s.num(t, "snr"); !ok || v < 20 || v > 30 {
 			t.Errorf("%s: snr = %v (ok=%v), want ~25 for both versions", s.key(), v, ok)
 		}
-		want := "0.8"
+		want := "0.9"
 		if s.Interface == "swp1" {
 			want = "1.0"
 		}
@@ -845,7 +845,7 @@ func TestMixedTelemetryVersions(t *testing.T) {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
-	want := map[string]string{"swp1": "1.0", "swp2": "0.8"}
+	want := map[string]string{"swp1": "1.0", "swp2": "0.9"}
 	for _, r := range rows {
 		if w, ok := want[r.Interface]; ok && (r.Telemetry == nil || *r.Telemetry != w) {
 			t.Errorf("%s telemetry_version = %v, want %q", r.Interface, r.Telemetry, w)

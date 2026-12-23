@@ -41,7 +41,7 @@ func simV2Collector(t *testing.T, modules string) (*Collector, *store.Store, reg
 	return c, st, tp
 }
 
-// TestSimMixedFleetSweep sweeps one 1.0 and one 0.8 cable together: both decode
+// TestSimMixedFleetSweep sweeps one 1.0 and one 0.9 cable together: both decode
 // fully, and only the 1.0 module reports a laser temperature.
 func TestSimMixedFleetSweep(t *testing.T) {
 	c, st, _ := simV2Collector(t, "0:CFZ8D8S2M12BA1HW@v2,1:CFZ4D4S1M12EA1OR")
@@ -68,12 +68,12 @@ func TestSimMixedFleetSweep(t *testing.T) {
 			if tel.ShuffleDataPathID != nil {
 				t.Errorf("swp1: 1.0 reported a shuffle data-path id")
 			}
-		case "swp2": // 0.8
+		case "swp2": // 0.9
 			if tel.LaserTemperature != nil {
-				t.Errorf("swp2: 0.8 reported a laser temperature")
+				t.Errorf("swp2: 0.9 reported a laser temperature")
 			}
 			if tel.ShuffleDataPathID == nil {
-				t.Errorf("swp2: 0.8 lost its shuffle data-path id")
+				t.Errorf("swp2: 0.9 lost its shuffle data-path id")
 			}
 		}
 	}

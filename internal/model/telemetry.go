@@ -9,13 +9,13 @@ import (
 )
 
 // TelemetryVersionName names a module's Credo telemetry version from its raw
-// telemetry-version register (page 1 byte 191): "0.8" below 2 (0 on modules
+// telemetry-version register (page 1 byte 191): "0.9" below 2 (0 on modules
 // that predate the register), "1.0" for 2, and "unknown (N)" for a value
 // zf-gnmi has no dialect for. This is the value served on gNMI.
 func TelemetryVersionName(raw int) string {
 	switch {
 	case raw < 2:
-		return "0.8"
+		return "0.9"
 	case raw == 2:
 		return "1.0"
 	default:
@@ -34,7 +34,7 @@ type Telemetry struct {
 	LinkStatus bool `json:"link_status"`
 
 	// TelemetryVersion is the CDB dialect the sample was read and decoded with:
-	// 1 (telemetry 0.8) or 2 (telemetry 1.0); TelemetryVersionName gives the
+	// 1 (telemetry 0.9) or 2 (telemetry 1.0); TelemetryVersionName gives the
 	// served name. The fields a module reports, and their meaning, differ
 	// between versions, so consumers filter on it.
 	TelemetryVersion int `json:"telemetry_version"`

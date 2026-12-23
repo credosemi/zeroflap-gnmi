@@ -210,11 +210,11 @@ func TestFwRemote2x(t *testing.T) {
 
 func TestFwRemote1xAndInfo(t *testing.T) {
 	h := newFwHost(t, "X@fw0.5.15")
-	// 0.8 far-end start for dport 0: 0x8101.
+	// 0.9 far-end start for dport 0: 0x8101.
 	if st := h.cmd(0x8101, u32(100), 0); st != statusSuccess || h.info(0).Download == nil {
-		t.Fatalf("0.8 far-end start 0x%02x", st)
+		t.Fatalf("0.9 far-end start 0x%02x", st)
 	}
-	// 0.8 far-end Get FW Info: 0x8100.
+	// 0.9 far-end Get FW Info: 0x8100.
 	if st := h.cmd(0x8100, nil, 0); st != statusSuccess {
 		t.Fatalf("far-end info 0x%02x", st)
 	}
