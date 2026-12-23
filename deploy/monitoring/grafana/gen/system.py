@@ -97,10 +97,16 @@ def diagram():
     c.rect(PLAT_X, 26 + STACK_Y_SHIFT, PLAT_W, 45,
            text="PILOT - Prometheus Monitoring Platform", size=24, color=TITLE)
 
-    telegraf = box(c, 432, BOX_Y, 288, BOX_H, ["gNMI Subscriber"], "Telegraf")
-    prometheus = box(c, 864, BOX_Y, 352, BOX_H, [
-                     "Database", "Query Engine", "Alert Manager"], "Prometheus")
-    grafana = box(c, 1312, BOX_Y, 232, BOX_H, ["Visualization"], "Grafana")
+    center_x = PLAT_X + PLAT_W / 2
+    side_w, prom_w, gap = 268, 296, 140
+    prom_left = center_x - prom_w / 2
+    prom_right = center_x + prom_w / 2
+    telegraf = box(c, prom_left - gap - side_w, BOX_Y, side_w, BOX_H,
+                   ["gNMI Subscriber"], "Telegraf")
+    prometheus = box(c, prom_left, BOX_Y, prom_w, BOX_H,
+                     ["Database", "Query Engine", "Alert Manager"], "Prometheus")
+    grafana = box(c, prom_right + gap, BOX_Y, side_w, BOX_H,
+                  ["Visualization"], "Grafana")
 
     # Two feed arrows stand for the fleet, at the first and third box's height.
     # connect's y is relative to each element's center (1 top, -1 bottom).
@@ -118,22 +124,24 @@ def diagram():
     # below theirs, which run through the boxes' middles.
     stack(c, 272, 149 + STACK_Y_SHIFT, 136,
           ["Streaming", "Telemetry", "over gNMI"], GNMI_CAPTION_SIZE, TITLE)
-    stack(c, 704, 243 + STACK_Y_SHIFT, 176,
+    stack(c, prom_left - gap, 243 + STACK_Y_SHIFT, gap,
           ["Time Series", "Data Points"], 15, TITLE)
-    stack(c, 1192, 243 + STACK_Y_SHIFT, 144, ["JSON"], 15, TITLE)
+    stack(c, prom_right, 243 + STACK_Y_SHIFT, gap, ["JSON"], 15, TITLE)
 
     # Prometheus' alerts drop out of the platform to whatever the site runs.
-    ticketing = c.rect(790, 632, 500, 150, bg=AMBER, radius=10)
+    ticket_w = 500
+    ticket_x = center_x - ticket_w / 2
+    ticketing = c.rect(ticket_x, 632, ticket_w, 150, bg=AMBER, radius=10)
     c.connect(prometheus, -1, ticketing, 1, color=ARROW, width=ARROW_W, direction="forward",
               src_x=0, dst_x=0)
-    c.rect(1070, 420, 120, LINE_H, text="Events",
+    c.rect(center_x + 30, 420, 120, LINE_H, text="Events",
            size=15, color=TITLE, align="left")
-    stack(c, 790, 640, 500, ["Ticketing / Alerting"], 16, ALERT)
-    stack(c, 790, 702, 500, ["Jira / ServiceNow", "/ Slack / Email"], 17, NAME)
-    c.rect(24, 540, 170, 32, text="Open-Source Repo :",
-           size=16, color=TITLE, align="left")
+    stack(c, ticket_x, 640, ticket_w, ["Ticketing / Alerting"], 16, ALERT)
+    stack(c, ticket_x, 702, ticket_w, ["Jira / ServiceNow", "/ Slack / Email"], 17, NAME)
+    c.rect(24, 540, 170, 32, text="Open-Source Repo:",
+           size=16, color=TITLE, align="right")
     c.rect(
-        198,
+        196,
         540,
         560,
         32,
